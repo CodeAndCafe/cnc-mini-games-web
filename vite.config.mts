@@ -3,37 +3,7 @@ import viteReact from '@vitejs/plugin-react';
 import { nitro } from 'nitro/vite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { type Plugin, defineConfig } from 'vite';
-
-const VIRTUAL_I18N_SSR_RESOURCES = 'virtual:i18n-ssr-resources';
-const RESOLVED_I18N_SSR_RESOURCES = `\0${VIRTUAL_I18N_SSR_RESOURCES}`;
-
-function cncMiniGamesVirtualModulesPlugin(): Plugin {
-  return {
-    name: 'cnc-minigames-virtual-modules',
-    resolveId(id) {
-      if (id === VIRTUAL_I18N_SSR_RESOURCES) {
-        return RESOLVED_I18N_SSR_RESOURCES;
-      }
-      return null;
-    },
-    load(id, options) {
-      const isSsr = this.environment?.name === 'ssr' || Boolean(options?.ssr);
-      if (id === RESOLVED_I18N_SSR_RESOURCES) {
-        if (isSsr) {
-          return [
-            "import en from '/src/locales/en.json';",
-            "import ja from '/src/locales/ja.json';",
-            "import vi from '/src/locales/vi.json';",
-            'export default { en: { translation: en }, vi: { translation: vi }, ja: { translation: ja } };',
-          ].join('\n');
-        }
-        return 'export default {};\n';
-      }
-      return null;
-    },
-  };
-}
+import { defineConfig } from 'vite';
 
 function pruneNitroServerNodeModules(serverDir: string): void {
   const nmDir = path.join(serverDir, 'node_modules');
@@ -81,7 +51,6 @@ const IMMUTABLE_ASSET_HEADERS = {
 
 export default defineConfig({
   plugins: [
-    cncMiniGamesVirtualModulesPlugin(),
     tanstackStart(),
     viteReact(),
     nitro({

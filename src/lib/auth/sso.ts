@@ -330,7 +330,7 @@ export async function loginWithBlogCredentials(params: {
     return {
       ok: false,
       status: 0,
-      error: 'API server URL is not configured.',
+      error: 'Chưa cấu hình máy chủ API.',
     };
   }
 
@@ -340,7 +340,7 @@ export async function loginWithBlogCredentials(params: {
     return {
       ok: false,
       status: 400,
-      error: 'Username and password are required.',
+      error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.',
     };
   }
 
@@ -411,7 +411,7 @@ export async function loginWithBlogCredentials(params: {
       return {
         ok: false,
         status: res.status,
-        error: 'Invalid login response from server.',
+        error: 'Phản hồi đăng nhập từ máy chủ không hợp lệ.',
       };
     }
 
@@ -445,7 +445,7 @@ export async function loginWithBlogCredentials(params: {
       error:
         err instanceof Error && err.message
           ? err.message
-          : 'Network unavailable',
+          : 'Không thể kết nối tới máy chủ.',
     };
   }
 }

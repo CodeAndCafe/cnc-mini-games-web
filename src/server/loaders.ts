@@ -5,7 +5,7 @@ import {
   type IRuntimeConfig,
   getServerRuntimeConfig,
 } from '@/lib/runtime-config';
-import { DEFAULT_SITE_URL, normalizeSeoLocale } from '@/lib/seo/site';
+import { DEFAULT_SITE_URL } from '@/lib/seo/site';
 
 import { decodeJwtUser, isValidUuid } from '@/utils/auth';
 
@@ -16,7 +16,6 @@ export interface IInitialAuthState {
 }
 
 export interface IRootShellLoaderData {
-  initialLang: string;
   siteUrl: string;
   runtimeConfig: IRuntimeConfig;
   initialAuth: IInitialAuthState;
@@ -47,8 +46,6 @@ export const getRootShellDataFn = createServerFn({ method: 'GET' }).handler(
     const cookieHeader = getRequestHeader('cookie');
     const cookies = parseCookieHeader(cookieHeader);
 
-    const rawLang = cookies.locale || cookies.i18next || cookies.NEXT_LOCALE;
-    const initialLang = normalizeSeoLocale(rawLang);
     const runtimeConfig = getServerRuntimeConfig();
     const siteUrl = (runtimeConfig.appUrl || DEFAULT_SITE_URL).replace(
       /\/+$/,
@@ -66,7 +63,6 @@ export const getRootShellDataFn = createServerFn({ method: 'GET' }).handler(
     const username = jwtUser?.username || (cookies.username || '').trim() || '';
 
     return {
-      initialLang,
       siteUrl,
       runtimeConfig,
       initialAuth: {

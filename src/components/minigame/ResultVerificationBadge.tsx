@@ -77,7 +77,7 @@ export function ResultVerificationBadge({
                 : 'bg-sky-500/20 text-sky-600 dark:text-sky-300',
             )}
           >
-            {isServer ? 'Server' : 'Local'} · {passedCount}/{totalCount}
+            {isServer ? 'Máy chủ' : 'Cục bộ'} · {passedCount}/{totalCount}
           </span>
         </span>
         {expanded ? (
@@ -94,7 +94,7 @@ export function ResultVerificationBadge({
         <div className="space-y-1.5 border-t border-current/15 px-3 py-2 text-[11px]">
           <div className="flex flex-wrap items-center justify-between gap-2 opacity-80">
             <span className="font-mono">
-              Digest: {envelope.digest.slice(0, 16)}…
+              Mã SHA: {envelope.digest.slice(0, 16)}…
             </span>
             <span>
               {envelope.rankedEligible

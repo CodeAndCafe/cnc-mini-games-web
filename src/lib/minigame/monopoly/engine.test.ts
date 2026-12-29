@@ -1154,26 +1154,21 @@ describe('Stress Simulation: 100 Full AI Monopoly Games with 0 Deadlocks & 0 Ban
   });
 });
 
-describe('Standalone Arcade Route, i18n Parity & Hygiene Invariants', () => {
-  it('enforces 100% 3-locale key parity for nav/header/footer/minigame and ZERO em/en-dashes', () => {
+describe('Standalone Arcade Route, Vietnamese-Only Locale & Hygiene Invariants', () => {
+  it('enforces Vietnamese-only locale bundle for nav/header/footer/minigame and ZERO em/en-dashes', () => {
     const root = process.cwd();
-    const vi = JSON.parse(fs.readFileSync(path.join(root, 'src/locales/vi.json'), 'utf8')) as Record<string, unknown>;
-    const en = JSON.parse(fs.readFileSync(path.join(root, 'src/locales/en.json'), 'utf8')) as Record<string, unknown>;
-    const ja = JSON.parse(fs.readFileSync(path.join(root, 'src/locales/ja.json'), 'utf8')) as Record<string, unknown>;
+    const viRaw = fs.readFileSync(path.join(root, 'src/locales/vi.json'), 'utf8');
+    const vi = JSON.parse(viRaw) as Record<string, unknown>;
+
+    assert.equal(fs.existsSync(path.join(root, 'src/locales/en.json')), false);
+    assert.equal(fs.existsSync(path.join(root, 'src/locales/ja.json')), false);
 
     for (const section of ['nav', 'header', 'footer', 'minigame'] as const) {
       const viKeys = collectJsonKeys(vi[section]);
-      const enKeys = collectJsonKeys(en[section]);
-      const jaKeys = collectJsonKeys(ja[section]);
-      assert.deepEqual(enKeys, viKeys, `Locale key mismatch in en.${section}`);
-      assert.deepEqual(jaKeys, viKeys, `Locale key mismatch in ja.${section}`);
+      assert.ok(viKeys.length > 0, `Expected non-empty vi.${section} locale keys`);
     }
 
-    // Zero em/en-dashes in all 3 locale files
-    for (const locFile of ['src/locales/vi.json', 'src/locales/en.json', 'src/locales/ja.json']) {
-      const raw = fs.readFileSync(path.join(root, locFile), 'utf8');
-      assert.equal(/[\u2013\u2014]/.test(raw), false, `Found em/en dash in ${locFile}`);
-    }
+    assert.equal(/[\u2013\u2014]/.test(viRaw), false, 'Found em/en dash in src/locales/vi.json');
   });
 
   it('verifies standalone routes, zero em/en-dashes, and <= 1050 lines across core monopoly files', () => {

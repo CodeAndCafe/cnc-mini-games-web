@@ -9,7 +9,6 @@ export interface SeoHeadInput {
   ogType?: string;
   ogUrl?: string;
   ogLocale?: string;
-  ogAlternateLocales?: string[];
   image?: {
     url: string;
     width?: number;
@@ -43,11 +42,6 @@ export function buildSeoHead(input: SeoHeadInput) {
   }
   if (input.ogLocale) {
     meta.push({ property: 'og:locale', content: input.ogLocale });
-  }
-  if (input.ogAlternateLocales) {
-    for (const alt of input.ogAlternateLocales) {
-      meta.push({ property: 'og:locale:alternate', content: alt });
-    }
   }
   if (input.image) {
     meta.push({ property: 'og:image', content: input.image.url });

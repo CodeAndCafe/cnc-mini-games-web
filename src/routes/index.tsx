@@ -91,7 +91,6 @@ export const Route = createFileRoute('/')({
       ogType: 'website',
       ogUrl: `${siteUrl}/`,
       ogLocale: 'vi_VN',
-      ogAlternateLocales: ['en_US', 'ja_JP'],
       image: {
         url: `${siteUrl}/minigames/monopoly/hero-banner.webp`,
         width: 1200,

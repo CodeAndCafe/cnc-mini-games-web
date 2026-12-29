@@ -674,42 +674,35 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
   });
 });
 
-describe('i18n Parity & Code Quality Invariants', () => {
-  it('enforces 100% key parity across vi/en/ja for minigame.*, hub.*, gunny.*, and uno.*', () => {
-    const vi = JSON.parse(
-      fs.readFileSync(
-        path.resolve(process.cwd(), 'src/locales/vi.json'),
-        'utf8',
-      ),
-    ) as { minigame: Record<string, unknown> };
-    const en = JSON.parse(
-      fs.readFileSync(
-        path.resolve(process.cwd(), 'src/locales/en.json'),
-        'utf8',
-      ),
-    ) as { minigame: Record<string, unknown> };
-    const ja = JSON.parse(
-      fs.readFileSync(
-        path.resolve(process.cwd(), 'src/locales/ja.json'),
-        'utf8',
-      ),
-    ) as { minigame: Record<string, unknown> };
+describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
+  it('enforces Vietnamese-only (vi) locale bundle, zero en/ja files, and complete minigame/auth keys', () => {
+    const viPath = path.resolve(process.cwd(), 'src/locales/vi.json');
+    const enPath = path.resolve(process.cwd(), 'src/locales/en.json');
+    const jaPath = path.resolve(process.cwd(), 'src/locales/ja.json');
+
+    assert.equal(fs.existsSync(viPath), true, 'src/locales/vi.json must exist');
+    assert.equal(
+      fs.existsSync(enPath),
+      false,
+      'src/locales/en.json must be removed (Vietnamese-only)',
+    );
+    assert.equal(
+      fs.existsSync(jaPath),
+      false,
+      'src/locales/ja.json must be removed (Vietnamese-only)',
+    );
+
+    const vi = JSON.parse(fs.readFileSync(viPath, 'utf8')) as {
+      auth: Record<string, unknown>;
+      minigame: Record<string, unknown>;
+    };
 
     const viKeys = flattenKeys(vi.minigame);
-    const enKeys = flattenKeys(en.minigame);
-    const jaKeys = flattenKeys(ja.minigame);
+    const authKeys = flattenKeys(vi.auth);
 
-    assert.deepEqual(
-      enKeys,
-      viKeys,
-      'en.json minigame keys must match vi.json',
-    );
-    assert.deepEqual(
-      jaKeys,
-      viKeys,
-      'ja.json minigame keys must match vi.json',
-    );
-
+    assert.ok(authKeys.includes('title'));
+    assert.ok(authKeys.includes('ssoButton'));
+    assert.ok(authKeys.includes('submitBtn'));
     assert.ok(viKeys.some((k) => k.startsWith('hub.')));
     assert.ok(viKeys.some((k) => k.startsWith('gunny.armory.')));
     assert.ok(viKeys.some((k) => k.startsWith('gunny.modes.')));
@@ -740,6 +733,27 @@ describe('i18n Parity & Code Quality Invariants', () => {
     ]) {
       assert.ok(viKeys.includes(legacyKey), `legacy key missing: ${legacyKey}`);
     }
+
+    const shellSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ArcadeShellLayout.tsx'),
+      'utf8',
+    );
+    assert.equal(
+      shellSrc.includes('LANG_OPTIONS') ||
+        shellSrc.includes('changeAppLanguage'),
+      false,
+      'ArcadeShellLayout must not render a multi-language switcher',
+    );
+
+    const rootSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/routes/__root.tsx'),
+      'utf8',
+    );
+    assert.equal(
+      rootSrc.includes('<html lang="vi"'),
+      true,
+      '__root.tsx must lock html lang strictly to vi',
+    );
   });
 
   it('enforces <= 900 lines per owned non-test file, lazy shells, and zero em/en-dashes', () => {
@@ -758,17 +772,15 @@ describe('i18n Parity & Code Quality Invariants', () => {
       );
     }
 
-    for (const loc of ['vi', 'en', 'ja']) {
-      const raw = fs.readFileSync(
-        path.resolve(process.cwd(), `src/locales/${loc}.json`),
-        'utf8',
-      );
-      assert.equal(
-        raw.includes('\u2014') || raw.includes('\u2013'),
-        false,
-        `src/locales/${loc}.json must not contain Unicode em-dash or en-dash`,
-      );
-    }
+    const viRaw = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/locales/vi.json'),
+      'utf8',
+    );
+    assert.equal(
+      viRaw.includes('\u2014') || viRaw.includes('\u2013'),
+      false,
+      'src/locales/vi.json must not contain Unicode em-dash or en-dash',
+    );
 
     const pageSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/minigame/MiniGamePage.tsx'),

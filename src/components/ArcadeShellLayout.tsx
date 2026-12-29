@@ -4,7 +4,6 @@ import { Link } from '@tanstack/react-router';
 import {
   ExternalLink,
   Gamepad2,
-  Globe,
   Loader2,
   LogIn,
   LogOut,
@@ -20,7 +19,6 @@ import {
   persistAuthSessionCookies,
 } from '@/lib/auth/sso';
 import { useTranslation } from '@/lib/i18n/engine';
-import { changeAppLanguage } from '@/lib/i18n/loader';
 import { getRuntimeSsoAccountUrl } from '@/lib/runtime-config';
 import {
   hasFreshProfileSync,
@@ -41,12 +39,6 @@ import { isValidUuid } from '@/utils/auth';
 
 import type { IUserState } from '@/types/store';
 
-const LANG_OPTIONS = [
-  { code: 'vi', label: 'VI' },
-  { code: 'en', label: 'EN' },
-  { code: 'ja', label: 'JA' },
-] as const;
-
 function getInitials(label: string): string {
   const clean = label.trim();
   if (!clean) return 'U';
@@ -58,7 +50,7 @@ function getInitials(label: string): string {
 }
 
 export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { resolvedTheme, setTheme } = useTheme();
   const viewer = useAuthViewer();
   const dispatch = useDispatch();
@@ -180,35 +172,6 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
           </Link>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <div
-              role="group"
-              aria-label={t('common.language.label', 'Ngôn ngữ')}
-              className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-0.5"
-            >
-              <Globe
-                className="mx-1.5 hidden h-3.5 w-3.5 text-[var(--ink-muted)] sm:inline"
-                aria-hidden="true"
-              />
-              {LANG_OPTIONS.map((lang) => {
-                const active = (i18n.language || 'vi').startsWith(lang.code);
-                return (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => void changeAppLanguage(lang.code, i18n)}
-                    className={`min-h-[32px] rounded-lg px-2 text-[11px] font-extrabold transition ${
-                      active
-                        ? 'bg-amber-500 text-slate-950 shadow-sm'
-                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-                    }`}
-                  >
-                    {lang.label}
-                  </button>
-                );
-              })}
-            </div>
-
             <button
               type="button"
               onClick={handleToggleTheme}

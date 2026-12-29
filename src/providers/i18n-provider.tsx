@@ -1,24 +1,11 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React from 'react';
 
-import { I18nextProvider } from '@/lib/i18n/engine';
-import { ensureLocaleLoaded, initI18n } from '@/lib/i18n/loader';
+import { I18nextProvider, sharedI18nInstance } from '@/lib/i18n/engine';
 
-export function I18nProviders({
-  children,
-  initialLang,
-}: {
-  children: React.ReactNode;
-  initialLang?: string;
-}) {
-  const i18n = useMemo(() => initI18n(initialLang), [initialLang]);
-
-  useEffect(() => {
-    if (initialLang && initialLang !== 'vi') {
-      void ensureLocaleLoaded(initialLang, i18n);
-    }
-  }, [i18n, initialLang]);
-
-  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
+export function I18nProviders({ children }: { children: React.ReactNode }) {
+  return (
+    <I18nextProvider i18n={sharedI18nInstance}>{children}</I18nextProvider>
+  );
 }

@@ -1,12 +1,5 @@
 {
   "common": {
-    "language": {
-      "en": "Tiếng Anh",
-      "vi": "Tiếng Việt",
-      "ja": "Tiếng Nhật",
-      "label": "Ngôn ngữ",
-      "switchAria": "Chuyển ngôn ngữ giao diện"
-    },
     "loading": "Đang tải...",
     "retry": "Thử lại",
     "cancel": "Hủy",

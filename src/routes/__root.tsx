@@ -10,14 +10,8 @@ import {
 } from '@tanstack/react-router';
 import React, { useEffect, useState } from 'react';
 
-import { sharedI18nInstance, useTranslation } from '@/lib/i18n/engine';
-import { ensureLocaleLoaded, getSsrLocaleSeed } from '@/lib/i18n/loader';
-import {
-  DEFAULT_SITE_URL,
-  normalizeSeoLocale,
-  SITE_METADATA_BY_LOCALE,
-  SITE_NAME,
-} from '@/lib/seo/site';
+import { useTranslation } from '@/lib/i18n/engine';
+import { DEFAULT_SITE_URL, SITE_METADATA, SITE_NAME } from '@/lib/seo/site';
 import {
   buildThemeInitScript,
   CRITICAL_THEME_BG_CSS,
@@ -66,57 +60,42 @@ const CLIENT_INITIAL_THEME_INIT_SCRIPT =
     : '';
 
 export const Route = createRootRoute({
-  beforeLoad: async () => {
-    if (typeof window !== 'undefined') {
-      const activeLang =
-        sharedI18nInstance.resolvedLanguage || sharedI18nInstance.language;
-      if (activeLang && activeLang !== 'vi') {
-        await ensureLocaleLoaded(activeLang);
-      }
-    }
-  },
   loader: () => getRootShellDataFn(),
   staleTime: Infinity,
   shouldReload: false,
-  head: ({ loaderData }) => {
-    const data = loaderData as IRootShellLoaderData | undefined;
-    const locale = normalizeSeoLocale(data?.initialLang);
-    const localeMeta =
-      SITE_METADATA_BY_LOCALE[locale] || SITE_METADATA_BY_LOCALE.vi;
-    return {
-      meta: [
-        {
-          name: 'theme-color',
-          media: '(prefers-color-scheme: light)',
-          content: '#f2f2f7',
-        },
-        {
-          name: 'theme-color',
-          media: '(prefers-color-scheme: dark)',
-          content: '#07080c',
-        },
-        {
-          name: 'format-detection',
-          content: 'email=no, address=no, telephone=no',
-        },
-        { title: localeMeta.title },
-        { name: 'description', content: localeMeta.description },
-        { name: 'keywords', content: localeMeta.keywords.join(', ') },
-        { name: 'application-name', content: SITE_NAME },
-        { property: 'og:site_name', content: SITE_NAME },
-        { property: 'og:title', content: localeMeta.title },
-        { property: 'og:description', content: localeMeta.description },
-        { property: 'og:locale', content: localeMeta.ogLocale },
-        { property: 'og:type', content: 'website' },
-        { name: 'twitter:card', content: 'summary_large_image' },
-      ],
-      links: [
-        { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
-        { rel: 'icon', type: 'image/png', href: '/icon.png' },
-        { rel: 'apple-touch-icon', href: '/apple-icon.png' },
-      ],
-    };
-  },
+  head: () => ({
+    meta: [
+      {
+        name: 'theme-color',
+        media: '(prefers-color-scheme: light)',
+        content: '#f2f2f7',
+      },
+      {
+        name: 'theme-color',
+        media: '(prefers-color-scheme: dark)',
+        content: '#07080c',
+      },
+      {
+        name: 'format-detection',
+        content: 'email=no, address=no, telephone=no',
+      },
+      { title: SITE_METADATA.title },
+      { name: 'description', content: SITE_METADATA.description },
+      { name: 'keywords', content: SITE_METADATA.keywords.join(', ') },
+      { name: 'application-name', content: SITE_NAME },
+      { property: 'og:site_name', content: SITE_NAME },
+      { property: 'og:title', content: SITE_METADATA.title },
+      { property: 'og:description', content: SITE_METADATA.description },
+      { property: 'og:locale', content: SITE_METADATA.ogLocale },
+      { property: 'og:type', content: 'website' },
+      { name: 'twitter:card', content: 'summary_large_image' },
+    ],
+    links: [
+      { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
+      { rel: 'icon', type: 'image/png', href: '/icon.png' },
+      { rel: 'apple-touch-icon', href: '/apple-icon.png' },
+    ],
+  }),
   shellComponent: RootShell,
   component: RootComponent,
   errorComponent: RootErrorComponent,
@@ -125,7 +104,6 @@ export const Route = createRootRoute({
 
 function RootShell({ children }: { children: React.ReactNode }) {
   const loaderData = Route.useLoaderData() as IRootShellLoaderData | undefined;
-  const initialLang = loaderData?.initialLang ?? 'vi';
   const siteUrl = loaderData?.siteUrl ?? DEFAULT_SITE_URL;
   const runtimeConfig = loaderData?.runtimeConfig ?? {};
   const apiPreconnectOrigin = parseHttpOrigin(
@@ -150,18 +128,13 @@ function RootShell({ children }: { children: React.ReactNode }) {
         document.getElementById('cnc-bootstrap-script')?.textContent;
       if (existing) return existing;
     }
-    let script = `window.__CNC_RUNTIME_CONFIG__=window.__CNC_RUNTIME_CONFIG__||${serializeBootstrapJson(
+    return `window.__CNC_RUNTIME_CONFIG__=window.__CNC_RUNTIME_CONFIG__||${serializeBootstrapJson(
       runtimeConfig,
     )};`;
-    const localeSeed = getSsrLocaleSeed(initialLang);
-    if (localeSeed) {
-      script += `window.__CNC_I18N_SEED__=${serializeBootstrapJson(localeSeed)};`;
-    }
-    return script;
   });
 
   return (
-    <html lang={initialLang} suppressHydrationWarning>
+    <html lang="vi" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta
@@ -209,10 +182,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
         />
       </head>
       <body className="font-sans antialiased">
-        <AppProviders
-          initialLang={initialLang}
-          initialAuth={loaderData?.initialAuth}
-        >
+        <AppProviders initialAuth={loaderData?.initialAuth}>
           <ArcadeShellLayout>{children}</ArcadeShellLayout>
         </AppProviders>
         <Scripts />

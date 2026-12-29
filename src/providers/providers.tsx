@@ -13,11 +13,9 @@ import type { IInitialAuthState } from '@/server/loaders';
 
 export function AppProviders({
   children,
-  initialLang,
   initialAuth,
 }: {
   children: React.ReactNode;
-  initialLang?: string;
   initialAuth?: IInitialAuthState;
 }) {
   useEffect(() => {
@@ -29,7 +27,7 @@ export function AppProviders({
       <CookiesProvider cookies={getBrowserCookies()}>
         <InitialAuthProvider value={initialAuth}>
           <ThemeProvider defaultTheme="system" enableSystem>
-            <I18nProviders initialLang={initialLang}>{children}</I18nProviders>
+            <I18nProviders>{children}</I18nProviders>
           </ThemeProvider>
         </InitialAuthProvider>
       </CookiesProvider>
