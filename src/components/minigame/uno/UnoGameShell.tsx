@@ -77,6 +77,7 @@ export interface UnoGameShellProps {
   onExit: () => void;
   onRematch?: () => void;
   onFollowRematch?: (rematchRoomId: string) => void;
+  onRoomClosed?: (reason?: string) => void;
   onMatchFinished?: () => void;
 }
 
@@ -93,6 +94,7 @@ export function UnoGameShell({
   onExit,
   onRematch,
   onFollowRematch,
+  onRoomClosed,
   onMatchFinished,
 }: UnoGameShellProps) {
   const { t } = useTranslation();
@@ -138,6 +140,7 @@ export function UnoGameShell({
   );
 
   const busyRef = useRef(false);
+  const exitingRef = useRef(false);
   const prevCalloutSeqRef = useRef(matchState.lastCallout?.seq ?? 0);
   const prevChallengeSeqRef = useRef(matchState.lastChallengeResult?.seq ?? 0);
   const prevRoundRef = useRef(matchState.roundNumber);
@@ -165,6 +168,7 @@ export function UnoGameShell({
 
   // Subscribe to online SSE stream when roomId is present
   useEffect(() => {
+    exitingRef.current = false;
     if (!roomId || isOffline) return;
     return subscribeUnoRoomStream(roomId, {
       authToken,
@@ -179,11 +183,14 @@ export function UnoGameShell({
       onRematch: (rematchRoomId) => {
         onFollowRematch?.(rematchRoomId);
       },
+      onRoomClosed: (reason) => {
+        if (!exitingRef.current) onRoomClosed?.(reason);
+      },
       onError: (msg) => {
         showToast(msg);
       },
     });
-  }, [authToken, isOffline, onFollowRematch, roomId, showToast]);
+  }, [authToken, isOffline, onFollowRematch, onRoomClosed, roomId, showToast]);
 
   // Sound FX & Bluff Proof sync from state transitions
   useEffect(() => {
@@ -644,6 +651,7 @@ export function UnoGameShell({
 
   // Never call POST /leave after a finished match (avoids 404); parent handleCloseUnoShell never calls leave either!
   const handleExit = useCallback(() => {
+    exitingRef.current = true;
     if (roomId && !isOffline && matchState.phase !== 'match_over') {
       void leaveUnoRoom(roomId, { authToken });
     }

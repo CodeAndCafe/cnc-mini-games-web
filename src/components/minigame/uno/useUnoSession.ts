@@ -4,8 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
+  formatRoomClosedNotice,
+  useSelfCloseTracker,
+  useWaitingRoomLeaveGuard,
+} from '@/lib/minigame/shared/roomLifecycle';
+import {
   createUnoRoom,
+  deleteUnoRoom,
   getUnoRoom,
+  getUnoRoomLeavePath,
   joinUnoRoom,
   leaveUnoRoom,
   rematchUnoRoom,
@@ -80,14 +87,56 @@ export function useUnoSession({
   const [activeUnoLocal, setActiveUnoLocal] =
     useState<UnoLocalLaunchConfig | null>(null);
   const [updatingUnoConfig, setUpdatingUnoConfig] = useState(false);
+  const [deletingUnoRoom, setDeletingUnoRoom] = useState(false);
   const [unoSessionId, setUnoSessionId] = useState(0);
   const [unoReplaying, setUnoReplaying] = useState(false);
   const rematchInFlightRef = useRef(false);
+  const selfClose = useSelfCloseTracker();
+  const activeRoomIdRef = useRef<string | null>(activeUnoRoom?.id ?? null);
+  activeRoomIdRef.current = activeUnoRoom?.id ?? null;
 
-  const waitingUnoRoomId =
-    activeUnoRoom && activeUnoRoom.status === 'waiting'
-      ? activeUnoRoom.id
-      : null;
+  useEffect(() => {
+    if (!activeUnoRoom) {
+      selfClose.clear();
+    }
+  }, [activeUnoRoom, selfClose]);
+
+  const inUnoWaitingLobby = Boolean(
+    activeUnoRoom &&
+      activeUnoRoom.status === 'waiting' &&
+      !activeUnoRoom.gameState,
+  );
+  const inUnoArena = Boolean(
+    activeUnoLocal || (activeUnoRoom && activeUnoRoom.gameState),
+  );
+
+  const waitingUnoRoomId = inUnoWaitingLobby && activeUnoRoom ? activeUnoRoom.id : null;
+
+  const suppressWaitingLeave = useWaitingRoomLeaveGuard(
+    waitingUnoRoomId
+      ? {
+          roomId: waitingUnoRoomId,
+          leavePath: getUnoRoomLeavePath(waitingUnoRoomId),
+          isWaiting: true,
+          authToken,
+        }
+      : null,
+  );
+
+  const handleUnoRoomClosed = useCallback(
+    (reason?: string) => {
+      const roomId = activeRoomIdRef.current;
+      const wasSelfInitiated = selfClose.isMarked(roomId);
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveUnoRoom(null);
+      setActiveUnoLocal(null);
+      if (!wasSelfInitiated) {
+        setErrorMessage(formatRoomClosedNotice(reason));
+      }
+      onRefreshLeaderboard();
+    },
+    [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
+  );
 
   // Live SSE sync while inside UNO Waiting Lobby (strictly preserves local myActorId)
   useEffect(() => {
@@ -101,8 +150,9 @@ export function useUnoSession({
             : updated,
         );
       },
+      onRoomClosed: handleUnoRoomClosed,
     });
-  }, [authToken, waitingUnoRoomId]);
+  }, [authToken, handleUnoRoomClosed, waitingUnoRoomId]);
 
   const resolvedPlayerName = isAuthenticated
     ? username || 'Thành viên'
@@ -298,22 +348,58 @@ export function useUnoSession({
   }, [onRefreshLeaderboard]);
 
   const handleLeaveUnoLobby = useCallback(async () => {
-    if (activeUnoRoom && activeUnoRoom.status === 'waiting') {
-      await leaveUnoRoom(activeUnoRoom.id, { authToken });
+    const targetRoomId =
+      activeUnoRoom && activeUnoRoom.status === 'waiting'
+        ? activeUnoRoom.id
+        : null;
+    if (targetRoomId) {
+      selfClose.mark(targetRoomId);
+      suppressWaitingLeave(targetRoomId);
+      await leaveUnoRoom(targetRoomId, { authToken });
     }
     setActiveUnoRoom(null);
     setActiveUnoLocal(null);
     onRefreshLeaderboard();
-  }, [activeUnoRoom, authToken, onRefreshLeaderboard]);
+  }, [
+    activeUnoRoom,
+    authToken,
+    onRefreshLeaderboard,
+    selfClose,
+    suppressWaitingLeave,
+  ]);
 
-  const inUnoWaitingLobby = Boolean(
-    activeUnoRoom &&
-      activeUnoRoom.status === 'waiting' &&
-      !activeUnoRoom.gameState,
-  );
-  const inUnoArena = Boolean(
-    activeUnoLocal || (activeUnoRoom && activeUnoRoom.gameState),
-  );
+  const handleDeleteUnoLobby = useCallback(async () => {
+    if (!activeUnoRoom || deletingUnoRoom) return;
+    const targetRoomId = activeUnoRoom.id;
+    setDeletingUnoRoom(true);
+    setErrorMessage(null);
+    selfClose.mark(targetRoomId);
+    try {
+      const res = await deleteUnoRoom(targetRoomId, { authToken });
+      if (res.ok || res.notFound) {
+        suppressWaitingLeave(targetRoomId);
+        setActiveUnoRoom(null);
+        setActiveUnoLocal(null);
+        onRefreshLeaderboard();
+        return;
+      }
+      selfClose.clear(targetRoomId);
+      setErrorMessage(res.error || 'Không thể xóa phòng UNO lúc này.');
+    } catch (err) {
+      selfClose.clear(targetRoomId);
+      throw err;
+    } finally {
+      setDeletingUnoRoom(false);
+    }
+  }, [
+    activeUnoRoom,
+    authToken,
+    deletingUnoRoom,
+    onRefreshLeaderboard,
+    selfClose,
+    setErrorMessage,
+    suppressWaitingLeave,
+  ]);
 
   const unoRoomMyActorId = useMemo(() => {
     if (!activeUnoRoom) return null;
@@ -421,6 +507,7 @@ export function useUnoSession({
     activeUnoRoom,
     activeUnoLocal,
     updatingUnoConfig,
+    deletingUnoRoom,
     unoSessionId,
     unoReplaying,
     inUnoWaitingLobby,
@@ -434,6 +521,8 @@ export function useUnoSession({
     handleStartUnoLobbyMatch,
     handleCloseUnoShell,
     handleLeaveUnoLobby,
+    handleDeleteUnoLobby,
+    handleUnoRoomClosed,
     handleRematchUno,
     handleFollowUnoRematch,
   };

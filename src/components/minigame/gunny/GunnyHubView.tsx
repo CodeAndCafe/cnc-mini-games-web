@@ -4,8 +4,6 @@ import {
   Award,
   BookOpen,
   Bot,
-  Check,
-  Copy,
   Crosshair,
   Gamepad2,
   Globe,
@@ -22,7 +20,7 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import { listGunnyRooms } from '@/lib/minigame/gunny/api';
+import { deleteGunnyRoom, listGunnyRooms } from '@/lib/minigame/gunny/api';
 import {
   GUNNY_BOSSES,
   GUNNY_MAP_LIST,
@@ -42,6 +40,10 @@ import {
   resolveGunnyAssetUrl,
 } from '@/lib/minigame/gunny/weapons';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
+import {
+  isViewerRoomHost,
+  useHubRoomDelete,
+} from '@/lib/minigame/shared/roomLifecycle';
 import { cn } from '@/lib/utils';
 import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
@@ -51,6 +53,7 @@ import {
 } from '@/components/minigame/gunny/GunnyArmorySection';
 import { GunnyLeaderboardPanel } from '@/components/minigame/gunny/GunnyLeaderboardPanel';
 import type { HubTab } from '@/components/minigame/MiniGameHub';
+import { RoomListActions } from '@/components/minigame/RoomListActions';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 
 export interface GunnySoloLaunchConfig {
@@ -87,7 +90,9 @@ export interface GunnyHubViewProps {
   isAuthenticated: boolean;
   authToken?: string;
   username?: string;
+  viewerIdentityId?: string | null;
   guestProfile: GuestProfile | null;
+  initialOpenRooms?: GunnyRoomSnapshot[];
   busyAction: string | null;
   leaderboardRefreshKey: number;
   selectedWeapon: WeaponId;
@@ -120,7 +125,9 @@ export function GunnyHubView({
   isAuthenticated,
   authToken,
   username,
+  viewerIdentityId,
   guestProfile,
+  initialOpenRooms,
   busyAction,
   leaderboardRefreshKey,
   selectedWeapon,
@@ -150,10 +157,14 @@ export function GunnyHubView({
   >('pvp_1v1');
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
   const [joinCode, setJoinCode] = useState('');
-  const [openRooms, setOpenRooms] = useState<GunnyRoomSnapshot[]>([]);
+  const [openRooms, setOpenRooms] = useState<GunnyRoomSnapshot[]>(
+    initialOpenRooms ?? [],
+  );
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [roomsOffline, setRoomsOffline] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  const effectiveViewerId = viewerIdentityId ?? guestProfile?.id ?? null;
 
   const onlineSectionRef = useRef<HTMLElement>(null);
   const bossSectionRef = useRef<HTMLElement>(null);
@@ -192,6 +203,22 @@ export function GunnyHubView({
       // Ignore clipboard errors
     }
   };
+
+  const { deletingRoomId, roomActionError, handleDeleteRoom } =
+    useHubRoomDelete({
+      deleteRoom: useCallback(
+        (id: string) => deleteGunnyRoom(id, { authToken }),
+        [authToken],
+      ),
+      onRemoved: useCallback(
+        (id: string) => {
+          setOpenRooms((prev) => prev.filter((r) => r.id !== id));
+          void fetchOpenRooms();
+        },
+        [fetchOpenRooms],
+      ),
+      fallbackError: 'Không thể xóa phòng Gunny lúc này.',
+    });
 
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -733,6 +760,15 @@ export function GunnyHubView({
                     </button>
                   </div>
 
+                  {roomActionError ? (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                    >
+                      {roomActionError}
+                    </div>
+                  ) : null}
+
                   {openRooms.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-4 text-center text-xs text-[var(--ink-secondary)]">
                       {roomsOffline
@@ -777,42 +813,27 @@ export function GunnyHubView({
                               </p>
                             </div>
 
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleCopyCode(room.roomCode)
-                                }
-                                aria-label={`Sao chép mã phòng ${room.roomCode}`}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                              >
-                                {copiedCode === room.roomCode ? (
-                                  <Check
-                                    className="h-4 w-4 text-emerald-600"
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <Copy
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyAction !== null || isFull}
-                                onClick={() =>
-                                  onJoinOnlineRoom(
-                                    room.roomCode,
-                                    selectedWeapon,
-                                    selectedAvatar,
-                                  )
-                                }
-                                className="min-h-[44px] rounded-xl bg-sky-600 px-3.5 text-xs font-extrabold text-white transition hover:bg-sky-700 disabled:opacity-45"
-                              >
-                                {isFull ? 'Đã đầy' : 'Tham Gia'}
-                              </button>
-                            </div>
+                            <RoomListActions
+                              roomCode={room.roomCode}
+                              copied={copiedCode === room.roomCode}
+                              isFull={isFull}
+                              isHost={isViewerRoomHost(room, effectiveViewerId)}
+                              busy={busyAction !== null}
+                              deleting={deletingRoomId === room.id}
+                              joinLabel="Tham Gia"
+                              joinButtonClassName="bg-sky-600 hover:bg-sky-700"
+                              onCopyCode={() =>
+                                void handleCopyCode(room.roomCode)
+                              }
+                              onJoin={() =>
+                                onJoinOnlineRoom(
+                                  room.roomCode,
+                                  selectedWeapon,
+                                  selectedAvatar,
+                                )
+                              }
+                              onDelete={() => void handleDeleteRoom(room.id)}
+                            />
                           </div>
                         );
                       })}

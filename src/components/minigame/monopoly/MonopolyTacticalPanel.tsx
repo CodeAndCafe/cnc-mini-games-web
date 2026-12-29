@@ -935,18 +935,22 @@ export interface MonopolyWaitingViewProps {
   room: RoomSnapshot;
   localPlayerId: string | null;
   starting: boolean;
+  deletingRoom?: boolean;
   actionError: string | null;
   onStartGame: () => void;
   onLeaveRoom: () => void;
+  onDeleteRoom?: () => void;
 }
 
 export const MonopolyWaitingView = memo(function MonopolyWaitingView({
   room,
   localPlayerId,
   starting,
+  deletingRoom = false,
   actionError,
   onStartGame,
   onLeaveRoom,
+  onDeleteRoom,
 }: MonopolyWaitingViewProps) {
   return (
     <div className="space-y-4">
@@ -962,8 +966,10 @@ export const MonopolyWaitingView = memo(function MonopolyWaitingView({
         room={room}
         localPlayerId={localPlayerId}
         starting={starting}
+        deletingRoom={deletingRoom}
         onStartGame={onStartGame}
         onLeaveRoom={onLeaveRoom}
+        onDeleteRoom={onDeleteRoom}
       />
     </div>
   );

@@ -4,10 +4,8 @@ import {
   Award,
   BookOpen,
   Bot,
-  Check,
   ChevronDown,
   ChevronUp,
-  Copy,
   Gamepad2,
   Globe,
   KeyRound,
@@ -19,9 +17,12 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 
-import { listMonopolyRooms } from '@/lib/minigame/monopoly/api';
+import {
+  deleteMonopolyRoom,
+  listMonopolyRooms,
+} from '@/lib/minigame/monopoly/api';
 import { DEFAULT_GAME_RULES } from '@/lib/minigame/monopoly/boardData';
 import {
   getRuleMode,
@@ -37,6 +38,10 @@ import type {
   RoomSnapshot,
   TokenId,
 } from '@/lib/minigame/monopoly/types';
+import {
+  isViewerRoomHost,
+  useHubOpenRooms,
+} from '@/lib/minigame/shared/roomLifecycle';
 import { cn } from '@/lib/utils';
 import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
@@ -46,6 +51,7 @@ import {
   getDifficultyLabelVi,
   getModeLabelVi,
 } from '@/components/minigame/monopoly/monopolyUiHelpers';
+import { RoomListActions } from '@/components/minigame/RoomListActions';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 
 export type HubTab = 'lobby' | 'leaderboard' | 'rules';
@@ -73,7 +79,9 @@ export interface MiniGameHubProps {
   isAuthenticated: boolean;
   authToken?: string;
   username?: string;
+  viewerIdentityId?: string | null;
   guestProfile: GuestProfile | null;
+  initialOpenRooms?: RoomSnapshot[];
   busyAction: string | null;
   leaderboardRefreshKey: number;
   onStartSoloBot: (config: SoloBotLaunchConfig) => void;
@@ -117,7 +125,9 @@ export function MiniGameHub({
   isAuthenticated,
   authToken,
   username,
+  viewerIdentityId,
   guestProfile,
+  initialOpenRooms,
   busyAction,
   leaderboardRefreshKey,
   onStartSoloBot,
@@ -141,10 +151,8 @@ export function MiniGameHub({
   const [maxPlayers, setMaxPlayers] = useState<2 | 3 | 4>(4);
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
   const [joinCode, setJoinCode] = useState('');
-  const [openRooms, setOpenRooms] = useState<RoomSnapshot[]>([]);
-  const [loadingRooms, setLoadingRooms] = useState(false);
-  const [roomsOffline, setRoomsOffline] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const effectiveViewerId = viewerIdentityId ?? guestProfile?.id ?? null;
 
   const ruleMode = getRuleMode(rules);
   const isOfficialRule = ruleMode === 'official';
@@ -156,24 +164,26 @@ export function MiniGameHub({
     setRules({ ...DEFAULT_GAME_RULES, ...presetRules });
   };
 
-  const fetchOpenRooms = useCallback(async () => {
-    setLoadingRooms(true);
-    const res = await listMonopolyRooms({ authToken });
-    setOpenRooms(res.rooms.filter((r) => r.status === 'waiting'));
-    setRoomsOffline(res.offline);
-    setLoadingRooms(false);
-  }, [authToken]);
-
-  useEffect(() => {
-    if (activeTab !== 'lobby') return;
-    void fetchOpenRooms();
-    const timer = setInterval(() => {
-      if (typeof document === 'undefined' || !document.hidden) {
-        void fetchOpenRooms();
-      }
-    }, 15_000);
-    return () => clearInterval(timer);
-  }, [activeTab, fetchOpenRooms]);
+  const {
+    openRooms,
+    loadingRooms,
+    roomsOffline,
+    deletingRoomId,
+    roomActionError,
+    fetchOpenRooms,
+    handleDeleteRoom,
+  } = useHubOpenRooms({
+    enabled: activeTab === 'lobby',
+    initialRooms: initialOpenRooms,
+    listRooms: useCallback(
+      () => listMonopolyRooms({ authToken }),
+      [authToken],
+    ),
+    deleteRoom: useCallback(
+      (id: string) => deleteMonopolyRoom(id, { authToken }),
+      [authToken],
+    ),
+  });
 
   const scheduleTimeout = useManagedTimeouts();
 
@@ -783,6 +793,15 @@ export function MiniGameHub({
                     </button>
                   </div>
 
+                  {roomActionError ? (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                    >
+                      {roomActionError}
+                    </div>
+                  ) : null}
+
                   {openRooms.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-4 text-center text-xs text-[var(--ink-secondary)]">
                       {roomsOffline
@@ -824,36 +843,21 @@ export function MiniGameHub({
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyRoomCode(room.code)}
-                              aria-label={`Sao chép mã phòng ${room.code}`}
-                              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                            >
-                              {copiedCode === room.code ? (
-                                <Check
-                                  className="h-4 w-4 text-emerald-600"
-                                  aria-hidden="true"
-                                />
-                              ) : (
-                                <Copy className="h-4 w-4" aria-hidden="true" />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={
-                                busyAction !== null ||
-                                room.players.length >= room.maxPlayers
-                              }
-                              onClick={() =>
-                                onJoinOnlineRoom(room.code, selectedToken)
-                              }
-                              className="min-h-[44px] rounded-xl bg-emerald-600 px-3.5 text-xs font-extrabold text-white transition hover:bg-emerald-700 disabled:opacity-45"
-                            >
-                              Tham Gia
-                            </button>
-                          </div>
+                          <RoomListActions
+                            roomCode={room.code}
+                            copied={copiedCode === room.code}
+                            isFull={room.players.length >= room.maxPlayers}
+                            isHost={isViewerRoomHost(room, effectiveViewerId)}
+                            busy={busyAction !== null}
+                            deleting={deletingRoomId === room.id}
+                            joinLabel="Tham Gia"
+                            joinButtonClassName="bg-emerald-600 hover:bg-emerald-700"
+                            onCopyCode={() => void handleCopyRoomCode(room.code)}
+                            onJoin={() =>
+                              onJoinOnlineRoom(room.code, selectedToken)
+                            }
+                            onDelete={() => void handleDeleteRoom(room.id)}
+                          />
                         </div>
                       ))}
                     </div>

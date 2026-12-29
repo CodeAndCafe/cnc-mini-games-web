@@ -453,6 +453,7 @@ export function normalizeUnoRoomSnapshot(raw: unknown): UnoRoomSnapshot | null {
     aiDifficulty: normalizeUnoDifficulty(r.aiDifficulty),
     isPrivate: asBool(r.isPrivate, false),
     hostActorId: asStr(r.hostActorId, players[0]?.id ?? ''),
+    ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),
     myActorId:
       typeof r.myActorId === 'string'
         ? r.myActorId
@@ -489,6 +490,19 @@ export function normalizeUnoRoomSummary(raw: unknown): UnoRoomSummary | null {
       ? r.humanCount
       : playersArr.filter((p) => !asBool(asRec(p)?.isAi, false)).length;
 
+  const hostFromPlayersRec = asRec(hostFromPlayers);
+  const hostActorId = asStr(
+    r.hostActorId,
+    asStr(hostFromPlayersRec?.id, ''),
+  );
+  const hostPlayerId =
+    typeof r.hostPlayerId === 'string' && r.hostPlayerId.trim()
+      ? r.hostPlayerId.trim()
+      : typeof hostFromPlayersRec?.playerId === 'string' &&
+          hostFromPlayersRec.playerId.trim()
+        ? hostFromPlayersRec.playerId.trim()
+        : null;
+
   return {
     id,
     roomCode: asStr(r.roomCode, id.slice(0, 6).toUpperCase()),
@@ -500,6 +514,9 @@ export function normalizeUnoRoomSummary(raw: unknown): UnoRoomSummary | null {
     playerCount: asNum(r.playerCount, playersArr.length),
     humanCount,
     hostName,
+    ...(hostActorId ? { hostActorId } : {}),
+    ...(hostPlayerId ? { hostPlayerId } : {}),
+    ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),
     aiDifficulty: normalizeUnoDifficulty(r.aiDifficulty),
     isPrivate: asBool(r.isPrivate, false),
     createdAt: asStr(r.createdAt, new Date().toISOString()),

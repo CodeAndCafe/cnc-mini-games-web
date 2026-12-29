@@ -172,9 +172,13 @@ export interface MonopolyGameShellProps {
   authToken?: string;
   isGuestViewer: boolean;
   replaying?: boolean;
+  deletingRoom?: boolean;
   initialCameraMode?: MonopolyCameraMode;
   onCameraModePersist?: (mode: MonopolyCameraMode) => void;
   onLeaveToHub: (targetTab?: 'lobby' | 'leaderboard') => void;
+  onDeleteRoom?: () => void;
+  onRoomClosed?: (reason?: string) => void;
+  onRoomLifecycleChange?: (roomId: string, isWaiting: boolean) => void;
   onPlayAgain: () => void;
   onFollowRematch?: (rematchRoomId: string) => void;
 }
@@ -187,9 +191,13 @@ export function MonopolyGameShell({
   authToken,
   isGuestViewer,
   replaying = false,
+  deletingRoom = false,
   initialCameraMode,
   onCameraModePersist,
   onLeaveToHub,
+  onDeleteRoom,
+  onRoomClosed,
+  onRoomLifecycleChange,
   onPlayAgain,
   onFollowRematch,
 }: MonopolyGameShellProps) {
@@ -220,6 +228,7 @@ export function MonopolyGameShell({
   const [dismissed, setDismissed] = useState(INITIAL_DISMISSED);
 
   const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const exitingRef = useRef(false);
   const choreoRef = useRef({
     speed: 'normal' as GameSpeed,
     reducedMotion: false,
@@ -315,7 +324,18 @@ export function MonopolyGameShell({
   );
 
   const activeRoomId = room?.id ?? null;
+  const isWaitingInRoom = Boolean(
+    room &&
+      !isOfflineMode &&
+      (room.status === 'waiting' || !gameState || gameState.phase === 'lobby'),
+  );
   useEffect(() => {
+    if (!activeRoomId || isOfflineMode) return;
+    onRoomLifecycleChange?.(activeRoomId, isWaitingInRoom);
+  }, [activeRoomId, isOfflineMode, isWaitingInRoom, onRoomLifecycleChange]);
+
+  useEffect(() => {
+    exitingRef.current = false;
     if (!activeRoomId || isOfflineMode) return;
     return subscribeMonopolyRoomStream(activeRoomId, {
       authToken,
@@ -328,8 +348,11 @@ export function MonopolyGameShell({
       onRematch: (rematchRoomId) => {
         onFollowRematch?.(rematchRoomId);
       },
+      onRoomClosed: (reason) => {
+        if (!exitingRef.current) onRoomClosed?.(reason);
+      },
     });
-  }, [activeRoomId, authToken, isOfflineMode, onFollowRematch]);
+  }, [activeRoomId, authToken, isOfflineMode, onFollowRematch, onRoomClosed]);
 
   const triggerDiceRoll = useCallback(() => {
     const { speed, reducedMotion: rm } = choreoRef.current;
@@ -735,6 +758,7 @@ export function MonopolyGameShell({
     handleSelectTile(owned[0] ?? localPlayer?.position ?? 1);
   }, [gameState, handleSelectTile, localPlayer?.position, localPlayerId]);
   const handleLeave = useCallback(() => {
+    exitingRef.current = true;
     if (room && !isOfflineMode && gameState?.phase !== 'game_over') {
       void leaveMonopolyRoom(room.id, { authToken });
     }
@@ -796,6 +820,8 @@ export function MonopolyGameShell({
           });
         }}
         onLeaveRoom={handleLeave}
+        onDeleteRoom={onDeleteRoom}
+        deletingRoom={deletingRoom}
       />
     );
   }

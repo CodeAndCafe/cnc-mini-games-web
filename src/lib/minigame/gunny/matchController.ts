@@ -45,6 +45,7 @@ export interface GunnyTransport {
       rematchRoomId: string,
       room?: GunnyRoomSnapshot | null,
     ) => void;
+    onRoomClosed?: (reason?: string) => void;
     onError: (message: string) => void;
   }) => () => void;
 }
@@ -80,6 +81,7 @@ export interface GunnyMatchOptions {
   allowOfflineFallback: boolean;
   onToast: (message: string) => void;
   onRematch?: (rematchRoomId: string, room?: GunnyRoomSnapshot | null) => void;
+  onRoomClosed?: (reason?: string) => void;
   playSfx: (name: GunnySfxName, options?: { progress?: number }) => void;
   now?: () => number;
 }
@@ -120,6 +122,7 @@ export class GunnyMatchController {
     rematchRoomId: string,
     room?: GunnyRoomSnapshot | null,
   ) => void;
+  private readonly onRoomClosed?: (reason?: string) => void;
   private readonly sfx: GunnyMatchOptions['playSfx'];
   private readonly now: () => number;
 
@@ -161,6 +164,7 @@ export class GunnyMatchController {
     this.allowOfflineFallback = options.allowOfflineFallback;
     this.toast = options.onToast;
     this.onRematch = options.onRematch;
+    this.onRoomClosed = options.onRoomClosed;
     this.sfx = options.playSfx;
     this.now = options.now ?? (() => performance.now());
     this.auth = options.initialState;
@@ -743,6 +747,10 @@ export class GunnyMatchController {
       onRoomUpdate: (room) => this.onStreamUpdate(room),
       onRematch: (rematchRoomId, room) =>
         this.onRematch?.(rematchRoomId, room),
+      onRoomClosed: (reason) => {
+        this.stop();
+        this.onRoomClosed?.(reason);
+      },
       onError: (message) => this.toast(message),
     });
   }

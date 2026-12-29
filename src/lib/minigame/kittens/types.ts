@@ -286,6 +286,9 @@ export interface KittensRoomSummary {
   playerCount: number;
   humanCount: number;
   hostName: string;
+  hostActorId?: string;
+  hostPlayerId?: string | null;
+  isHost?: boolean;
   aiDifficulty: KittensDifficulty;
   turnTimeoutSec: number;
   isPrivate: boolean;
@@ -303,6 +306,7 @@ export interface KittensRoomSnapshot {
   turnTimeoutSec: number;
   isPrivate: boolean;
   hostActorId: string;
+  isHost?: boolean;
   myActorId: string | null;
   players: KittensRoomPlayerSummary[];
   gameState: KittensMatchState | null;

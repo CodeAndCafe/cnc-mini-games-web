@@ -60,6 +60,7 @@ import {
   MiniGameHub,
 } from '@/components/minigame/MiniGameHub';
 import type { MonopolyCameraMode } from '@/components/minigame/monopoly/MonopolyGameShell';
+import { useMonopolyRoomLifecycle } from '@/components/minigame/monopoly/useMonopolyRoomLifecycle';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
 import { UnoWaitingLobby } from '@/components/minigame/uno/UnoWaitingLobby';
 import { useUnoSession } from '@/components/minigame/uno/useUnoSession';
@@ -125,6 +126,29 @@ export function MiniGamePage({
     () => setLeaderboardRefreshKey((k) => k + 1),
     [],
   );
+
+  const resetMonopolyToHub = useCallback(
+    (targetTab: 'lobby' | 'leaderboard') => {
+      setActiveRoom(null);
+      setActiveOfflineState(null);
+      setActiveTab(targetTab);
+      bumpLeaderboard();
+    },
+    [bumpLeaderboard],
+  );
+
+  const {
+    deletingMonopolyRoom,
+    handleMonopolyLifecycleChange,
+    handleLeaveMonopolyToHub,
+    handleMonopolyRoomClosed,
+    handleDeleteMonopolyLobby,
+  } = useMonopolyRoomLifecycle({
+    activeRoom,
+    authToken: viewer.token,
+    onResetToHub: resetMonopolyToHub,
+    onErrorMessage: setErrorMessage,
+  });
 
   const runBusy = useCallback(async (key: string, fn: () => Promise<void>) => {
     setBusyAction(key);
@@ -434,16 +458,6 @@ export function MiniGamePage({
     viewer.mounted,
   ]);
 
-  const handleLeaveMonopolyToHub = useCallback(
-    (targetTab: 'lobby' | 'leaderboard' = 'lobby') => {
-      setActiveRoom(null);
-      setActiveOfflineState(null);
-      setActiveTab(targetTab);
-      bumpLeaderboard();
-    },
-    [bumpLeaderboard],
-  );
-
   const handleMonopolyPlayAgain = useCallback(async () => {
     if (monopolyRematchInFlightRef.current) return;
 
@@ -539,9 +553,13 @@ export function MiniGamePage({
             authToken={viewer.token}
             isGuestViewer={!viewer.isAuthenticated}
             replaying={monopolyReplaying}
+            deletingRoom={deletingMonopolyRoom}
             initialCameraMode={preferredCameraMode}
             onCameraModePersist={handleSelectCameraMode}
             onLeaveToHub={handleLeaveMonopolyToHub}
+            onDeleteRoom={() => void handleDeleteMonopolyLobby()}
+            onRoomClosed={handleMonopolyRoomClosed}
+            onRoomLifecycleChange={handleMonopolyLifecycleChange}
             onPlayAgain={() => void handleMonopolyPlayAgain()}
             onFollowRematch={(rematchRoomId) =>
               void handleFollowMonopolyRematch(rematchRoomId)
@@ -554,11 +572,13 @@ export function MiniGamePage({
           myActorId={gunny.gunnyRoomMyActorId}
           starting={busyAction === 'gunny_start'}
           updatingLoadout={gunny.updatingGunnyLoadout}
+          deletingRoom={gunny.deletingGunnyRoom}
           onUpdateLoadout={(patch) =>
             void gunny.handleUpdateGunnyLobbyLoadout(patch)
           }
           onStartMatch={() => void gunny.handleStartGunnyLobbyMatch()}
           onLeaveRoom={() => void gunny.handleLeaveGunnyLobby()}
+          onDeleteRoom={() => void gunny.handleDeleteGunnyLobby()}
         />
       ) : gunny.inGunnyArena ? (
         <Suspense fallback={<GunnyArenaSkeleton />}>
@@ -609,6 +629,7 @@ export function MiniGamePage({
             onFollowRematch={(rematchRoomId) =>
               void gunny.handleFollowGunnyRematch(rematchRoomId)
             }
+            onRoomClosed={gunny.handleGunnyRoomClosed}
             onMatchFinished={bumpLeaderboard}
           />
         </Suspense>
@@ -618,9 +639,11 @@ export function MiniGamePage({
           myActorId={uno.unoRoomMyActorId}
           starting={busyAction === 'uno_start'}
           updatingConfig={uno.updatingUnoConfig}
+          deletingRoom={uno.deletingUnoRoom}
           onUpdateConfig={(patch) => void uno.handleUpdateUnoLobbyConfig(patch)}
           onStartMatch={() => void uno.handleStartUnoLobbyMatch()}
           onLeaveRoom={() => void uno.handleLeaveUnoLobby()}
+          onDeleteRoom={() => void uno.handleDeleteUnoLobby()}
         />
       ) : uno.inUnoArena ? (
         <Suspense fallback={<UnoArenaSkeleton />}>
@@ -640,6 +663,7 @@ export function MiniGamePage({
             onFollowRematch={(rematchRoomId) =>
               void uno.handleFollowUnoRematch(rematchRoomId)
             }
+            onRoomClosed={uno.handleUnoRoomClosed}
             onMatchFinished={bumpLeaderboard}
           />
         </Suspense>
@@ -649,11 +673,13 @@ export function MiniGamePage({
           myActorId={kittens.kittensRoomMyActorId}
           starting={busyAction === 'kittens_start'}
           updatingConfig={kittens.updatingKittensConfig}
+          deletingRoom={kittens.deletingKittensRoom}
           onUpdateConfig={(patch) =>
             void kittens.handleUpdateKittensLobbyConfig(patch)
           }
           onStartMatch={() => void kittens.handleStartKittensLobbyMatch()}
           onLeaveRoom={() => void kittens.handleLeaveKittensLobby()}
+          onDeleteRoom={() => void kittens.handleDeleteKittensLobby()}
         />
       ) : kittens.inKittensArena ? (
         <Suspense fallback={<KittensArenaSkeleton />}>
@@ -675,6 +701,7 @@ export function MiniGamePage({
             onFollowRematch={(rematchRoomId) =>
               void kittens.handleFollowKittensRematch(rematchRoomId)
             }
+            onRoomClosed={kittens.handleKittensRoomClosed}
             onMatchFinished={bumpLeaderboard}
           />
         </Suspense>
@@ -709,6 +736,7 @@ export function MiniGamePage({
               isAuthenticated={viewer.isAuthenticated}
               authToken={viewer.token}
               username={viewer.username}
+              viewerIdentityId={viewerIdentityId}
               guestProfile={guestProfile}
               busyAction={busyAction}
               leaderboardRefreshKey={leaderboardRefreshKey}
@@ -732,6 +760,7 @@ export function MiniGamePage({
               isAuthenticated={viewer.isAuthenticated}
               authToken={viewer.token}
               username={viewer.username}
+              viewerIdentityId={viewerIdentityId}
               guestProfile={guestProfile}
               busyAction={busyAction}
               leaderboardRefreshKey={leaderboardRefreshKey}
@@ -752,6 +781,7 @@ export function MiniGamePage({
               isAuthenticated={viewer.isAuthenticated}
               authToken={viewer.token}
               username={viewer.username}
+              viewerIdentityId={viewerIdentityId}
               guestProfile={guestProfile}
               busyAction={busyAction}
               leaderboardRefreshKey={leaderboardRefreshKey}
@@ -779,6 +809,7 @@ export function MiniGamePage({
                 isAuthenticated={viewer.isAuthenticated}
                 authToken={viewer.token}
                 username={viewer.username}
+                viewerIdentityId={viewerIdentityId}
                 guestProfile={guestProfile}
                 busyAction={busyAction}
                 leaderboardRefreshKey={leaderboardRefreshKey}

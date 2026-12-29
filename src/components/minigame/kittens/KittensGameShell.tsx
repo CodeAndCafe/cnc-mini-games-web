@@ -76,6 +76,7 @@ export interface KittensGameShellProps {
   onExit: () => void;
   onRematch?: () => void;
   onFollowRematch?: (rematchRoomId: string) => void;
+  onRoomClosed?: (reason?: string) => void;
   onMatchFinished?: () => void;
 }
 
@@ -103,6 +104,7 @@ export function KittensGameShell({
   onExit,
   onRematch,
   onFollowRematch,
+  onRoomClosed,
   onMatchFinished,
 }: KittensGameShellProps) {
   const { t } = useTranslation();
@@ -146,6 +148,7 @@ export function KittensGameShell({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const busyRef = useRef(false);
+  const exitingRef = useRef(false);
 
   const showToast = useCallback((msg: string) => setToastMsg(msg), []);
 
@@ -165,6 +168,7 @@ export function KittensGameShell({
 
   // Online SSE stream subscription
   useEffect(() => {
+    exitingRef.current = false;
     if (!roomId || isOffline) return;
     return subscribeKittensRoomStream(roomId, {
       authToken,
@@ -177,9 +181,12 @@ export function KittensGameShell({
       onRematch: (rematchRoomId) => {
         onFollowRematch?.(rematchRoomId);
       },
+      onRoomClosed: (reason) => {
+        if (!exitingRef.current) onRoomClosed?.(reason);
+      },
       onError: (msg) => showToast(msg),
     });
-  }, [authToken, isOffline, onFollowRematch, roomId, showToast]);
+  }, [authToken, isOffline, onFollowRematch, onRoomClosed, roomId, showToast]);
 
   const myPlayer = useMemo(
     () => matchState.players.find((p) => p.id === myActorId) ?? null,
@@ -487,6 +494,7 @@ export function KittensGameShell({
 
   // Never call POST /leave after a finished match (avoids 404); parent handleCloseKittensShell never calls leave either!
   const handleExit = useCallback(() => {
+    exitingRef.current = true;
     if (roomId && !isOffline && matchState.phase !== 'match_over') {
       void leaveKittensRoom(roomId, { authToken });
     }

@@ -289,6 +289,9 @@ export interface UnoRoomSummary {
   playerCount: number;
   humanCount: number;
   hostName: string;
+  hostActorId?: string;
+  hostPlayerId?: string | null;
+  isHost?: boolean;
   aiDifficulty: UnoDifficulty;
   isPrivate: boolean;
   createdAt: string;
@@ -305,6 +308,7 @@ export interface UnoRoomSnapshot {
   aiDifficulty: UnoDifficulty;
   isPrivate: boolean;
   hostActorId: string;
+  isHost?: boolean;
   myActorId: string | null;
   players: UnoRoomPlayerSummary[];
   gameState: UnoMatchState | null;

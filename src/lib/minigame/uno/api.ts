@@ -1,8 +1,10 @@
 import {
   type ArcadeApiCallOptions,
   type ArcadeRoomStreamHandlers,
+  type DeleteArcadeRoomResult,
   type RematchApiResult,
   arcadeFetch,
+  deleteArcadeRoom,
   extractRematchResponse,
   subscribeArcadeSse,
 } from '@/lib/minigame/shared/transport';
@@ -79,15 +81,29 @@ export async function createUnoRoom(
 export async function getUnoRoom(
   roomIdOrCode: string,
   options?: UnoApiCallOptions,
-): Promise<{ room: UnoRoomSnapshot | null; offline: boolean; error?: string }> {
+): Promise<{
+  room: UnoRoomSnapshot | null;
+  offline: boolean;
+  status?: number;
+  error?: string;
+}> {
   const res = await arcadeFetch(
     `${UNO_API_BASE}/rooms/${encodeURIComponent(roomIdOrCode)}`,
     { method: 'GET', options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
-  return { room: normalizeUnoRoomSnapshot(res.data), offline: false };
+  return {
+    room: normalizeUnoRoomSnapshot(res.data),
+    offline: false,
+    status: res.status,
+  };
 }
 
 export async function joinUnoRoom(
@@ -196,19 +212,34 @@ export async function stepUnoAi(
   };
 }
 
+export function getUnoRoomLeavePath(roomId: string): string {
+  return `${UNO_API_BASE}/rooms/${encodeURIComponent(roomId)}/leave`;
+}
+
 export async function leaveUnoRoom(
   roomId: string,
   options?: UnoApiCallOptions,
 ): Promise<{ ok: boolean; room: UnoRoomSnapshot | null; offline: boolean }> {
-  const res = await arcadeFetch(
-    `${UNO_API_BASE}/rooms/${encodeURIComponent(roomId)}/leave`,
-    { method: 'POST', body: {}, options },
-  );
+  const res = await arcadeFetch(getUnoRoomLeavePath(roomId), {
+    method: 'POST',
+    body: {},
+    options,
+  });
   return {
     ok: res.ok,
     room: res.ok ? normalizeUnoRoomSnapshot(res.data) : null,
     offline: res.offline,
   };
+}
+
+export async function deleteUnoRoom(
+  roomId: string,
+  options?: UnoApiCallOptions,
+): Promise<DeleteArcadeRoomResult> {
+  return deleteArcadeRoom(
+    `${UNO_API_BASE}/rooms/${encodeURIComponent(roomId)}`,
+    options,
+  );
 }
 
 export async function fetchUnoLeaderboard(

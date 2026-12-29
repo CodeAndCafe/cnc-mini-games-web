@@ -72,6 +72,7 @@ export interface GunnyGameShellProps {
   onExit: () => void;
   onRematch?: () => void;
   onFollowRematch?: (rematchRoomId: string) => void;
+  onRoomClosed?: (reason?: string) => void;
   onMatchFinished?: (summary: GunnyMatchFinishSummary) => void;
 }
 
@@ -112,12 +113,16 @@ export function GunnyGameShell(props: GunnyGameShellProps) {
     onExit,
     onRematch,
     onFollowRematch,
+    onRoomClosed,
     onMatchFinished,
   } = props;
 
   const shellRef = useRef<HTMLDivElement>(null);
   const onFollowRematchRef = useRef(onFollowRematch);
   onFollowRematchRef.current = onFollowRematch;
+  const onRoomClosedRef = useRef(onRoomClosed);
+  onRoomClosedRef.current = onRoomClosed;
+  const exitingRef = useRef(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const createLocalMatch = useCallback(
@@ -159,6 +164,9 @@ export function GunnyGameShell(props: GunnyGameShellProps) {
         onToast: setToastMsg,
         onRematch: (rematchRoomId) =>
           onFollowRematchRef.current?.(rematchRoomId),
+        onRoomClosed: (reason) => {
+          if (!exitingRef.current) onRoomClosedRef.current?.(reason);
+        },
         playSfx: playGunnySfx,
       }),
   );
@@ -317,6 +325,7 @@ export function GunnyGameShell(props: GunnyGameShellProps) {
   ]);
 
   const handleExit = useCallback(() => {
+    exitingRef.current = true;
     if (roomId && !isOffline && state.phase !== 'finished') {
       void leaveGunnyRoom(roomId, { authToken });
     }

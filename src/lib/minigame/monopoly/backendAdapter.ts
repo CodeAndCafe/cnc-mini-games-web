@@ -731,6 +731,7 @@ export function normalizeRoomSnapshot(raw: unknown): RoomSnapshot | null {
     code,
     name: asStr(r.name, code ? `Phòng ${code}` : 'Bàn Tỷ Phú'),
     hostPlayerId: asStr(r.hostPlayerId ?? r.hostId, players[0]?.id ?? ''),
+    ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),
     status: gameState?.phase === 'game_over' ? 'finished' : status,
     mode: normalizeGameMode(r.mode),
     ruleMode:

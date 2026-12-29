@@ -5,8 +5,6 @@ import {
   Bomb,
   BookOpen,
   Bot,
-  Check,
-  Copy,
   Flame,
   Gamepad2,
   Globe,
@@ -29,6 +27,7 @@ import {
   type KittensMode,
   type KittensRoomSummary,
   type KittensTableTheme,
+  deleteKittensRoom,
   getDefaultKittensThemeForMode,
   KITTENS_AVATARS,
   KITTENS_MODES,
@@ -37,6 +36,10 @@ import {
   listKittensRooms,
 } from '@/lib/minigame/kittens';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
+import {
+  isViewerRoomHost,
+  useHubRoomDelete,
+} from '@/lib/minigame/shared/roomLifecycle';
 import { cn } from '@/lib/utils';
 import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
@@ -47,6 +50,7 @@ import type {
   KittensSoloLaunchRequest,
 } from '@/components/minigame/kittens/useKittensSession';
 import type { HubTab } from '@/components/minigame/MiniGameHub';
+import { RoomListActions } from '@/components/minigame/RoomListActions';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 
 export interface KittensHubViewProps {
@@ -55,7 +59,9 @@ export interface KittensHubViewProps {
   isAuthenticated: boolean;
   authToken?: string;
   username?: string;
+  viewerIdentityId?: string | null;
   guestProfile: GuestProfile | null;
+  initialOpenRooms?: KittensRoomSummary[];
   busyAction: string | null;
   leaderboardRefreshKey: number;
   selectedAvatar: KittensAvatarId;
@@ -73,7 +79,9 @@ export function KittensHubView({
   isAuthenticated,
   authToken,
   username,
+  viewerIdentityId,
   guestProfile,
+  initialOpenRooms,
   busyAction,
   leaderboardRefreshKey,
   selectedAvatar,
@@ -93,10 +101,14 @@ export function KittensHubView({
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
 
   const [joinCode, setJoinCode] = useState('');
-  const [openRooms, setOpenRooms] = useState<KittensRoomSummary[]>([]);
+  const [openRooms, setOpenRooms] = useState<KittensRoomSummary[]>(
+    initialOpenRooms ?? [],
+  );
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [roomsOffline, setRoomsOffline] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  const effectiveViewerId = viewerIdentityId ?? guestProfile?.id ?? null;
 
   const onlineSectionRef = useRef<HTMLElement>(null);
 
@@ -135,6 +147,22 @@ export function KittensHubView({
       // Ignore clipboard failures
     }
   };
+
+  const { deletingRoomId, roomActionError, handleDeleteRoom } =
+    useHubRoomDelete({
+      deleteRoom: useCallback(
+        (id: string) => deleteKittensRoom(id, { authToken }),
+        [authToken],
+      ),
+      onRemoved: useCallback(
+        (id: string) => {
+          setOpenRooms((prev) => prev.filter((r) => r.id !== id));
+          void fetchOpenRooms();
+        },
+        [fetchOpenRooms],
+      ),
+      fallbackError: 'Không thể xóa phòng Mèo Nổ lúc này.',
+    });
 
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -649,6 +677,15 @@ export function KittensHubView({
                     </button>
                   </div>
 
+                  {roomActionError ? (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                    >
+                      {roomActionError}
+                    </div>
+                  ) : null}
+
                   {openRooms.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-4 text-center text-xs text-[var(--ink-secondary)]">
                       {roomsOffline
@@ -693,46 +730,26 @@ export function KittensHubView({
                               </p>
                             </div>
 
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleCopyCode(room.roomCode)
-                                }
-                                aria-label={`Sao chép mã phòng ${room.roomCode}`}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                              >
-                                {copiedCode === room.roomCode ? (
-                                  <Check
-                                    className="h-4 w-4 text-emerald-600"
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <Copy
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyAction !== null || isFull}
-                                onClick={() =>
-                                  onJoinOnlineRoom(
-                                    room.roomCode,
-                                    selectedAvatar,
-                                  )
-                                }
-                                className="inline-flex min-h-[44px] items-center rounded-xl bg-orange-600 px-3.5 text-xs font-extrabold text-white transition hover:bg-orange-500 disabled:opacity-45"
-                              >
-                                {isFull
-                                  ? 'Đã đầy'
-                                  : t(
-                                      'minigame.kittens.lobby.joinRoomBtn',
-                                      'Vào Phòng',
-                                    )}
-                              </button>
-                            </div>
+                            <RoomListActions
+                              roomCode={room.roomCode}
+                              copied={copiedCode === room.roomCode}
+                              isFull={isFull}
+                              isHost={isViewerRoomHost(room, effectiveViewerId)}
+                              busy={busyAction !== null}
+                              deleting={deletingRoomId === room.id}
+                              joinLabel={t(
+                                'minigame.kittens.lobby.joinRoomBtn',
+                                'Vào Phòng',
+                              )}
+                              joinButtonClassName="bg-orange-600 hover:bg-orange-500"
+                              onCopyCode={() =>
+                                void handleCopyCode(room.roomCode)
+                              }
+                              onJoin={() =>
+                                onJoinOnlineRoom(room.roomCode, selectedAvatar)
+                              }
+                              onDelete={() => void handleDeleteRoom(room.id)}
+                            />
                           </div>
                         );
                       })}

@@ -27,8 +27,10 @@ import type {
 import {
   type ArcadeApiCallOptions,
   type ArcadeRoomStreamHandlers,
+  type DeleteArcadeRoomResult,
   type RematchApiResult,
   arcadeFetch,
+  deleteArcadeRoom,
   extractRematchResponse,
   resolveGuestToken,
   subscribeArcadeSse,
@@ -195,15 +197,29 @@ export async function createMonopolyRoom(
 export async function getMonopolyRoom(
   roomIdOrCode: string,
   options?: ApiCallOptions,
-): Promise<{ room: RoomSnapshot | null; offline: boolean; error?: string }> {
+): Promise<{
+  room: RoomSnapshot | null;
+  offline: boolean;
+  status?: number;
+  error?: string;
+}> {
   const res = await arcadeFetch(
     `${API_BASE_PATH}/monopoly/rooms/${encodeURIComponent(roomIdOrCode)}`,
     { method: 'GET', options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
-  return { room: normalizeRoomSnapshot(res.data), offline: false };
+  return {
+    room: normalizeRoomSnapshot(res.data),
+    offline: false,
+    status: res.status,
+  };
 }
 
 export async function joinMonopolyRoom(
@@ -288,15 +304,30 @@ export async function stepMonopolyAi(
   return { room: normalizeRoomSnapshot(res.data), offline: false };
 }
 
+export function getMonopolyRoomLeavePath(roomId: string): string {
+  return `${API_BASE_PATH}/monopoly/rooms/${encodeURIComponent(roomId)}/leave`;
+}
+
 export async function leaveMonopolyRoom(
   roomId: string,
   options?: ApiCallOptions,
 ): Promise<{ ok: boolean; offline: boolean }> {
-  const res = await arcadeFetch(
-    `${API_BASE_PATH}/monopoly/rooms/${encodeURIComponent(roomId)}/leave`,
-    { method: 'POST', body: {}, options },
-  );
+  const res = await arcadeFetch(getMonopolyRoomLeavePath(roomId), {
+    method: 'POST',
+    body: {},
+    options,
+  });
   return { ok: res.ok, offline: res.offline };
+}
+
+export async function deleteMonopolyRoom(
+  roomId: string,
+  options?: ApiCallOptions,
+): Promise<DeleteArcadeRoomResult> {
+  return deleteArcadeRoom(
+    `${API_BASE_PATH}/monopoly/rooms/${encodeURIComponent(roomId)}`,
+    options,
+  );
 }
 
 export async function fetchMonopolyLeaderboard(

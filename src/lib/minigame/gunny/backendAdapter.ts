@@ -521,6 +521,12 @@ export function normalizeGunnyRoomSnapshot(
     r.verifiedResult ?? outer.verifiedResult,
   );
 
+  const hostPlayer = players.find((p) => p.isHost);
+  const hostPlayerId =
+    typeof r.hostPlayerId === 'string' && r.hostPlayerId.trim()
+      ? r.hostPlayerId.trim()
+      : hostPlayer?.playerId ?? null;
+
   return {
     id,
     version: typeof r.version === 'number' ? r.version : null,
@@ -533,6 +539,8 @@ export function normalizeGunnyRoomSnapshot(
     botDifficulty: normalizeDifficulty(r.botDifficulty),
     isPrivate: asBool(r.isPrivate, false),
     hostActorId: asStr(r.hostActorId, players[0]?.id ?? ''),
+    ...(hostPlayerId ? { hostPlayerId } : {}),
+    ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),
     myActorId: typeof r.myActorId === 'string' ? r.myActorId : null,
     players,
     gameState: normalizeGunnyGameState(r.gameState ?? r.state),

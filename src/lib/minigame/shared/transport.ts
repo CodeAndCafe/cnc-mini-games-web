@@ -202,6 +202,7 @@ export function createSseParser(onFrame: (frame: ParsedSseFrame) => void): {
 export interface ArcadeRoomStreamHandlers<TRoom> {
   onRoomUpdate: (room: TRoom) => void;
   onRematch?: (rematchRoomId: string, room?: TRoom | null) => void;
+  onRoomClosed?: (reason?: string) => void;
   onConnected?: () => void;
   onResync?: () => void;
   onError?: (message: string) => void;
@@ -213,7 +214,7 @@ export interface SubscribeArcadeSseOptions<TRoom> {
   streamPath: string;
   handlers: ArcadeRoomStreamHandlers<TRoom>;
   normalizeRoom: (raw: unknown) => TRoom | null;
-  refetchRoom: () => Promise<{ room: TRoom | null }>;
+  refetchRoom: () => Promise<{ room: TRoom | null; status?: number }>;
   errorLabel?: string;
 }
 
@@ -234,15 +235,37 @@ export function subscribeArcadeSse<TRoom>({
   }
 
   let closed = false;
+  let roomClosedNotified = false;
   let activeAbort: AbortController | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let attempt = 0;
+
+  const closePermanently = (reason?: string) => {
+    closed = true;
+    if (reconnectTimer !== null) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (activeAbort) {
+      activeAbort.abort();
+      activeAbort = null;
+    }
+    if (!roomClosedNotified) {
+      roomClosedNotified = true;
+      handlers.onRoomClosed?.(reason);
+    }
+  };
 
   const triggerResync = async () => {
     if (closed) return;
     handlers.onResync?.();
     const res = await refetchRoom();
-    if (!closed && res.room) {
+    if (closed) return;
+    if (res.status === 404 || res.status === 410) {
+      closePermanently(res.status === 410 ? 'expired' : 'deleted');
+      return;
+    }
+    if (res.room) {
       handlers.onRoomUpdate(res.room);
     }
   };
@@ -251,6 +274,22 @@ export function subscribeArcadeSse<TRoom>({
     if (closed) return;
     if (frame.event === 'resync') {
       void triggerResync();
+      return;
+    }
+
+    if (frame.event === 'room_closed' || frame.event === 'room_deleted') {
+      let reason: string | undefined;
+      if (frame.data) {
+        try {
+          const rec = JSON.parse(frame.data) as Record<string, unknown> | null;
+          if (rec && typeof rec.reason === 'string' && rec.reason.trim()) {
+            reason = rec.reason.trim();
+          }
+        } catch {
+          // Ignore malformed room_closed payload
+        }
+      }
+      closePermanently(reason);
       return;
     }
 
@@ -335,6 +374,10 @@ export function subscribeArcadeSse<TRoom>({
 
       if (!res.ok || !res.body) {
         if (!closed) {
+          if (res.status === 404 || res.status === 410) {
+            closePermanently(res.status === 410 ? 'expired' : 'deleted');
+            return;
+          }
           handlers.onError?.(`${errorLabel} disconnected, reconnecting...`);
           scheduleReconnect();
         }
@@ -410,4 +453,68 @@ export function extractRematchResponse<TRoom>(
         ? String((room as Record<string, unknown>).id).trim()
         : null;
   return { rematchRoomId: rawId, room };
+}
+
+export interface DeleteArcadeRoomResult {
+  ok: boolean;
+  notFound: boolean;
+  offline: boolean;
+  status: number;
+  error?: string;
+}
+
+export async function deleteArcadeRoom(
+  path: string,
+  options?: ArcadeApiCallOptions,
+): Promise<DeleteArcadeRoomResult> {
+  const res = await arcadeFetch(path, {
+    method: 'DELETE',
+    options,
+  });
+  if (res.ok) {
+    return {
+      ok: true,
+      notFound: false,
+      offline: false,
+      status: res.status,
+    };
+  }
+  const notFound = res.status === 404 || res.status === 410;
+  return {
+    ok: false,
+    notFound,
+    offline: notFound ? false : res.offline,
+    status: res.status,
+    error: res.error,
+  };
+}
+
+/**
+ * Best-effort keepalive POST /leave request suitable for pagehide/unmount.
+ * Uses fetch keepalive so Authorization and X-Guest-Token headers are included.
+ */
+export function sendRoomLeaveKeepalive(
+  path: string,
+  options?: ArcadeApiCallOptions,
+): boolean {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') {
+    return false;
+  }
+  const base = resolveApiBaseUrl();
+  const url = `${base}${path.startsWith('/') ? path : `/${path}`}`;
+  const headers = buildArcadeHeaders(options, {
+    'Content-Type': 'application/json',
+  });
+  try {
+    void fetch(url, {
+      method: 'POST',
+      headers,
+      body: '{}',
+      credentials: 'include',
+      keepalive: true,
+    }).catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -14,6 +14,7 @@ import {
   Skull,
   Sparkles,
   Swords,
+  Trash2,
   Users,
 } from 'lucide-react';
 import React, { useState } from 'react';
@@ -46,6 +47,7 @@ export interface GunnyWaitingLobbyProps {
   myActorId: string | null;
   starting: boolean;
   updatingLoadout: boolean;
+  deletingRoom?: boolean;
   onUpdateLoadout: (patch: {
     weaponId?: WeaponId;
     avatarId?: AvatarId;
@@ -55,6 +57,7 @@ export interface GunnyWaitingLobbyProps {
   }) => void;
   onStartMatch: () => void;
   onLeaveRoom: () => void;
+  onDeleteRoom?: () => void;
 }
 
 function getGunnyDifficultyLabel(diff?: string): string {
@@ -146,9 +149,11 @@ export function GunnyWaitingLobby({
   myActorId,
   starting,
   updatingLoadout,
+  deletingRoom = false,
   onUpdateLoadout,
   onStartMatch,
   onLeaveRoom,
+  onDeleteRoom,
 }: GunnyWaitingLobbyProps) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -509,14 +514,27 @@ export function GunnyWaitingLobby({
 
         {/* Footer Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-          <button
-            type="button"
-            onClick={onLeaveRoom}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 text-sm font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            Rời Phòng
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onLeaveRoom}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 text-sm font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Rời Phòng
+            </button>
+            {isHost && onDeleteRoom ? (
+              <button
+                type="button"
+                disabled={deletingRoom || starting}
+                onClick={onDeleteRoom}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-600/50 bg-rose-600 px-4 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-45"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                {deletingRoom ? 'Đang xóa...' : 'Xóa Phòng'}
+              </button>
+            ) : null}
+          </div>
 
           {isHost ? (
             <div className="flex flex-wrap items-center gap-3">

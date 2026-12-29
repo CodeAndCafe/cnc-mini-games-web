@@ -20,8 +20,10 @@ import type {
 import {
   type ArcadeApiCallOptions,
   type ArcadeRoomStreamHandlers,
+  type DeleteArcadeRoomResult,
   type RematchApiResult,
   arcadeFetch,
+  deleteArcadeRoom,
   extractRematchResponse,
   subscribeArcadeSse,
 } from '@/lib/minigame/shared/transport';
@@ -93,6 +95,7 @@ export async function getGunnyRoom(
 ): Promise<{
   room: GunnyRoomSnapshot | null;
   offline: boolean;
+  status?: number;
   error?: string;
 }> {
   const res = await arcadeFetch(
@@ -100,11 +103,17 @@ export async function getGunnyRoom(
     { method: 'GET', options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
   return {
     room: normalizeGunnyRoomSnapshot(res.data),
     offline: false,
+    status: res.status,
   };
 }
 
@@ -254,6 +263,10 @@ export async function stepGunnyAI(
   };
 }
 
+export function getGunnyRoomLeavePath(roomId: string): string {
+  return `${GUNNY_API_BASE}/rooms/${encodeURIComponent(roomId)}/leave`;
+}
+
 export async function leaveGunnyRoom(
   roomId: string,
   options?: GunnyApiCallOptions,
@@ -262,15 +275,26 @@ export async function leaveGunnyRoom(
   room: GunnyRoomSnapshot | null;
   offline: boolean;
 }> {
-  const res = await arcadeFetch(
-    `${GUNNY_API_BASE}/rooms/${encodeURIComponent(roomId)}/leave`,
-    { method: 'POST', body: {}, options },
-  );
+  const res = await arcadeFetch(getGunnyRoomLeavePath(roomId), {
+    method: 'POST',
+    body: {},
+    options,
+  });
   return {
     ok: res.ok,
     room: res.ok ? normalizeGunnyRoomSnapshot(res.data) : null,
     offline: res.offline,
   };
+}
+
+export async function deleteGunnyRoom(
+  roomId: string,
+  options?: GunnyApiCallOptions,
+): Promise<DeleteArcadeRoomResult> {
+  return deleteArcadeRoom(
+    `${GUNNY_API_BASE}/rooms/${encodeURIComponent(roomId)}`,
+    options,
+  );
 }
 
 export async function getGunnyLeaderboard(

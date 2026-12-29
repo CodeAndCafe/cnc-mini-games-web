@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   createGunnyRoom,
+  deleteGunnyRoom,
   getGunnyRoom,
+  getGunnyRoomLeavePath,
   joinGunnyRoom,
   leaveGunnyRoom,
   openGunnyRoomStream,
@@ -20,6 +22,11 @@ import type {
   WeaponId,
 } from '@/lib/minigame/gunny/types';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
+import {
+  formatRoomClosedNotice,
+  useSelfCloseTracker,
+  useWaitingRoomLeaveGuard,
+} from '@/lib/minigame/shared/roomLifecycle';
 
 import {
   type GunnyLocalLaunchState,
@@ -56,9 +63,19 @@ export function useGunnySession({
   const [activeGunnyLocal, setActiveGunnyLocal] =
     useState<GunnyLocalLaunchState | null>(null);
   const [updatingGunnyLoadout, setUpdatingGunnyLoadout] = useState(false);
+  const [deletingGunnyRoom, setDeletingGunnyRoom] = useState(false);
   const [gunnySessionId, setGunnySessionId] = useState(0);
   const [gunnyReplaying, setGunnyReplaying] = useState(false);
   const rematchInFlightRef = useRef(false);
+  const selfClose = useSelfCloseTracker();
+  const activeRoomIdRef = useRef<string | null>(activeGunnyRoom?.id ?? null);
+  activeRoomIdRef.current = activeGunnyRoom?.id ?? null;
+
+  useEffect(() => {
+    if (!activeGunnyRoom) {
+      selfClose.clear();
+    }
+  }, [activeGunnyRoom, selfClose]);
 
   const runBusy = useCallback(
     async (key: string, fn: () => Promise<void>) => {
@@ -73,10 +90,43 @@ export function useGunnySession({
     [setBusyAction, setErrorMessage],
   );
 
+  const inGunnyWaitingLobby = Boolean(
+    activeGunnyRoom &&
+      activeGunnyRoom.status === 'waiting' &&
+      !activeGunnyRoom.gameState,
+  );
+  const inGunnyArena = Boolean(
+    activeGunnyLocal || (activeGunnyRoom && activeGunnyRoom.gameState),
+  );
+
   const waitingGunnyRoomId =
-    activeGunnyRoom && activeGunnyRoom.status === 'waiting'
-      ? activeGunnyRoom.id
-      : null;
+    inGunnyWaitingLobby && activeGunnyRoom ? activeGunnyRoom.id : null;
+
+  const suppressWaitingLeave = useWaitingRoomLeaveGuard(
+    waitingGunnyRoomId
+      ? {
+          roomId: waitingGunnyRoomId,
+          leavePath: getGunnyRoomLeavePath(waitingGunnyRoomId),
+          isWaiting: true,
+          authToken,
+        }
+      : null,
+  );
+
+  const handleGunnyRoomClosed = useCallback(
+    (reason?: string) => {
+      const roomId = activeRoomIdRef.current;
+      const wasSelfInitiated = selfClose.isMarked(roomId);
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveGunnyRoom(null);
+      setActiveGunnyLocal(null);
+      if (!wasSelfInitiated) {
+        setErrorMessage(formatRoomClosedNotice(reason));
+      }
+      onRefreshLeaderboard();
+    },
+    [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
+  );
 
   // Live SSE sync while inside Gunny Waiting Lobby (strictly preserves local myActorId)
   useEffect(() => {
@@ -90,8 +140,9 @@ export function useGunnySession({
             : updated,
         );
       },
+      onRoomClosed: handleGunnyRoomClosed,
     });
-  }, [waitingGunnyRoomId, authToken]);
+  }, [authToken, handleGunnyRoomClosed, waitingGunnyRoomId]);
 
   const launchGunnyWithFallback = useCallback(
     (
@@ -305,13 +356,55 @@ export function useGunnySession({
   }, [onRefreshLeaderboard]);
 
   const handleLeaveGunnyLobby = useCallback(async () => {
-    if (activeGunnyRoom) {
-      await leaveGunnyRoom(activeGunnyRoom.id, { authToken });
+    const targetRoomId = activeGunnyRoom?.id ?? null;
+    if (targetRoomId) {
+      selfClose.mark(targetRoomId);
+      suppressWaitingLeave(targetRoomId);
+      await leaveGunnyRoom(targetRoomId, { authToken });
     }
     setActiveGunnyRoom(null);
     setActiveGunnyLocal(null);
     onRefreshLeaderboard();
-  }, [activeGunnyRoom, authToken, onRefreshLeaderboard]);
+  }, [
+    activeGunnyRoom,
+    authToken,
+    onRefreshLeaderboard,
+    selfClose,
+    suppressWaitingLeave,
+  ]);
+
+  const handleDeleteGunnyLobby = useCallback(async () => {
+    if (!activeGunnyRoom || deletingGunnyRoom) return;
+    const targetRoomId = activeGunnyRoom.id;
+    setDeletingGunnyRoom(true);
+    setErrorMessage(null);
+    selfClose.mark(targetRoomId);
+    try {
+      const res = await deleteGunnyRoom(targetRoomId, { authToken });
+      if (res.ok || res.notFound) {
+        suppressWaitingLeave(targetRoomId);
+        setActiveGunnyRoom(null);
+        setActiveGunnyLocal(null);
+        onRefreshLeaderboard();
+        return;
+      }
+      selfClose.clear(targetRoomId);
+      setErrorMessage(res.error || 'Không thể xóa phòng Gunny lúc này.');
+    } catch (err) {
+      selfClose.clear(targetRoomId);
+      throw err;
+    } finally {
+      setDeletingGunnyRoom(false);
+    }
+  }, [
+    activeGunnyRoom,
+    authToken,
+    deletingGunnyRoom,
+    onRefreshLeaderboard,
+    selfClose,
+    setErrorMessage,
+    suppressWaitingLeave,
+  ]);
 
   const gunnyTeamSize = useMemo(
     () => resolveGunnyTeamSize(activeGunnyRoom, activeGunnyLocal),
@@ -404,15 +497,6 @@ export function useGunnySession({
     [activeGunnyRoom, authToken],
   );
 
-  const inGunnyWaitingLobby = Boolean(
-    activeGunnyRoom &&
-      activeGunnyRoom.status === 'waiting' &&
-      !activeGunnyRoom.gameState,
-  );
-  const inGunnyArena = Boolean(
-    activeGunnyLocal || (activeGunnyRoom && activeGunnyRoom.gameState),
-  );
-
   return {
     gunnyWeapon,
     setGunnyWeapon,
@@ -421,6 +505,7 @@ export function useGunnySession({
     activeGunnyRoom,
     activeGunnyLocal,
     updatingGunnyLoadout,
+    deletingGunnyRoom,
     gunnySessionId,
     gunnyReplaying,
     inGunnyWaitingLobby,
@@ -436,6 +521,8 @@ export function useGunnySession({
     handleStartGunnyLobbyMatch,
     handleCloseGunnyShell,
     handleLeaveGunnyLobby,
+    handleDeleteGunnyLobby,
+    handleGunnyRoomClosed,
     handleRematchGunny,
     handleFollowGunnyRematch,
   };

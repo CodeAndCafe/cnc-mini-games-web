@@ -4,8 +4,6 @@ import {
   Award,
   BookOpen,
   Bot,
-  Check,
-  Copy,
   Flame,
   Gamepad2,
   Globe,
@@ -24,7 +22,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
-import { listUnoRooms } from '@/lib/minigame/uno/api';
+import {
+  isViewerRoomHost,
+  useHubRoomDelete,
+} from '@/lib/minigame/shared/roomLifecycle';
+import { deleteUnoRoom, listUnoRooms } from '@/lib/minigame/uno/api';
 import {
   getDefaultThemeForMode,
   getDefaultUnoRules,
@@ -46,6 +48,7 @@ import { cn } from '@/lib/utils';
 import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
 import type { HubTab } from '@/components/minigame/MiniGameHub';
+import { RoomListActions } from '@/components/minigame/RoomListActions';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 import { UnoHubCustomizeSection } from '@/components/minigame/uno/UnoHubCustomizeSection';
 import { UnoLeaderboardPanel } from '@/components/minigame/uno/UnoLeaderboardPanel';
@@ -60,7 +63,9 @@ export interface UnoHubViewProps {
   isAuthenticated: boolean;
   authToken?: string;
   username?: string;
+  viewerIdentityId?: string | null;
   guestProfile: GuestProfile | null;
+  initialOpenRooms?: UnoRoomSummary[];
   busyAction: string | null;
   leaderboardRefreshKey: number;
   selectedAvatar: UnoAvatarId;
@@ -78,7 +83,9 @@ export function UnoHubView({
   isAuthenticated,
   authToken,
   username,
+  viewerIdentityId,
   guestProfile,
+  initialOpenRooms,
   busyAction,
   leaderboardRefreshKey,
   selectedAvatar,
@@ -102,10 +109,14 @@ export function UnoHubView({
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
 
   const [joinCode, setJoinCode] = useState('');
-  const [openRooms, setOpenRooms] = useState<UnoRoomSummary[]>([]);
+  const [openRooms, setOpenRooms] = useState<UnoRoomSummary[]>(
+    initialOpenRooms ?? [],
+  );
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [roomsOffline, setRoomsOffline] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  const effectiveViewerId = viewerIdentityId ?? guestProfile?.id ?? null;
 
   const onlineSectionRef = useRef<HTMLElement>(null);
 
@@ -151,6 +162,22 @@ export function UnoHubView({
       // Ignore clipboard failures
     }
   };
+
+  const { deletingRoomId, roomActionError, handleDeleteRoom } =
+    useHubRoomDelete({
+      deleteRoom: useCallback(
+        (id: string) => deleteUnoRoom(id, { authToken }),
+        [authToken],
+      ),
+      onRemoved: useCallback(
+        (id: string) => {
+          setOpenRooms((prev) => prev.filter((r) => r.id !== id));
+          void fetchOpenRooms();
+        },
+        [fetchOpenRooms],
+      ),
+      fallbackError: 'Không thể xóa phòng UNO lúc này.',
+    });
 
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -706,6 +733,15 @@ export function UnoHubView({
                     </button>
                   </div>
 
+                  {roomActionError ? (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                    >
+                      {roomActionError}
+                    </div>
+                  ) : null}
+
                   {openRooms.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-4 text-center text-xs text-[var(--ink-secondary)]">
                       {roomsOffline
@@ -751,46 +787,30 @@ export function UnoHubView({
                               </p>
                             </div>
 
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleCopyCode(room.roomCode)
-                                }
-                                aria-label={`Sao chép mã phòng ${room.roomCode}`}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                              >
-                                {copiedCode === room.roomCode ? (
-                                  <Check
-                                    className="h-4 w-4 text-emerald-600"
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <Copy
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyAction !== null || isFull}
-                                onClick={() =>
-                                  onJoinOnlineRoom(
-                                    room.roomCode,
-                                    selectedAvatar,
-                                  )
-                                }
-                                className="inline-flex min-h-[44px] items-center rounded-xl bg-rose-600 px-3.5 text-xs font-extrabold text-white transition hover:bg-rose-500 disabled:opacity-45"
-                              >
-                                {isFull
-                                  ? t('minigame.uno.lobby.roomFull', 'Đã đầy')
-                                  : t(
-                                      'minigame.uno.lobby.joinRoomBtn',
-                                      'Tham Gia',
-                                    )}
-                              </button>
-                            </div>
+                            <RoomListActions
+                              roomCode={room.roomCode}
+                              copied={copiedCode === room.roomCode}
+                              isFull={isFull}
+                              isHost={isViewerRoomHost(room, effectiveViewerId)}
+                              busy={busyAction !== null}
+                              deleting={deletingRoomId === room.id}
+                              joinLabel={t(
+                                'minigame.uno.lobby.joinRoomBtn',
+                                'Tham Gia',
+                              )}
+                              fullLabel={t(
+                                'minigame.uno.lobby.roomFull',
+                                'Đã đầy',
+                              )}
+                              joinButtonClassName="bg-rose-600 hover:bg-rose-500"
+                              onCopyCode={() =>
+                                void handleCopyCode(room.roomCode)
+                              }
+                              onJoin={() =>
+                                onJoinOnlineRoom(room.roomCode, selectedAvatar)
+                              }
+                              onDelete={() => void handleDeleteRoom(room.id)}
+                            />
                           </div>
                         );
                       })}

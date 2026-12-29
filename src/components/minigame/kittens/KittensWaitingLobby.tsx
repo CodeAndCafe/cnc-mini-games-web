@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
   Timer,
+  Trash2,
   Users,
 } from 'lucide-react';
 import React, { useState } from 'react';
@@ -40,9 +41,11 @@ export interface KittensWaitingLobbyProps {
   myActorId: string | null;
   starting: boolean;
   updatingConfig: boolean;
+  deletingRoom?: boolean;
   onUpdateConfig: (patch: UpdateKittensRoomConfigRequest) => void;
   onStartMatch: () => void;
   onLeaveRoom: () => void;
+  onDeleteRoom?: () => void;
 }
 
 function SeatCard({
@@ -119,9 +122,11 @@ export function KittensWaitingLobby({
   myActorId,
   starting,
   updatingConfig,
+  deletingRoom = false,
   onUpdateConfig,
   onStartMatch,
   onLeaveRoom,
+  onDeleteRoom,
 }: KittensWaitingLobbyProps) {
   const { t } = useTranslation();
   const [copiedCode, setCopiedCode] = useState(false);
@@ -407,14 +412,27 @@ export function KittensWaitingLobby({
 
         {/* Footer Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-          <button
-            type="button"
-            onClick={onLeaveRoom}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 text-sm font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            {t('minigame.kittens.waiting.leaveRoomBtn', 'Rời Phòng')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onLeaveRoom}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 text-sm font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              {t('minigame.kittens.waiting.leaveRoomBtn', 'Rời Phòng')}
+            </button>
+            {isHost && onDeleteRoom ? (
+              <button
+                type="button"
+                disabled={deletingRoom || starting}
+                onClick={onDeleteRoom}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-600/50 bg-rose-600 px-4 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-45"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                {deletingRoom ? 'Đang xóa...' : 'Xóa Phòng'}
+              </button>
+            ) : null}
+          </div>
 
           {isHost ? (
             <button

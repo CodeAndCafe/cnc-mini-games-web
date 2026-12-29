@@ -20,8 +20,10 @@ import type {
 import {
   type ArcadeApiCallOptions,
   type ArcadeRoomStreamHandlers,
+  type DeleteArcadeRoomResult,
   type RematchApiResult,
   arcadeFetch,
+  deleteArcadeRoom,
   extractRematchResponse,
   subscribeArcadeSse,
 } from '@/lib/minigame/shared/transport';
@@ -86,6 +88,7 @@ export async function getKittensRoom(
 ): Promise<{
   room: KittensRoomSnapshot | null;
   offline: boolean;
+  status?: number;
   error?: string;
 }> {
   const res = await arcadeFetch(
@@ -93,9 +96,18 @@ export async function getKittensRoom(
     { method: 'GET', options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
-  return { room: normalizeKittensRoomSnapshot(res.data), offline: false };
+  return {
+    room: normalizeKittensRoomSnapshot(res.data),
+    offline: false,
+    status: res.status,
+  };
 }
 
 export async function joinKittensRoom(
@@ -220,6 +232,10 @@ export async function stepKittensAi(
   };
 }
 
+export function getKittensRoomLeavePath(roomId: string): string {
+  return `${KITTENS_API_BASE}/rooms/${encodeURIComponent(roomId)}/leave`;
+}
+
 export async function leaveKittensRoom(
   roomId: string,
   options?: KittensApiCallOptions,
@@ -228,15 +244,26 @@ export async function leaveKittensRoom(
   room: KittensRoomSnapshot | null;
   offline: boolean;
 }> {
-  const res = await arcadeFetch(
-    `${KITTENS_API_BASE}/rooms/${encodeURIComponent(roomId)}/leave`,
-    { method: 'POST', body: {}, options },
-  );
+  const res = await arcadeFetch(getKittensRoomLeavePath(roomId), {
+    method: 'POST',
+    body: {},
+    options,
+  });
   return {
     ok: res.ok,
     room: res.ok ? normalizeKittensRoomSnapshot(res.data) : null,
     offline: res.offline,
   };
+}
+
+export async function deleteKittensRoom(
+  roomId: string,
+  options?: KittensApiCallOptions,
+): Promise<DeleteArcadeRoomResult> {
+  return deleteArcadeRoom(
+    `${KITTENS_API_BASE}/rooms/${encodeURIComponent(roomId)}`,
+    options,
+  );
 }
 
 export async function fetchKittensLeaderboard(

@@ -460,6 +460,8 @@ export interface GunnyRoomSnapshot {
   botDifficulty: GunnyBotDifficulty;
   isPrivate: boolean;
   hostActorId: string;
+  hostPlayerId?: string | null;
+  isHost?: boolean;
   myActorId?: string | null;
   players: GunnyRoomPlayerSummary[];
   gameState: GunnyGameState | null;

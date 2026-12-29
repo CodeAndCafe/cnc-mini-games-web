@@ -420,6 +420,7 @@ export interface RoomSnapshot {
   code: string;
   name: string;
   hostPlayerId: string;
+  isHost?: boolean;
   status: RoomStatus;
   mode: GameMode;
   ruleMode: RuleMode;
