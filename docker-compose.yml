@@ -4,6 +4,7 @@
 # Production domains:
 #   NEXT_PUBLIC_APP_URL=https://mini-games.codeandcafe.com
 #   NEXT_PUBLIC_API_URL=https://api.mini-games.codeandcafe.com
+#   NEXT_PUBLIC_SSO_ACCOUNT_URL=https://sso.codeandcafe.com/
 # =============================================================================
 
 services:

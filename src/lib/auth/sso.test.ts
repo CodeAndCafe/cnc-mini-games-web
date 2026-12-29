@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 
 import {
+  AUTH_LOGIN_PATH,
   buildRauthySsoLoginUrl,
   completeSsoCallbackSession,
   consumeSsoReturnPath,
   fetchAuthProfile,
+  loginWithBlogCredentials,
   performSsoLogout,
   rememberSsoReturnPath,
   SSO_AUTH_START_PATH,
@@ -14,6 +18,8 @@ import {
   SSO_RETURN_STORAGE_KEY,
 } from '@/lib/auth/sso';
 import {
+  DEFAULT_SSO_ACCOUNT_URL,
+  getRuntimeSsoAccountUrl,
   getRuntimeSsoLoginUrl,
   sanitizeSsoRedirectPath,
 } from '@/lib/runtime-config';
@@ -35,6 +41,7 @@ interface MockEnvSnapshot {
   origFetch: unknown;
   origApiEnv: string | undefined;
   origAppEnv: string | undefined;
+  origSsoEnv: string | undefined;
 }
 
 function saveGlobals(): MockEnvSnapshot {
@@ -46,6 +53,7 @@ function saveGlobals(): MockEnvSnapshot {
     origFetch: g.fetch,
     origApiEnv: process.env.NEXT_PUBLIC_API_URL,
     origAppEnv: process.env.NEXT_PUBLIC_APP_URL,
+    origSsoEnv: process.env.NEXT_PUBLIC_SSO_ACCOUNT_URL,
   };
 }
 
@@ -59,9 +67,12 @@ function restoreGlobals(snap: MockEnvSnapshot): void {
   else process.env.NEXT_PUBLIC_API_URL = snap.origApiEnv;
   if (snap.origAppEnv === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
   else process.env.NEXT_PUBLIC_APP_URL = snap.origAppEnv;
+  if (snap.origSsoEnv === undefined)
+    delete process.env.NEXT_PUBLIC_SSO_ACCOUNT_URL;
+  else process.env.NEXT_PUBLIC_SSO_ACCOUNT_URL = snap.origSsoEnv;
 }
 
-describe('Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-api)', () => {
+describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-api)', () => {
   let snap: MockEnvSnapshot | null = null;
 
   afterEach(() => {
@@ -88,10 +99,14 @@ describe('Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-api)', 
     assert.equal(sanitizeSsoRedirectPath(null), '/');
   });
 
-  it('builds exact /auth/rauthy URL targeting runtime API URL and falls back to /login when unset', () => {
+  it('defaults SSO portal URL cleanly to https://sso.codeandcafe.com/ and builds /auth/rauthy URL', () => {
     snap = saveGlobals();
     const g = globalThis as Record<string, unknown>;
     delete g.window;
+    delete process.env.NEXT_PUBLIC_SSO_ACCOUNT_URL;
+
+    assert.equal(DEFAULT_SSO_ACCOUNT_URL, 'https://sso.codeandcafe.com/');
+    assert.equal(getRuntimeSsoAccountUrl(), 'https://sso.codeandcafe.com/');
 
     process.env.NEXT_PUBLIC_API_URL = 'https://api.mini-games.codeandcafe.com';
     assert.equal(
@@ -140,6 +155,149 @@ describe('Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-api)', 
     assert.equal(consumeSsoReturnPath('/?game=uno'), '/?game=uno');
   });
 
+  it('authenticates existing cnc-blog accounts via POST /api/users/login and hydrates profile', async () => {
+    snap = saveGlobals();
+    const calls: Array<{ url: string; method: string; body?: string }> = [];
+    const lsMap = new Map<string, string>();
+    const jwt = createFakeJwt({
+      user: {
+        id: VALID_UUID,
+        username: 'hieulm',
+        email: 'hieu@codeandcafe.com',
+      },
+    });
+
+    (globalThis as Record<string, unknown>).window = {
+      __CNC_RUNTIME_CONFIG__: {
+        apiUrl: 'https://api.mini-games.codeandcafe.com',
+        appUrl: 'https://mini-games.codeandcafe.com',
+        ssoAccountUrl: 'https://sso.codeandcafe.com/',
+      },
+      location: {
+        protocol: 'https:',
+        origin: 'https://mini-games.codeandcafe.com',
+      },
+      localStorage: {
+        getItem: (k: string) => lsMap.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          lsMap.set(k, v);
+        },
+        removeItem: (k: string) => {
+          lsMap.delete(k);
+        },
+      },
+    };
+
+    (globalThis as Record<string, unknown>).fetch = async (
+      input: string | URL,
+      init?: RequestInit,
+    ) => {
+      const url = String(input);
+      calls.push({
+        url,
+        method: init?.method || 'GET',
+        body: typeof init?.body === 'string' ? init.body : undefined,
+      });
+
+      if (url.endsWith(AUTH_LOGIN_PATH)) {
+        return new Response(
+          JSON.stringify({
+            token: jwt,
+            userId: VALID_UUID,
+            username: 'hieulm',
+            fullName: 'Lương Minh Hiếu',
+            avatarImageUrl: 'https://cdn.example.com/a.webp',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.endsWith(SSO_PROFILE_PATH)) {
+        return new Response(
+          JSON.stringify({
+            id: VALID_UUID,
+            username: 'hieulm',
+            email: 'hieu@codeandcafe.com',
+            fullName: 'Lương Minh Hiếu',
+            avatarImageUrl: 'https://cdn.example.com/a.webp',
+            emailVerified: true,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('not found', { status: 404 });
+    };
+
+    const res = await loginWithBlogCredentials({
+      username: ' hieulm ',
+      password: 'secret-password',
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 200);
+    assert.equal(res.userId, VALID_UUID);
+    assert.equal(res.username, 'hieulm');
+    assert.equal(calls.length, 2);
+    assert.equal(
+      calls[0].url,
+      `https://api.mini-games.codeandcafe.com${AUTH_LOGIN_PATH}`,
+    );
+    assert.equal(calls[0].method, 'POST');
+    assert.deepEqual(JSON.parse(calls[0].body || '{}'), {
+      username: 'hieulm',
+      password: 'secret-password',
+    });
+    assert.equal(store.getState().user.userId, VALID_UUID);
+    assert.equal(store.getState().user.username, 'hieulm');
+    assert.equal(store.getState().user.fullName, 'Lương Minh Hiếu');
+  });
+
+  it('handles 401 invalid credentials and 403 unverified email cleanly on POST /api/users/login', async () => {
+    snap = saveGlobals();
+    (globalThis as Record<string, unknown>).window = {
+      __CNC_RUNTIME_CONFIG__: {
+        apiUrl: 'https://api.mini-games.codeandcafe.com',
+      },
+    };
+
+    (globalThis as Record<string, unknown>).fetch = async () =>
+      new Response(
+        JSON.stringify({
+          status: 401,
+          message: 'Username or password is not valid',
+        }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } },
+      );
+
+    const bad = await loginWithBlogCredentials({
+      username: 'hieulm',
+      password: 'wrong',
+    });
+    assert.equal(bad.ok, false);
+    assert.equal(bad.status, 401);
+    assert.equal(bad.unverified, undefined);
+
+    (globalThis as Record<string, unknown>).fetch = async () =>
+      new Response(
+        JSON.stringify({
+          status: 403,
+          code: 'EMAIL_NOT_VERIFIED',
+          requiresVerification: true,
+          email: 'hi***@codeandcafe.com',
+          message: 'Please activate your account.',
+        }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      );
+
+    const unverified = await loginWithBlogCredentials({
+      username: 'hieulm',
+      password: 'correct',
+    });
+    assert.equal(unverified.ok, false);
+    assert.equal(unverified.status, 403);
+    assert.equal(unverified.unverified, true);
+    assert.equal(unverified.maskedEmail, 'hi***@codeandcafe.com');
+  });
+
   it('completes SSO callback session, fetches /api/users/profile with Bearer token, and revokes on /auth/logout', async () => {
     snap = saveGlobals();
     const calls: Array<{ url: string; method: string; auth: string | null }> =
@@ -150,9 +308,12 @@ describe('Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-api)', 
       __CNC_RUNTIME_CONFIG__: {
         apiUrl: 'https://api.mini-games.codeandcafe.com',
         appUrl: 'https://mini-games.codeandcafe.com',
-        ssoAccountUrl: 'https://sso.codeandcafe.com/auth/v1/account?v=info',
+        ssoAccountUrl: 'https://sso.codeandcafe.com/',
       },
-      location: { protocol: 'https:', origin: 'https://mini-games.codeandcafe.com' },
+      location: {
+        protocol: 'https:',
+        origin: 'https://mini-games.codeandcafe.com',
+      },
       localStorage: {
         getItem: (k: string) => lsMap.get(k) ?? null,
         setItem: (k: string, v: string) => {
@@ -199,7 +360,11 @@ describe('Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-api)', 
     };
 
     const jwt = createFakeJwt({
-      user: { id: VALID_UUID, username: 'hieulm', email: 'hieu@codeandcafe.com' },
+      user: {
+        id: VALID_UUID,
+        username: 'hieulm',
+        email: 'hieu@codeandcafe.com',
+      },
     });
 
     const profile = await completeSsoCallbackSession({
@@ -245,12 +410,47 @@ describe('Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-api)', 
       },
     };
     (globalThis as Record<string, unknown>).fetch = async () =>
-      new Response(JSON.stringify({ message: 'Unauthorized' }), { status: 401 });
+      new Response(JSON.stringify({ message: 'Unauthorized' }), {
+        status: 401,
+      });
 
     const res = await fetchAuthProfile('expired.jwt.token');
     assert.equal(res.ok, false);
     assert.equal(res.status, 401);
     assert.equal(res.unauthorized, true);
     assert.equal(res.profile, null);
+  });
+
+  it('guards that all Login CTAs navigate to /login and zero legacy /auth/v1/account?v=info links remain', () => {
+    const root = process.cwd();
+    const headerBarSrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/ArcadeHeaderBar.tsx'),
+      'utf8',
+    );
+    assert.equal(headerBarSrc.includes('to="/login"'), true);
+    assert.equal(headerBarSrc.includes('getRuntimeSsoLoginUrl'), false);
+
+    const victorySrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/monopoly/VictorySummaryModal.tsx'),
+      'utf8',
+    );
+    assert.equal(victorySrc.includes('to="/login"'), true);
+    assert.equal(victorySrc.includes('getRuntimeSsoLoginUrl'), false);
+
+    const shellSrc = fs.readFileSync(
+      path.join(root, 'src/components/ArcadeShellLayout.tsx'),
+      'utf8',
+    );
+    assert.equal(shellSrc.includes('to="/login"'), true);
+    assert.equal(shellSrc.includes('getRuntimeSsoLoginUrl'), false);
+
+    const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
+    assert.equal(envExample.includes('/auth/v1/account?v=info'), false);
+    assert.equal(
+      envExample.includes(
+        'NEXT_PUBLIC_SSO_ACCOUNT_URL=https://sso.codeandcafe.com/',
+      ),
+      true,
+    );
   });
 });

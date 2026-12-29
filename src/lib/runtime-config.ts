@@ -89,15 +89,19 @@ export function getRuntimeAppUrl(): string {
   return stripTrailingSlashes(readServerRuntimeEnv('APP_URL'));
 }
 
+export const DEFAULT_SSO_ACCOUNT_URL = 'https://sso.codeandcafe.com/';
+
 /**
- * Resolve optional Rauthy SSO account portal URL strictly from runtime environment configuration.
+ * Resolve Rauthy SSO account portal URL from runtime environment configuration,
+ * falling back cleanly to `https://sso.codeandcafe.com/`.
  */
 export function getRuntimeSsoAccountUrl(): string {
-  if (typeof window !== 'undefined') {
-    return (window.__CNC_RUNTIME_CONFIG__?.ssoAccountUrl || '').trim();
-  }
+  const configured =
+    typeof window !== 'undefined'
+      ? (window.__CNC_RUNTIME_CONFIG__?.ssoAccountUrl || '').trim()
+      : readServerRuntimeEnv('SSO_ACCOUNT_URL');
 
-  return readServerRuntimeEnv('SSO_ACCOUNT_URL');
+  return configured || DEFAULT_SSO_ACCOUNT_URL;
 }
 
 /**
@@ -146,6 +150,6 @@ export function getServerRuntimeConfig(): IRuntimeConfig {
   return {
     apiUrl: getRuntimeApiUrl(),
     appUrl: getRuntimeAppUrl(),
-    ssoAccountUrl: getRuntimeSsoAccountUrl(),
+    ssoAccountUrl: readServerRuntimeEnv('SSO_ACCOUNT_URL'),
   };
 }

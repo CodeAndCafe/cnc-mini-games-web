@@ -19,6 +19,7 @@ import {
 
 import { clearAuthCookies, decodeJwtUser, isValidUuid } from '@/utils/auth';
 
+export const AUTH_LOGIN_PATH = '/api/users/login';
 export const SSO_AUTH_START_PATH = '/auth/rauthy';
 export const SSO_PROFILE_PATH = '/api/users/profile';
 export const SSO_LOGOUT_PATH = '/auth/logout';
@@ -39,6 +40,16 @@ export interface IAuthProfileFetchResult {
   status: number;
   unauthorized: boolean;
   profile: IAuthProfile | null;
+}
+
+export interface ILoginCredentialsResult {
+  ok: boolean;
+  status: number;
+  userId?: string;
+  username?: string;
+  unverified?: boolean;
+  maskedEmail?: string;
+  error?: string;
 }
 
 export function rememberSsoReturnPath(rawPath?: string | null): string {
@@ -118,6 +129,7 @@ export function persistAuthSessionCookies(params: {
   token: string;
   userId: string;
   username?: string | null;
+  userRole?: string | null;
 }): void {
   const cookies = getBrowserCookies();
   if (!cookies) return;
@@ -128,6 +140,9 @@ export function persistAuthSessionCookies(params: {
   cookies.set('isLoggedIn', 'true', opts);
   if (params.username && params.username.trim()) {
     cookies.set('username', params.username.trim(), opts);
+  }
+  if (params.userRole && params.userRole.trim()) {
+    cookies.set('userRole', params.userRole.trim(), opts);
   }
 }
 
@@ -227,15 +242,18 @@ export function clearLocalAuthSession(): void {
 }
 
 /**
- * Complete Rauthy OIDC SSO callback on the client:
- * 1. Persist `accessToken`, `ssoToken`, `userId`, and `isLoggedIn` cookies.
- * 2. Hydrate `auth.store` immediately (using JWT payload fallback for username).
+ * Complete authenticated session hydration (shared by both Rauthy SSO callback
+ * and `cnc-blog` username/email + password login):
+ * 1. Persist `accessToken`, `ssoToken`, `userId`, optional `userRole`, and `isLoggedIn` cookies.
+ * 2. Hydrate `auth.store` immediately (using JWT payload or fallback username).
  * 3. Fetch canonical user profile from `GET /api/users/profile` to populate
  *    `username`, `fullName`, `avatarImageUrl`, and the profile sync cache.
  */
 export async function completeSsoCallbackSession(params: {
   token: string;
   userId: string;
+  fallbackUsername?: string | null;
+  userRole?: string | null;
 }): Promise<IAuthProfile | null> {
   const token = params.token.trim();
   const userId = params.userId.trim();
@@ -244,12 +262,18 @@ export async function completeSsoCallbackSession(params: {
   }
 
   const jwtUser = decodeJwtUser(token);
-  const initialUsername = jwtUser?.username || null;
+  const initialUsername =
+    jwtUser?.username ||
+    (typeof params.fallbackUsername === 'string' &&
+    params.fallbackUsername.trim()
+      ? params.fallbackUsername.trim()
+      : null);
 
   persistAuthSessionCookies({
     token,
     userId,
     username: initialUsername,
+    userRole: params.userRole,
   });
   store.dispatch(loginAction(userId));
   if (initialUsername) {
@@ -268,6 +292,7 @@ export async function completeSsoCallbackSession(params: {
       token,
       userId: canonicalId,
       username: canonicalUsername || null,
+      userRole: params.userRole,
     });
     store.dispatch(loginAction(canonicalId));
     if (canonicalUsername) {
@@ -290,6 +315,139 @@ export async function completeSsoCallbackSession(params: {
     writeProfileSyncRecord(userId, initialUsername, token);
   }
   return null;
+}
+
+/**
+ * Authenticate with an existing Code & Cafe (`cnc-blog`) username/email and password
+ * via `POST /api/users/login`, hydrating cookies + `auth.store` + `/api/users/profile`.
+ */
+export async function loginWithBlogCredentials(params: {
+  username: string;
+  password: string;
+}): Promise<ILoginCredentialsResult> {
+  const apiBase = getRuntimeApiUrl();
+  if (!apiBase || typeof fetch !== 'function') {
+    return {
+      ok: false,
+      status: 0,
+      error: 'API server URL is not configured.',
+    };
+  }
+
+  const trimmedUsername = params.username.trim();
+  const password = params.password;
+  if (!trimmedUsername || !password) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Username and password are required.',
+    };
+  }
+
+  try {
+    const res = await fetch(`${apiBase}${AUTH_LOGIN_PATH}`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        username: trimmedUsername,
+        password,
+      }),
+    });
+
+    const data: unknown = await res.json().catch(() => null);
+    const rec =
+      data && typeof data === 'object'
+        ? (data as Record<string, unknown>)
+        : null;
+
+    if (!res.ok) {
+      const code = typeof rec?.code === 'string' ? rec.code : '';
+      const requiresVerification = Boolean(
+        rec?.requiresVerification || code === 'EMAIL_NOT_VERIFIED',
+      );
+      const maskedEmail =
+        typeof rec?.email === 'string' && rec.email.trim()
+          ? rec.email.trim()
+          : undefined;
+      const errMsg =
+        typeof rec?.message === 'string' && rec.message.trim()
+          ? rec.message.trim()
+          : typeof rec?.error === 'string' && rec.error.trim()
+            ? rec.error.trim()
+            : `HTTP ${res.status}`;
+
+      return {
+        ok: false,
+        status: res.status,
+        ...(requiresVerification ? { unverified: true, maskedEmail } : {}),
+        error: errMsg,
+      };
+    }
+
+    const token = typeof rec?.token === 'string' ? rec.token.trim() : '';
+    const userId = typeof rec?.userId === 'string' ? rec.userId.trim() : '';
+    const userRole =
+      typeof rec?.userRole === 'string' && rec.userRole.trim()
+        ? rec.userRole.trim()
+        : undefined;
+    const responseUsername =
+      typeof rec?.username === 'string' && rec.username.trim()
+        ? rec.username.trim()
+        : undefined;
+    const responseFullName =
+      typeof rec?.fullName === 'string' && rec.fullName.trim()
+        ? rec.fullName.trim()
+        : undefined;
+    const responseAvatarUrl =
+      typeof rec?.avatarImageUrl === 'string' && rec.avatarImageUrl.trim()
+        ? rec.avatarImageUrl.trim()
+        : undefined;
+
+    if (!token || !isValidUuid(userId)) {
+      return {
+        ok: false,
+        status: res.status,
+        error: 'Invalid login response from server.',
+      };
+    }
+
+    if (responseFullName || responseAvatarUrl || responseUsername) {
+      store.dispatch(
+        setProfileMeta({
+          ...(responseUsername ? { username: responseUsername } : {}),
+          ...(responseFullName ? { fullName: responseFullName } : {}),
+          ...(responseAvatarUrl ? { avatarImageUrl: responseAvatarUrl } : {}),
+        }),
+      );
+    }
+
+    const profile = await completeSsoCallbackSession({
+      token,
+      userId,
+      fallbackUsername: responseUsername || trimmedUsername,
+      userRole,
+    });
+
+    return {
+      ok: true,
+      status: res.status,
+      userId: profile?.id && isValidUuid(profile.id) ? profile.id : userId,
+      username: profile?.username || responseUsername || trimmedUsername,
+    };
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      status: 0,
+      error:
+        err instanceof Error && err.message
+          ? err.message
+          : 'Network unavailable',
+    };
+  }
 }
 
 /**

@@ -1,5 +1,6 @@
 'use client';
 
+import { Link } from '@tanstack/react-router';
 import {
   Award,
   Bomb,
@@ -20,7 +21,6 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 
-import { rememberSsoReturnPath } from '@/lib/auth/sso';
 import type {
   AvatarId,
   BossId,
@@ -37,10 +37,7 @@ import {
   type MiniGameSlug,
   MINIGAME_CATALOG,
 } from '@/lib/minigame/registry';
-import {
-  getRuntimeSsoAccountUrl,
-  getRuntimeSsoLoginUrl,
-} from '@/lib/runtime-config';
+import { getRuntimeSsoAccountUrl } from '@/lib/runtime-config';
 import { cn } from '@/lib/utils';
 
 import { TokenAvatar } from '@/components/minigame/monopoly/board/TokenAvatar';
@@ -474,14 +471,14 @@ export function SharedIdentityBar({
                 Đổi tên
               </button>
             ) : null}
-            <a
-              href={getRuntimeSsoLoginUrl(loginReturnPath)}
-              onClick={() => rememberSsoReturnPath(loginReturnPath)}
+            <Link
+              to="/login"
+              search={{ redirect: loginReturnPath }}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400"
             >
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
               Đăng nhập lưu hạng
-            </a>
+            </Link>
           </div>
         </div>
       )}

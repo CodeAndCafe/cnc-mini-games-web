@@ -1,5 +1,6 @@
 'use client';
 
+import { Link } from '@tanstack/react-router';
 import {
   Award,
   Crown,
@@ -12,7 +13,6 @@ import {
 } from 'lucide-react';
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 
-import { rememberSsoReturnPath } from '@/lib/auth/sso';
 import { formatVndK } from '@/lib/minigame/monopoly/boardData';
 import { computeFinalStandings } from '@/lib/minigame/monopoly/scoring';
 import type {
@@ -23,7 +23,6 @@ import {
   type GameResultEnvelope,
   verifyMonopolyResult,
 } from '@/lib/minigame/verifier';
-import { getRuntimeSsoLoginUrl } from '@/lib/runtime-config';
 import { cn } from '@/lib/utils';
 
 import { TokenAvatar } from '@/components/minigame/monopoly/board/TokenAvatar';
@@ -588,14 +587,14 @@ export const VictorySummaryModal = memo(function VictorySummaryModal({
                 </p>
               </div>
             </div>
-            <a
-              href={getRuntimeSsoLoginUrl('/?game=monopoly')}
-              onClick={() => rememberSsoReturnPath('/?game=monopoly')}
+            <Link
+              to="/login"
+              search={{ redirect: '/?game=monopoly' }}
               className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400"
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               Đăng Nhập Lưu Điểm
-            </a>
+            </Link>
           </div>
         ) : null}
       </div>

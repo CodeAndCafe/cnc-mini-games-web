@@ -26,7 +26,7 @@ yarn build      # Production TanStack Start + Nitro build (.output/server/index.
 
 - **Web**: `https://mini-games.codeandcafe.com` (`NEXT_PUBLIC_APP_URL`)
 - **API**: `https://api.mini-games.codeandcafe.com` (`NEXT_PUBLIC_API_URL`)
-- **SSO**: `https://sso.codeandcafe.com/auth/v1/account?v=info` (`NEXT_PUBLIC_SSO_ACCOUNT_URL`)
+- **SSO**: `https://sso.codeandcafe.com/` (`NEXT_PUBLIC_SSO_ACCOUNT_URL`)
 
 Zero URLs or secrets are baked at build time. Supply `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, optional `NEXT_PUBLIC_SSO_ACCOUNT_URL`, and optional `INTERNAL_API_URL` at container runtime (exposed to the browser via `/runtime-env.js`, verified via `/api/health`).
 
