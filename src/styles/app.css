@@ -1,0 +1,8 @@
+/* =============================================================================
+   Global Core App Stylesheet — CNC Mini-Games Arcade
+   Cascade order: Inter (latin + vietnamese) -> Tailwind -> Design tokens
+   ============================================================================= */
+
+@import './fonts-inter.css';
+@import './tailwind.css';
+@import './tokens.css';

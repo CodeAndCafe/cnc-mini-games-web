@@ -1,0 +1,29 @@
+# =============================================================================
+# CNC Mini-Games Web — Pre-built GHCR Container Pull Compose (Coolify / Production)
+# TanStack Start + Nitro Node server; all configuration supplied via Environment Variables.
+# Production domains:
+#   NEXT_PUBLIC_APP_URL=https://mini-games.codeandcafe.com
+#   NEXT_PUBLIC_API_URL=https://api.mini-games.codeandcafe.com
+# =============================================================================
+
+services:
+  web:
+    image: "${CNC_MINIGAMES_WEB_IMAGE:-ghcr.io/codeandcafe/cnc-mini-games-web:main}"
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      NODE_ENV: "${NODE_ENV:?NODE_ENV is required}"
+      PORT: "${PORT:?PORT is required}"
+      HOSTNAME: "${HOSTNAME:?HOSTNAME is required}"
+      NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}"
+      NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:?NEXT_PUBLIC_APP_URL is required}"
+      NEXT_PUBLIC_SSO_ACCOUNT_URL: "${NEXT_PUBLIC_SSO_ACCOUNT_URL:-}"
+      INTERNAL_API_URL: "${INTERNAL_API_URL:-}"
+    expose:
+      - "${PORT:?PORT is required}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS \"http://127.0.0.1:${PORT:?PORT is required}/api/health\" >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s

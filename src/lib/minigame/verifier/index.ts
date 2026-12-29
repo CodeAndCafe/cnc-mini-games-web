@@ -1,0 +1,29 @@
+export {
+  computeCanonicalResultDigest,
+  sha256HexSync,
+} from '@/lib/minigame/verifier/digest';
+export {
+  type GameResultEnvelope,
+  type MatchOutcome,
+  type VerificationCheck,
+  type VerificationSource,
+  type VerifiedStanding,
+  normalizeVerifiedResult,
+  resolveViewerOutcomeFromEnvelope,
+} from '@/lib/minigame/verifier/types';
+export {
+  type VerifyGunnyOptions,
+  verifyGunnyResult,
+} from '@/lib/minigame/verifier/verifyGunny';
+export {
+  type VerifyKittensOptions,
+  verifyKittensResult,
+} from '@/lib/minigame/verifier/verifyKittens';
+export {
+  type VerifyMonopolyOptions,
+  verifyMonopolyResult,
+} from '@/lib/minigame/verifier/verifyMonopoly';
+export {
+  type VerifyUnoOptions,
+  verifyUnoResult,
+} from '@/lib/minigame/verifier/verifyUno';

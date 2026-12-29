@@ -1,0 +1,41 @@
+# Dependencies & Build Output
+node_modules
+.next
+out
+*.tsbuildinfo
+npm-debug.log
+yarn-error.log
+
+# Strictly exclude all env files, secrets & keys
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.pfx
+*.p12
+
+# Git, CI & IDE metadata
+.git
+.github
+.gitignore
+.husky
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+logs
+*.log
+
+# Tests, docs & compose files
+test
+tests
+coverage
+*.md
+docs
+docker-compose*.yml

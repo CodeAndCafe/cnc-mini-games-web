@@ -1,0 +1,191 @@
+/* =============================================================================
+   Core Design Tokens - Default Liquid Glass (apple-glass) Light & Dark
+   Secondary theme presets (13 presets) and scoped CV polarity defaults live in
+   src/styles/tokens-presets.css and are lazy-loaded only when needed.
+   ============================================================================= */
+/* ---------------------------------------------------------------------------
+   1. Default Preset: Liquid Glass (apple-glass) - Light & Dark
+   --------------------------------------------------------------------------- */
+:root,
+:root[data-theme-preset='apple-glass'],
+[data-cv-theme-preset='apple-glass'],
+[data-cv-theme-preset='apple-glass'].cv-polarity-light,
+.cv-canvas.cv-polarity-light:not([data-cv-theme-preset]) {
+  /* Typography */
+  --font-sans: 'Inter Variable', 'Inter', 'Inter Fallback';
+  --font-serif: 'Lora Variable', 'Lora';
+
+  /* Tailwind / Radix HSL theme tokens (Light - Liquid Glass) */
+  --background: 240 24% 96%;
+  --foreground: 240 3% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 3% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 3% 11%;
+  --primary: 210 100% 42%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 14% 93%;
+  --secondary-foreground: 240 3% 11%;
+  --muted: 240 14% 93%;
+  --muted-foreground: 240 2% 39%;
+  --accent: 240 10% 91%;
+  --accent-foreground: 240 3% 11%;
+  --destructive: 4 90% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 8% 86%;
+  --input: 240 8% 86%;
+  --ring: 210 100% 45%;
+  --radius: 0.625rem;
+  --chart-1: 210 100% 45%;
+  --chart-2: 146 63% 30%;
+  --chart-3: 24 75% 38%;
+  --chart-4: 348 100% 59%;
+  --chart-5: 251 64% 55%;
+
+  /* Legacy palette aliases (synchronized to active preset) */
+  --color-01: #1c1c1e;
+  --color-02: #0071e3;
+  --color-03: #005bb5;
+  --color-04: #c11574;
+  --color-05: #636366;
+  --color-06: #0066cc;
+  --color-07: #a85218;
+  --color-08: #1d7d46;
+  --color-09: #c92a2a;
+  --color-10: #3a3a3c;
+  --color-11: #f2f2f7;
+  --color-12: #07080c;
+  --color-13: #ebebf0;
+  --color-14: #1c1c1e;
+  --color-11-opacity: rgba(242, 242, 247, 0.72);
+  --border-color-01: rgba(28, 28, 30, 0.24);
+  --filter-01: unset;
+  --brightness-02: 100;
+  --brightness-03: 0;
+
+  /* Semantic tokens (Light - Liquid Glass) */
+  --ink-primary: var(--color-01);
+  --ink-secondary: var(--color-05);
+  --ink-muted: #6e6e73;
+  --ink-accent: #0066cc;
+  --ink-masthead: var(--color-12);
+  --surface-page: var(--color-11);
+  --surface-card: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-glass: rgba(248, 248, 252, 0.78);
+  --surface-glass-popover: rgba(255, 255, 255, 0.92);
+  --surface-accent-soft: rgba(0, 113, 227, 0.1);
+  --surface-media-placeholder: rgba(118, 118, 128, 0.1);
+  --border-subtle: rgba(60, 60, 67, 0.11);
+  --border-strong: rgba(60, 60, 67, 0.22);
+  --border-divider: var(--border-color-01);
+  --shadow-card:
+    0 2px 14px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.025);
+  --shadow-card-hover:
+    0 12px 28px rgba(0, 0, 0, 0.09), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --shadow-popover:
+    0 18px 44px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  /* Code & Cafe WCAG AA/AAA brand tokens (Light) */
+  --brand-code-start: #0071e3;
+  --brand-code-end: #005bb5;
+  --brand-cafe-start: #a85218;
+  --brand-cafe-end: #c46d22;
+  --brand-accent-ink: #0066cc;
+  --brand-bracket-start: #1c1c1e;
+  --brand-bracket-end: #48484a;
+  --brand-bean-start: #d98032;
+  --brand-bean-end: #8f4212;
+  --brand-bean-shade-start: #c46d22;
+  --brand-bean-shade-end: #7b360d;
+  --brand-amp: #a85218;
+}
+
+.dark,
+.dark[data-theme-preset='apple-glass'],
+.dark [data-cv-theme-preset='apple-glass']:not(.cv-polarity-light),
+[data-cv-theme-preset='apple-glass'].cv-polarity-dark,
+.cv-canvas.cv-polarity-dark:not([data-cv-theme-preset]) {
+  /* Tailwind / Radix HSL theme tokens (Dark - Liquid Glass) */
+  --background: 228 26% 3.7%;
+  --foreground: 240 11% 96%;
+  --card: 231 14% 10%;
+  --card-foreground: 240 11% 96%;
+  --popover: 228 14% 14%;
+  --popover-foreground: 240 11% 96%;
+  --primary: 210 100% 43%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 228 14% 14%;
+  --secondary-foreground: 240 11% 96%;
+  --muted: 228 14% 14%;
+  --muted-foreground: 240 3% 64%;
+  --accent: 227 16% 18%;
+  --accent-foreground: 240 11% 96%;
+  --destructive: 3 76% 46%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 228 14% 20%;
+  --input: 228 14% 20%;
+  --ring: 210 100% 63%;
+  --chart-1: 210 100% 52%;
+  --chart-2: 142 69% 58%;
+  --chart-3: 27 68% 54%;
+  --chart-4: 348 100% 61%;
+  --chart-5: 255 92% 76%;
+
+  /* Legacy palette aliases (Dark - Liquid Glass) */
+  --color-01: #f5f5f7;
+  --color-02: #0a84ff;
+  --color-03: #0071e3;
+  --color-04: #ff375f;
+  --color-05: #a1a1a6;
+  --color-06: #409cff;
+  --color-07: #d9823b;
+  --color-08: #30d158;
+  --color-09: #ff453a;
+  --color-10: #48484a;
+  --color-11: #07080c;
+  --color-12: #f5f5f7;
+  --color-13: #ebebf0;
+  --color-14: #07080c;
+  --color-11-opacity: rgba(7, 8, 12, 0.72);
+  --border-color-01: rgba(245, 245, 247, 0.24);
+  --filter-01: brightness(100);
+  --brightness-02: 0;
+  --brightness-03: 100;
+
+  /* Semantic tokens (Dark - Liquid Glass) */
+  --ink-primary: var(--color-01);
+  --ink-secondary: var(--color-05);
+  --ink-muted: #8e8e93;
+  --ink-accent: #409cff;
+  --ink-masthead: var(--color-12);
+  --surface-page: var(--color-11);
+  --surface-card: #15161c;
+  --surface-elevated: #1e2028;
+  --surface-glass: rgba(13, 14, 20, 0.78);
+  --surface-glass-popover: rgba(24, 25, 32, 0.94);
+  --surface-accent-soft: rgba(10, 132, 255, 0.16);
+  --surface-media-placeholder: rgba(255, 255, 255, 0.06);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --border-divider: var(--border-color-01);
+  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --shadow-card-hover:
+    0 14px 34px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-popover:
+    0 22px 54px rgba(0, 0, 0, 0.56), 0 4px 14px rgba(0, 0, 0, 0.34);
+
+  /* Code & Cafe WCAG AA/AAA brand tokens (Dark) */
+  --brand-code-start: #409cff;
+  --brand-code-end: #0a84ff;
+  --brand-cafe-start: #d9823b;
+  --brand-cafe-end: #e89c5e;
+  --brand-accent-ink: #409cff;
+  --brand-bracket-start: #f5f5f7;
+  --brand-bracket-end: #a1a1a6;
+  --brand-bean-start: #f8c484;
+  --brand-bean-end: #d47428;
+  --brand-bean-shade-start: #e8aa63;
+  --brand-bean-shade-end: #bf621d;
+  --brand-amp: #d9823b;
+}
