@@ -22,8 +22,8 @@ export const SECURITY_HTML_STAMP_VERSION = 'v2-tt-nonce';
 export const SAMPLE_CSP_NONCE = 'AAAAAAAAAAAAAAAAAAAAAA==';
 
 const PRODUCTION_APP_ORIGIN = 'https://mini-games.codeandcafe.com';
-const PRODUCTION_API_ORIGIN = 'https://api.mini-games.codeandcafe.com';
-const PRODUCTION_API_WS_ORIGIN = 'wss://api.mini-games.codeandcafe.com';
+const PRODUCTION_API_ORIGIN = 'https://api-mini-games.codeandcafe.com';
+const PRODUCTION_API_WS_ORIGIN = 'wss://api-mini-games.codeandcafe.com';
 const PRODUCTION_SSO_ORIGIN = 'https://sso.codeandcafe.com';
 const CLOUDFLARE_SCRIPT_ORIGIN = 'https://static.cloudflareinsights.com';
 const CLOUDFLARE_CONNECT_ORIGIN = 'https://cloudflareinsights.com';

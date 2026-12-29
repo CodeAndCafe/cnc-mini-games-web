@@ -108,18 +108,18 @@ describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-
     assert.equal(DEFAULT_SSO_ACCOUNT_URL, 'https://sso.codeandcafe.com/');
     assert.equal(getRuntimeSsoAccountUrl(), 'https://sso.codeandcafe.com/');
 
-    process.env.NEXT_PUBLIC_API_URL = 'https://api.mini-games.codeandcafe.com';
+    process.env.NEXT_PUBLIC_API_URL = 'https://api-mini-games.codeandcafe.com';
     assert.equal(
       getRuntimeSsoLoginUrl('/'),
-      `https://api.mini-games.codeandcafe.com${SSO_AUTH_START_PATH}`,
+      `https://api-mini-games.codeandcafe.com${SSO_AUTH_START_PATH}`,
     );
     assert.equal(
       buildRauthySsoLoginUrl('/?game=kittens'),
-      'https://api.mini-games.codeandcafe.com/auth/rauthy?redirect=%2F%3Fgame%3Dkittens',
+      'https://api-mini-games.codeandcafe.com/auth/rauthy?redirect=%2F%3Fgame%3Dkittens',
     );
     assert.equal(
       buildRauthySsoLoginUrl('//evil.com'),
-      'https://api.mini-games.codeandcafe.com/auth/rauthy',
+      'https://api-mini-games.codeandcafe.com/auth/rauthy',
     );
 
     delete process.env.NEXT_PUBLIC_API_URL;
@@ -169,7 +169,7 @@ describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-
 
     (globalThis as Record<string, unknown>).window = {
       __CNC_RUNTIME_CONFIG__: {
-        apiUrl: 'https://api.mini-games.codeandcafe.com',
+        apiUrl: 'https://api-mini-games.codeandcafe.com',
         appUrl: 'https://mini-games.codeandcafe.com',
         ssoAccountUrl: 'https://sso.codeandcafe.com/',
       },
@@ -239,7 +239,7 @@ describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-
     assert.equal(calls.length, 2);
     assert.equal(
       calls[0].url,
-      `https://api.mini-games.codeandcafe.com${AUTH_LOGIN_PATH}`,
+      `https://api-mini-games.codeandcafe.com${AUTH_LOGIN_PATH}`,
     );
     assert.equal(calls[0].method, 'POST');
     assert.deepEqual(JSON.parse(calls[0].body || '{}'), {
@@ -255,7 +255,7 @@ describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-
     snap = saveGlobals();
     (globalThis as Record<string, unknown>).window = {
       __CNC_RUNTIME_CONFIG__: {
-        apiUrl: 'https://api.mini-games.codeandcafe.com',
+        apiUrl: 'https://api-mini-games.codeandcafe.com',
       },
     };
 
@@ -306,7 +306,7 @@ describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-
 
     (globalThis as Record<string, unknown>).window = {
       __CNC_RUNTIME_CONFIG__: {
-        apiUrl: 'https://api.mini-games.codeandcafe.com',
+        apiUrl: 'https://api-mini-games.codeandcafe.com',
         appUrl: 'https://mini-games.codeandcafe.com',
         ssoAccountUrl: 'https://sso.codeandcafe.com/',
       },
@@ -379,7 +379,7 @@ describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-
     assert.equal(calls.length, 1);
     assert.equal(
       calls[0].url,
-      `https://api.mini-games.codeandcafe.com${SSO_PROFILE_PATH}`,
+      `https://api-mini-games.codeandcafe.com${SSO_PROFILE_PATH}`,
     );
     assert.equal(calls[0].auth, `Bearer ${jwt}`);
 
@@ -395,7 +395,7 @@ describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-
     assert.equal(calls.length, 2);
     assert.equal(
       calls[1].url,
-      `https://api.mini-games.codeandcafe.com${SSO_LOGOUT_PATH}`,
+      `https://api-mini-games.codeandcafe.com${SSO_LOGOUT_PATH}`,
     );
     assert.equal(calls[1].auth, `Bearer ${jwt}`);
     assert.equal(store.getState().user.userId, null);
@@ -406,7 +406,7 @@ describe('Auth & Rauthy OIDC SSO helpers (cnc-mini-games-web <-> cnc-mini-games-
     snap = saveGlobals();
     (globalThis as Record<string, unknown>).window = {
       __CNC_RUNTIME_CONFIG__: {
-        apiUrl: 'https://api.mini-games.codeandcafe.com',
+        apiUrl: 'https://api-mini-games.codeandcafe.com',
       },
     };
     (globalThis as Record<string, unknown>).fetch = async () =>
