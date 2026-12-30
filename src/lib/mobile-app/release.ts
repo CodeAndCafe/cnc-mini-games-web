@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.9-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.10-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.9',
-  versionCode: 10,
+  versionName: '1.0.10',
+  versionCode: 11,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T14:47:28Z',
-  fileName: 'cnc-mini-games-v1.0.9-release.apk',
+  publishedAt: '2026-12-30T16:54:43Z',
+  fileName: 'cnc-mini-games-v1.0.10-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 7_483_918,
-  sha256: '26453a00dceedbdc1ea9c27e89e3f61093d665eebf03c2a7cbb2061b51ee280a',
+  sizeBytes: 8_119_705,
+  sha256: '83b5c5b7786c0bdb1a452b0a956ed90907a4ab2796b0e4d53cf7d00a569e1f00',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Ra mắt mini-game thứ 8 Vườn Mây (Sky Garden): 6 tầng mây (48 ô trồng), 4 thời tiết động, 24 loài cây (16 gốc + 8 giống lai bí mật), 3 đột biến hiếm (Ánh Kim, Pha Lê, Tinh Vân) cùng bộ đồ họa vẽ riêng mượt 60fps.',
-      'Hệ thống chuyên sâu: 12 loại chậu ma thuật cường hóa +0 đến +10 & khảm 4 Ngọc Nguyên Tố, 6 xưởng chế biến (18 sản phẩm), đơn hàng Khinh Khí Cầu, Chợ Trời biến động giá và 4 thú cưng tiến hóa canh vườn.',
-      'Tương tác Hàng Xóm Trên Mây (tưới giúp, bắt sâu, hái trộm), Bách Khoa Thực Vật, Nhiệm Vụ Ngày, chế độ Lễ Hội Thu Hoạch & Leo Đậu Thần 2-4 người Online và tích hợp Bảng Xếp Hạng tổng 8 game.',
+      'Nâng cấp toàn diện hình ảnh Vườn Mây: bổ sung 5 bộ artwork mới gồm 18 món đặc sản, 4 ngọc nguyên tố, 4 thời tiết, 4 công cụ, 4 chân dung NPC chibi, 3 biểu tượng chế độ, 4 bước hướng dẫn và 2 bầu trời Hoàng Hôn & Tinh Vân cho tầng 3-6.',
+      'Chuyển toàn bộ lựa chọn trong Vườn Mây sang thẻ hình ảnh trực quan (hạt giống, chậu phép, ngọc khảm, lai tạo chọn bằng ô hình, xưởng máy, khí cầu, chợ mây, hàng xóm và linh thú) kèm thanh gợi ý bước tiếp theo 1 chạm.',
+      'Cải thiện luật đếm ngược lượt bắn, xử lý hết giờ và nhịp tấn công Boss trong Gunny HD.',
     ],
   },
 };
@@ -91,7 +91,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '7.14 MB';
+    return '7.74 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

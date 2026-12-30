@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { describe, it } from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
+  GEM_CATALOG,
+  getTierBackdropUrl,
+  GUIDE_STEP_SPRITES,
+  GUIDE_STEPS_VI,
   HYBRID_PLANTS,
   MACHINE_CATALOG,
   NPC_NEIGHBORS,
@@ -10,6 +16,14 @@ import {
   PLANT_CATALOG,
   POT_CATALOG,
   PRODUCT_CATALOG,
+  PROP_SPRITES,
+  SKYGARDEN_ASSETS,
+  SKYGARDEN_MODE_LIST,
+  SKYGARDEN_SHEET_URLS,
+  TIER_SIGNATURE_PLANT_IDS,
+  TOOL_SPRITES,
+  UI_ICON_SPRITES,
+  WEATHER_CATALOG,
 } from '@/lib/minigame/skygarden/catalog';
 import {
   advanceGarden,
@@ -27,11 +41,22 @@ import {
   weatherAt,
 } from '@/lib/minigame/skygarden/engine';
 import {
+  type SpriteCell,
   MARKET_EPOCH_SEC,
   MAX_POT_LEVEL,
   NUM_TIERS,
   PROGRESS_MAX,
 } from '@/lib/minigame/skygarden/types';
+
+import {
+  type SkyGardenDrawerTab,
+  SkyGardenDrawers,
+} from '@/components/minigame/skygarden/SkyGardenDrawers';
+import { SkyGardenTopHud } from '@/components/minigame/skygarden/SkyGardenTopHud';
+import {
+  computeSkyGardenNextHint,
+  SkyGardenFourStepGuide,
+} from '@/components/minigame/skygarden/SkyGardenVisualGuide';
 
 const GOLDEN_VECTORS_PATH =
   'C:\\Users\\HieuLM\\.gemini\\antigravity\\brain\\fb7d80e8-391e-45af-860f-7b5c37420a05\\scratch\\skygarden_golden_vectors.json';
@@ -405,5 +430,132 @@ describe('Sky Garden (Vuon May) Deterministic Engine - Bit-Exact Go Parity & 520
         }
       }
     }
+  });
+
+  it('maps all 12 assets, 7 sprite sheets, biome backdrops, and unique valid sprite cells across every SkyGarden item', () => {
+    assert.equal(Object.keys(SKYGARDEN_ASSETS).length, 12);
+    assert.equal(Object.keys(SKYGARDEN_SHEET_URLS).length, 7);
+    assert.equal(TIER_SIGNATURE_PLANT_IDS.length, 6);
+    assert.equal(GUIDE_STEPS_VI.length, 4);
+
+    assert.equal(getTierBackdropUrl(0), SKYGARDEN_ASSETS.backdrop);
+    assert.equal(getTierBackdropUrl(1), SKYGARDEN_ASSETS.backdrop);
+    assert.equal(getTierBackdropUrl(2), SKYGARDEN_ASSETS.backdropSunset);
+    assert.equal(getTierBackdropUrl(3), SKYGARDEN_ASSETS.backdropSunset);
+    assert.equal(getTierBackdropUrl(4), SKYGARDEN_ASSETS.backdropCosmos);
+    assert.equal(getTierBackdropUrl(5), SKYGARDEN_ASSETS.backdropCosmos);
+
+    const allCells: Array<{ label: string; cell: SpriteCell }> = [
+      ...PLANT_CATALOG.map((p) => ({ label: `plant:${p.id}`, cell: p.sprite })),
+      ...POT_CATALOG.map((p) => ({ label: `pot:${p.id}`, cell: p.sprite })),
+      ...PET_CATALOG.map((p) => ({ label: `pet:${p.id}`, cell: p.sprite })),
+      ...MACHINE_CATALOG.map((m) => ({ label: `machine:${m.id}`, cell: m.sprite })),
+      ...Object.entries(PROP_SPRITES).map(([k, cell]) => ({ label: `prop:${k}`, cell })),
+      ...PRODUCT_CATALOG.map((pr) => ({ label: `product:${pr.id}`, cell: pr.sprite })),
+      ...GEM_CATALOG.map((g) => ({ label: `gem:${g.id}`, cell: g.sprite })),
+      ...Object.values(WEATHER_CATALOG).map((w) => ({ label: `weather:${w.id}`, cell: w.sprite })),
+      ...Object.entries(TOOL_SPRITES).map(([k, cell]) => ({ label: `tool:${k}`, cell })),
+      ...Object.entries(UI_ICON_SPRITES).map(([k, cell]) => ({ label: `ui:${k}`, cell })),
+      ...NPC_NEIGHBORS.map((n) => ({ label: `npc:${n.targetId}`, cell: n.sprite })),
+      ...SKYGARDEN_MODE_LIST.map((m) => ({ label: `mode:${m.id}`, cell: m.sprite })),
+      ...Object.entries(GUIDE_STEP_SPRITES).map(([k, cell]) => ({ label: `guide:${k}`, cell })),
+    ];
+
+    const seen = new Set<string>();
+    for (const { label, cell } of allCells) {
+      assert.ok(SKYGARDEN_SHEET_URLS[cell.sheet], `Unknown sheet for ${label}`);
+      assert.ok(cell.col >= 0 && cell.col < cell.cols, `Invalid col for ${label}`);
+      assert.ok(cell.row >= 0 && cell.row < cell.rows, `Invalid row for ${label}`);
+      const key = `${cell.sheet}:${cell.col},${cell.row}`;
+      assert.equal(seen.has(key), false, `Duplicate sprite cell ${key} for ${label}`);
+      seen.add(key);
+    }
+    assert.equal(seen.size, 95);
+  });
+
+  it('computes context-aware guided next hints and SSR-renders illustrated drawers, HUD, and 4-step guide with zero <select>', () => {
+    const startSec = 1_760_600_000;
+    const g = createGardenState('ui-tester', 'Người Chơi', 'zen_garden', 99, startSec);
+
+    // Initially plot 0 has growing sunflower (unwatered) and plots 2/3 are potted & empty -> empty potted plot takes priority #5
+    const hEmpty = computeSkyGardenNextHint(g, 2);
+    assert.equal(hEmpty.targetTab, 'shop');
+    assert.equal(hEmpty.targetPlotIndex, 2);
+
+    // Pest on plot 0 escalates to priority #2
+    g.plots[0].pest = 'bug';
+    const hPest = computeSkyGardenNextHint(g, 2);
+    assert.equal(hPest.tone, 'rose');
+    assert.equal(hPest.targetPlotIndex, 0);
+
+    // Ripe plot 0 escalates to priority #1
+    g.plots[0].progress = PROGRESS_MAX;
+    const hHarvest = computeSkyGardenNextHint(g, 2);
+    assert.equal(hHarvest.targetPlotIndex, 0);
+    assert.ok(hHarvest.titleVi.includes('thu hoạch'));
+
+    // SSR render all 6 drawer tabs, Top HUD, and 4-Step Guide
+    const tabs: SkyGardenDrawerTab[] = [
+      'shop',
+      'hybrid',
+      'machines',
+      'airship',
+      'social',
+      'almanac',
+    ];
+    for (const tab of tabs) {
+      const html = renderToStaticMarkup(
+        React.createElement(SkyGardenDrawers, {
+          activeTab: tab,
+          onTabChange: () => undefined,
+          garden: g,
+          selectedPlotIndex: 0,
+          neighbors: [],
+          visitingNeighbor: null,
+          busy: false,
+          canSubmitZenScore: true,
+          submittingZenScore: false,
+          onAction: () => undefined,
+          onVisitNeighbor: () => undefined,
+          onLeaveNeighbor: () => undefined,
+          onInteractNeighbor: () => undefined,
+          onSubmitZenScore: () => undefined,
+        }),
+      );
+      assert.ok(html.includes('sg-sprite'), `Drawer tab ${tab} must render painted sprites`);
+      if (tab === 'hybrid') {
+        assert.equal(html.includes('<select'), false, 'Hybrid tab must use visual crop pickers, not <select>');
+      }
+      if (tab === 'machines') {
+        assert.ok(html.includes('products-sheet.webp'), 'Machines tab must render painted product sprites');
+      }
+    }
+
+    const hudHtml = renderToStaticMarkup(
+      React.createElement(SkyGardenTopHud, {
+        mode: 'zen_garden',
+        myGarden: g,
+        remainingSec: null,
+        canFinishSoloEarly: false,
+        muted: false,
+        showGuide: true,
+        nextHint: hHarvest,
+        onToggleGuide: () => undefined,
+        onToggleMute: () => undefined,
+        onFinishSoloEarly: () => undefined,
+        onExit: () => undefined,
+        onFollowHint: () => undefined,
+        onOpenPetTab: () => undefined,
+      }),
+    );
+    assert.ok(hudHtml.includes('gems-tools-weather-sheet.webp'));
+    assert.ok(hudHtml.includes('npcs-modes-sheet.webp'));
+    assert.ok(hudHtml.includes('Gợi ý bước tiếp theo'));
+
+    const guideHtml = renderToStaticMarkup(
+      React.createElement(SkyGardenFourStepGuide),
+    );
+    assert.ok(guideHtml.includes('Gieo Hạt'));
+    assert.ok(guideHtml.includes('Khinh Khí Cầu'));
   });
 });

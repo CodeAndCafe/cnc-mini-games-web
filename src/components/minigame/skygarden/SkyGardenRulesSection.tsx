@@ -7,7 +7,6 @@ import {
   FlaskConical,
   Gem,
   Heart,
-  Plane,
   Sparkles,
   Sprout,
   Users,
@@ -15,13 +14,31 @@ import {
 import React from 'react';
 
 import {
+  GEM_CATALOG,
   HYBRID_PLANTS,
+  MACHINE_CATALOG,
   PET_CATALOG,
   PLANT_BY_ID,
+  POT_CATALOG,
+  PROP_SPRITES,
   SKYGARDEN_ASSETS,
   SKYGARDEN_MODE_LIST,
   TIER_CATALOG,
+  TIER_SIGNATURE_PLANT_IDS,
+  WEATHER_CATALOG,
 } from '@/lib/minigame/skygarden/catalog';
+
+import { SkyGardenSprite } from '@/components/minigame/skygarden/SkyGardenSprite';
+import { SkyGardenFourStepGuide } from '@/components/minigame/skygarden/SkyGardenVisualGuide';
+
+const SHOWCASE_POTS = [
+  POT_CATALOG[0],
+  POT_CATALOG[2],
+  POT_CATALOG[5],
+  POT_CATALOG[7],
+  POT_CATALOG[9],
+  POT_CATALOG[11],
+];
 
 export function SkyGardenRulesSection() {
   return (
@@ -51,91 +68,188 @@ export function SkyGardenRulesSection() {
         </div>
       </section>
 
-      {/* 3 Game Modes */}
+      {/* 4-Step Illustrated Guide */}
+      <SkyGardenFourStepGuide />
+
+      {/* 3 Illustrated Game Modes */}
       <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {SKYGARDEN_MODE_LIST.map((m) => (
           <div
             key={m.id}
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-sm"
+            className="flex items-start gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-sm"
           >
-            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
-              {m.badgeVi}
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/25 bg-[var(--surface-elevated)]">
+              <SkyGardenSprite cell={m.sprite} size={48} alt={m.nameVi} />
             </span>
-            <h3 className="mt-2 text-sm font-black text-[var(--ink-primary)]">
-              {m.nameVi}
-            </h3>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
-              {m.descVi}
-            </p>
+            <div>
+              <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                {m.badgeVi}
+              </span>
+              <h3 className="mt-1.5 text-sm font-black text-[var(--ink-primary)]">
+                {m.nameVi}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                {m.descVi}
+              </p>
+            </div>
           </div>
         ))}
       </section>
 
-      {/* Core Mechanics Grid */}
+      {/* Core Mechanics Grid with Visual Sprite Previews */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
+        <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-emerald-700 dark:text-emerald-300">
             <Sprout className="h-4 w-4" aria-hidden="true" />
             1. 6 Tầng Mây (48 Ô) & 4 Thời Tiết Động
           </h3>
-          <ul className="space-y-1 text-xs text-[var(--ink-secondary)]">
-            {TIER_CATALOG.map((t) => (
-              <li key={t.index}>
-                <strong className="text-[var(--ink-primary)]">
-                  Tầng {t.index + 1} ({t.nameVi}):
-                </strong>{' '}
-                Mở miễn phí ở Lv.{t.unlockLevel} hoặc {t.unlockGold.toLocaleString('vi-VN')} Vàng.
-              </li>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {TIER_CATALOG.map((t) => {
+              const sig =
+                PLANT_BY_ID[TIER_SIGNATURE_PLANT_IDS[t.index] ?? 'sunflower'];
+              return (
+                <div
+                  key={t.index}
+                  className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2 text-xs"
+                >
+                  {sig ? (
+                    <SkyGardenSprite cell={sig.sprite} size={28} alt={t.nameVi} />
+                  ) : null}
+                  <div className="min-w-0">
+                    <p className="truncate font-black text-[var(--ink-primary)]">
+                      T{t.index + 1}: {t.nameVi}
+                    </p>
+                    <p className="text-[10px] text-[var(--ink-secondary)]">
+                      Lv.{t.unlockLevel} hoặc {t.unlockGold.toLocaleString('vi-VN')}V
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            {Object.values(WEATHER_CATALOG).map((w) => (
+              <div
+                key={w.id}
+                className="flex items-center gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 p-2 text-[11px]"
+              >
+                <SkyGardenSprite cell={w.sprite} size={30} alt={w.nameVi} />
+                <div className="min-w-0">
+                  <p className="truncate font-black text-[var(--ink-primary)]">
+                    {w.nameVi}
+                  </p>
+                  <p className="text-[10px] text-[var(--ink-secondary)]">
+                    Tốc {Math.round(w.speedBps / 100)}% · ĐB +
+                    {(w.mutBonusBps / 100).toFixed(1)}%
+                  </p>
+                </div>
+              </div>
             ))}
-          </ul>
-          <p className="pt-1 text-xs text-[var(--ink-secondary)]">
-            Thời tiết đổi mỗi <strong>180 giây</strong>: Nắng Vàng (+15% tốc), Mưa Rào (tự tưới +30% tốc), Sương Pha Lê (+5.5% đột biến), Mưa Sao Băng (+50% tốc, +14% đột biến Tinh Vân 450%!).
-          </p>
+          </div>
         </div>
 
-        <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
+        <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-sky-700 dark:text-sky-300">
             <Gem className="h-4 w-4" aria-hidden="true" />
             2. 12 Chậu Phép (+0..+10) & 4 Ngọc Nguyên Tố
           </h3>
           <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
             Mỗi cấp cường hóa chậu (+1 đến +10) tăng <strong>+5% tốc độ lớn</strong>,{' '}
-            <strong>+0.6% đột biến</strong>, <strong>+4% Vàng thưởng thu hoạch</strong> và{' '}
-            <strong>+5% chống trộm</strong>. Khi cường hóa thất bại, cấp chậu{' '}
-            <strong>không bao giờ giảm</strong> và tích lũy <strong>+20% bảo hiểm</strong> cho lần sau!
+            <strong>+0.6% đột biến</strong>, <strong>+4% Vàng</strong> và{' '}
+            <strong>+5% chống trộm</strong>. Thất bại <strong>không tụt cấp</strong>{' '}
+            và cộng <strong>+20% bảo hiểm</strong>!
           </p>
-          <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-            Khảm thêm 1 trong 4 viên Ngọc (Mặt Trời, Pha Lê, Bích Hộ Vườn, Khiên Mây) để tối ưu chiến thuật.
-          </p>
-        </div>
-
-        <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
-          <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-violet-700 dark:text-violet-300">
-            <FlaskConical className="h-4 w-4" aria-hidden="true" />
-            3. Bàn Lai Tạo 8 Giống Bí Mật
-          </h3>
-          <div className="grid grid-cols-1 gap-1 text-xs text-[var(--ink-secondary)] sm:grid-cols-2">
-            {HYBRID_PLANTS.map((h) => (
-              <p key={h.id}>
-                <strong className="text-[var(--ink-primary)]">{h.nameVi}:</strong>{' '}
-                {PLANT_BY_ID[h.parentA ?? '']?.nameVi} + {PLANT_BY_ID[h.parentB ?? '']?.nameVi}
-              </p>
+          <div className="grid grid-cols-6 gap-1.5">
+            {SHOWCASE_POTS.map((pot) => (
+              <div
+                key={pot.id}
+                title={pot.nameVi}
+                className="flex flex-col items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-1.5"
+              >
+                <SkyGardenSprite cell={pot.sprite} size={36} alt={pot.nameVi} />
+                <span className="mt-0.5 text-[9px] font-black text-[var(--ink-secondary)]">
+                  T{pot.tier}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {GEM_CATALOG.map((gem) => (
+              <div
+                key={gem.id}
+                className="flex items-center gap-2 rounded-xl border border-violet-500/25 bg-violet-500/10 p-2 text-[11px]"
+              >
+                <SkyGardenSprite cell={gem.sprite} size={28} alt={gem.nameVi} />
+                <div className="min-w-0">
+                  <p className="truncate font-black text-[var(--ink-primary)]">
+                    {gem.nameVi}
+                  </p>
+                  <p className="text-[10px] text-[var(--ink-secondary)]">
+                    {gem.effectLabelVi}
+                  </p>
+                </div>
+              </div>
             ))}
           </div>
         </div>
 
-        <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
+        <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
+          <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-violet-700 dark:text-violet-300">
+            <FlaskConical className="h-4 w-4" aria-hidden="true" />
+            3. Bàn Lai Tạo 8 Giống Bí Mật
+          </h3>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {HYBRID_PLANTS.map((h) => {
+              const pa = PLANT_BY_ID[h.parentA ?? ''];
+              const pb = PLANT_BY_ID[h.parentB ?? ''];
+              return (
+                <div
+                  key={h.id}
+                  className="flex items-center justify-between gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2 text-[11px]"
+                >
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <SkyGardenSprite cell={h.sprite} size={28} alt={h.nameVi} />
+                    <span className="truncate font-black text-[var(--ink-primary)]">
+                      {h.nameVi}
+                    </span>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-0.5">
+                    {pa ? <SkyGardenSprite cell={pa.sprite} size={20} /> : null}
+                    <span className="text-[10px] font-black text-[var(--ink-muted)]">+</span>
+                    {pb ? <SkyGardenSprite cell={pb.sprite} size={20} /> : null}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-emerald-700 dark:text-emerald-300">
             <Factory className="h-4 w-4" aria-hidden="true" />
             4. 6 Máy Chế Biến (18 Đặc Sản), Khinh Khí Cầu & Chợ Mây
           </h3>
-          <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-            Chế biến nông sản thành 18 đặc sản cao cấp qua 6 xưởng máy (Máy Ép, Xưởng Trà, Nước Hoa, Lò Bánh, Giả Kim, Tiệm Kẹo). Giao đủ 3 kiện Khinh Khí Cầu để phóng tàu nhận Rương Lớn (Vàng + Bụi Sao + Ngọc), hoặc canh Chợ Mây (70% - 155% mỗi 5 phút) để bán giá đỉnh!
-          </p>
-          <p className="inline-flex items-center gap-1 text-xs font-bold text-sky-700 dark:text-sky-300">
-            <Plane className="h-3.5 w-3.5" aria-hidden="true" />
-            Tất cả tiến độ tự lớn mượt mà ngay cả khi bạn ngoại tuyến!
-          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {MACHINE_CATALOG.map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2 text-[11px]"
+              >
+                <SkyGardenSprite cell={m.sprite} size={32} alt={m.nameVi} />
+                <span className="font-black leading-tight text-[var(--ink-primary)]">
+                  {m.nameVi}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-2.5 rounded-xl border border-sky-500/30 bg-sky-500/10 p-2.5 text-xs text-[var(--ink-secondary)]">
+            <SkyGardenSprite cell={PROP_SPRITES.airship} size={40} alt="Khinh Khí Cầu" />
+            <span>
+              Giao đủ 3 kiện Khinh Khí Cầu nhận Rương Lớn (Vàng + Bụi Sao + Ngọc),
+              hoặc canh Chợ Mây (70% - 155% mỗi 5 phút). Toàn bộ tiến độ tự lớn cả
+              khi ngoại tuyến!
+            </span>
+          </div>
         </div>
       </section>
 
@@ -155,12 +269,17 @@ export function SkyGardenRulesSection() {
           {PET_CATALOG.map((pet) => (
             <div
               key={pet.id}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2.5 text-xs"
+              className="flex items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2.5 text-xs"
             >
-              <p className="font-black text-[var(--ink-primary)]">{pet.nameVi}</p>
-              <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-                {pet.roleVi}
-              </p>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-[var(--surface-card)]">
+                <SkyGardenSprite cell={pet.sprite} size={44} alt={pet.nameVi} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-black text-[var(--ink-primary)]">{pet.nameVi}</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-[var(--ink-secondary)]">
+                  {pet.roleVi}
+                </p>
+              </div>
             </div>
           ))}
         </div>

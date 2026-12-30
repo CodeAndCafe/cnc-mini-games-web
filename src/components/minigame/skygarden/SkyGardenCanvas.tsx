@@ -11,6 +11,7 @@ import {
   PROP_SPRITES,
   SKYGARDEN_ASSETS,
   TIER_CATALOG,
+  WEATHER_CATALOG,
 } from '@/lib/minigame/skygarden/catalog';
 import {
   type PlotState,
@@ -58,7 +59,15 @@ interface WeatherDrop {
   phase: number;
 }
 
-type SheetKey = 'backdrop' | 'plantsA' | 'plantsB' | 'potsPets' | 'machinesProps';
+type CanvasSheetKey =
+  | 'backdrop'
+  | 'backdropSunset'
+  | 'backdropCosmos'
+  | 'plantsA'
+  | 'plantsB'
+  | 'potsPets'
+  | 'machinesProps'
+  | 'gemsToolsWeather';
 
 const PLOT_LAYOUT_NORM: ReadonlyArray<{ x: number; y: number }> = [
   { x: 0.21, y: 0.56 },
@@ -89,14 +98,14 @@ function loadImage(src: string): HTMLImageElement {
 
 function drawSpriteCell(
   ctx: CanvasRenderingContext2D,
-  sheets: Record<SheetKey, HTMLImageElement>,
+  sheets: Record<CanvasSheetKey, HTMLImageElement>,
   cell: SpriteCell,
   dx: number,
   dy: number,
   dw: number,
   dh: number,
 ): boolean {
-  const img = sheets[cell.sheet];
+  const img = sheets[cell.sheet as CanvasSheetKey];
   if (!img || !img.complete || img.naturalWidth <= 0) return false;
   const sw = img.naturalWidth / cell.cols;
   const sh = img.naturalHeight / cell.rows;
@@ -201,12 +210,15 @@ export function SkyGardenCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const sheets: Record<SheetKey, HTMLImageElement> = {
+    const sheets: Record<CanvasSheetKey, HTMLImageElement> = {
       backdrop: loadImage(SKYGARDEN_ASSETS.backdrop),
+      backdropSunset: loadImage(SKYGARDEN_ASSETS.backdropSunset),
+      backdropCosmos: loadImage(SKYGARDEN_ASSETS.backdropCosmos),
       plantsA: loadImage(SKYGARDEN_ASSETS.plantsA),
       plantsB: loadImage(SKYGARDEN_ASSETS.plantsB),
       potsPets: loadImage(SKYGARDEN_ASSETS.potsPets),
       machinesProps: loadImage(SKYGARDEN_ASSETS.machinesProps),
+      gemsToolsWeather: loadImage(SKYGARDEN_ASSETS.gemsToolsWeather),
     };
 
     if (weatherDropsRef.current.length === 0) {
@@ -254,16 +266,33 @@ export function SkyGardenCanvas({
         visitingName: visitName,
       } = stateRef.current;
 
-      // 1. Layered panoramic backdrop with subtle sky drift
-      const bg = sheets.backdrop;
+      // 1. Layered biome panoramic backdrop with subtle sky drift
+      const tierBg =
+        tier >= 4
+          ? sheets.backdropCosmos
+          : tier >= 2
+            ? sheets.backdropSunset
+            : sheets.backdrop;
+      const bg =
+        tierBg.complete && tierBg.naturalWidth > 0 ? tierBg : sheets.backdrop;
       if (bg.complete && bg.naturalWidth > 0) {
         const driftX = Math.sin(elapsed * 0.18) * 8;
         ctx.drawImage(bg, -12 + driftX, -4, cssW + 24, cssH + 8);
       } else {
         const skyGrad = ctx.createLinearGradient(0, 0, 0, cssH);
-        skyGrad.addColorStop(0, '#0284c7');
-        skyGrad.addColorStop(0.65, '#38bdf8');
-        skyGrad.addColorStop(1, '#e0f2fe');
+        if (tier >= 4) {
+          skyGrad.addColorStop(0, '#1e1b4b');
+          skyGrad.addColorStop(0.6, '#4c1d95');
+          skyGrad.addColorStop(1, '#312e81');
+        } else if (tier >= 2) {
+          skyGrad.addColorStop(0, '#9a3412');
+          skyGrad.addColorStop(0.55, '#fb7185');
+          skyGrad.addColorStop(1, '#fde68a');
+        } else {
+          skyGrad.addColorStop(0, '#0284c7');
+          skyGrad.addColorStop(0.65, '#38bdf8');
+          skyGrad.addColorStop(1, '#e0f2fe');
+        }
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, cssW, cssH);
       }
@@ -661,12 +690,14 @@ export function SkyGardenCanvas({
       }
       particlesRef.current = nextParticles;
 
-      // 9. Top-left HUD tag on canvas (Tier + Weather + Visiting badge)
+      // 9. Top-left HUD tag on canvas (Painted Weather sprite + Tier + Visiting badge)
       const tierSpec = TIER_CATALOG[tier] ?? TIER_CATALOG[0];
-      ctx.fillStyle = 'rgba(8, 28, 46, 0.84)';
+      const weatherSpec = WEATHER_CATALOG[g.weather.id] ?? WEATHER_CATALOG.sunny;
+      ctx.fillStyle = 'rgba(8, 28, 46, 0.86)';
       ctx.beginPath();
-      ctx.roundRect(14, 12, visitName ? 270 : 230, 38, 12);
+      ctx.roundRect(14, 12, visitName ? 300 : 264, 42, 12);
       ctx.fill();
+      drawSpriteCell(ctx, sheets, weatherSpec.sprite, 20, 17, 32, 32);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 12px system-ui, sans-serif';
       ctx.textAlign = 'left';
@@ -674,15 +705,15 @@ export function SkyGardenCanvas({
         visitName
           ? `Thăm vườn: ${visitName} · Tầng ${tier + 1}`
           : `Tầng ${tier + 1}: ${tierSpec.nameVi}`,
-        24,
-        29,
+        58,
+        30,
       );
       ctx.fillStyle = '#7dd3fc';
       ctx.font = '600 11px system-ui, sans-serif';
       ctx.fillText(
         `${g.weather.nameVi} (Tốc ${Math.round(g.weather.speedBps / 100)}%, Đột biến +${(g.weather.mutBonusBps / 100).toFixed(1)}%)`,
-        24,
-        43,
+        58,
+        45,
       );
 
       ctx.restore();

@@ -5,6 +5,7 @@ import {
   fireBossBallisticSalvo,
   spawnMinion,
 } from '@/lib/minigame/gunny/bossShared';
+import { softenFreezeWithoutRescuer } from '@/lib/minigame/gunny/bossTiming';
 import { pushBattleLog, settleActorsAfterBlast } from '@/lib/minigame/gunny/combat';
 import type { DeterministicRng } from '@/lib/minigame/gunny/physics';
 import type { GunnyTerrain } from '@/lib/minigame/gunny/terrain';
@@ -154,6 +155,10 @@ export function executeGuluKingTurn(args: StageTurnArgs): GunnyProjectileReplay[
     });
     state.bossBannerAlert =
       'CẢNH BÁO: Phá băng cho đồng đội ngay trước đòn Phá Băng 3x lượt sau!';
+    if (softenFreezeWithoutRescuer(state)) {
+      state.bossBannerAlert =
+        'Không còn đồng đội phá băng: Đóng Băng chỉ kéo dài 1 lượt!';
+    }
     pushBattleLog(state, 'boss', 'Vua Gà Gulu phóng Đạn Băng và dựng Tường Băng Pha Lê!', boss.id);
   } else if (step === 2) {
     const frozenPlayers = players.filter((p) => p.statuses.frozenTurns > 0);

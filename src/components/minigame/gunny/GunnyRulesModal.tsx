@@ -62,7 +62,7 @@ export function GunnyRulesModal({ open, onClose }: GunnyRulesModalProps) {
                 <strong>Tích lực & Bắn:</strong> Giữ <code>Space</code> (hoặc giữ nút <strong>BẮN</strong> trên điện thoại), thả ra đúng mốc lực mong muốn. Vạch vàng ghi nhớ mốc lực lượt trước!
               </li>
               <li>
-                <strong>Phím tắt nhanh:</strong> <code>1-8</code> dùng Combo, <code>F/G/H/R/T/X/C/V</code> kỹ năng chiến thuật, <code>B</code> bật <strong>POW</strong>, <code>P</code> bỏ lượt (+40 Nộ).
+                <strong>Phím tắt nhanh:</strong> <code>1-8</code> dùng Combo, <code>F/G/H/R/T/X/C/V</code> kỹ năng chiến thuật, <code>B</code> bật <strong>POW</strong>, <code>P</code> bỏ lượt (+20 Nộ).
               </li>
             </ul>
           </div>
@@ -90,7 +90,7 @@ export function GunnyRulesModal({ open, onClose }: GunnyRulesModalProps) {
             </h4>
             <ul>
               <li>
-                Bắn trúng, chịu sát thương hoặc Bỏ Lượt (<code>+40 Nộ</code>) để tích đầy <strong>200/200 Nộ</strong> rồi kích hoạt <strong>POW</strong> tung tuyệt chiêu độc quyền của vũ khí!
+                Bắn trúng, chịu sát thương hoặc Bỏ Lượt (<code>+20 Nộ</code>) để tích đầy <strong>200/200 Nộ</strong> rồi kích hoạt <strong>POW</strong> tung tuyệt chiêu độc quyền của vũ khí!
               </li>
               <li>
                 <strong>Đạn Băng [G]:</strong> Đóng băng mục tiêu 2 lượt (mất lượt nhưng miễn sát thương). Bắn trúng mục tiêu bị đóng băng sẽ <strong>Phá Băng</strong> ngay lập tức!

@@ -37,7 +37,7 @@ const GUNNY_CORE_MECHANICS = [
     bullets: [
       'Ai có chỉ số Delay thấp nhất sẽ đi lượt kế tiếp. Nhanh nhẹn (Agi) càng cao, BaseDelay càng thấp và đi lượt càng nhanh!',
       'Dùng nhiều đạo cụ combo (+2, x3, +50%) hoặc ngắm quá lâu sẽ cộng thêm Delay khiến đối thủ có cơ hội bắn liên tiếp 2 lượt.',
-      'Bỏ lượt (phím P) chỉ tốn +100 Delay và thưởng ngay +40 Nộ, cực hữu ích để giữ nhịp hoặc gom POW!',
+      'Bỏ lượt (phím P) tốn trọn một lượt như khi bắn và chỉ thưởng +20 Nộ, nên dùng khi không có góc bắn tốt.',
     ],
   },
   {
@@ -46,7 +46,7 @@ const GUNNY_CORE_MECHANICS = [
     tone: 'text-orange-600 dark:text-orange-300',
     bullets: [
       'Mỗi lượt hồi đầy Thể lực = 240 + Agi/30. Di chuyển tiêu hao 1 Thể lực mỗi pixel (2px/bước = 2 Thể lực).',
-      'Nộ (Dander) tối đa 200: bắn thường +25, bỏ lượt +40, nhận sát thương cũng tích Nộ nhanh.',
+      'Nộ (Dander) tối đa 200: bắn thường +25, bỏ lượt +20, nhận sát thương cũng tích Nộ nhanh.',
       'Đạt 200/200 Nộ sẽ mở nút POW: kích hoạt tuyệt chiêu riêng từng vũ khí (1.75x đến 2.0x sát thương, hố sâu hoặc hiệu ứng Băng / Thiêu đốt)!',
     ],
   },

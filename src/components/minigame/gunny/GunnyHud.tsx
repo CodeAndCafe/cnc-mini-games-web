@@ -739,7 +739,7 @@ export const GunnyBottomConsole = memo(function GunnyBottomConsole({
             className="gn-skip-btn"
             disabled={!canAct}
             onClick={controller.skipTurn}
-            title="Bỏ lượt (+40 Nộ, chỉ +100 Delay) - Phím P"
+            title="Bỏ lượt (+20 Nộ, tốn trọn 1 lượt) - Phím P"
           >
             <SkipForward className="h-4 w-4" />
             <span>Bỏ (P)</span>

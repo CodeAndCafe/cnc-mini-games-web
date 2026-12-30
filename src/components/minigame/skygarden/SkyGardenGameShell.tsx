@@ -1,17 +1,6 @@
 'use client';
 
-import {
-  Cloud,
-  Coins,
-  Gem,
-  Lock,
-  LogOut,
-  Sparkles,
-  Timer,
-  Trophy,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
+import { Lock } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import '@/styles/minigame-skygarden.css';
@@ -29,8 +18,9 @@ import {
 } from '@/lib/minigame/skygarden/api';
 import {
   NPC_NEIGHBORS,
-  SKYGARDEN_MODE_CONFIGS,
+  PLANT_BY_ID,
   TIER_CATALOG,
+  TIER_SIGNATURE_PLANT_IDS,
 } from '@/lib/minigame/skygarden/catalog';
 import {
   advanceGarden,
@@ -74,7 +64,13 @@ import {
   type SkyGardenDrawerTab,
   SkyGardenDrawers,
 } from '@/components/minigame/skygarden/SkyGardenDrawers';
+import { SkyGardenSprite } from '@/components/minigame/skygarden/SkyGardenSprite';
+import { SkyGardenTopHud } from '@/components/minigame/skygarden/SkyGardenTopHud';
 import { SkyGardenVictoryModal } from '@/components/minigame/skygarden/SkyGardenVictoryModal';
+import {
+  type SkyGardenGuidedHint,
+  computeSkyGardenNextHint,
+} from '@/components/minigame/skygarden/SkyGardenVisualGuide';
 
 export interface SkyGardenGameShellProps {
   initialState?: SkyGardenRoomGameState;
@@ -96,11 +92,10 @@ function makeActionId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function formatClock(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  return `${m}:${String(rem).padStart(2, '0')}`;
+function getTierBiome(tierIndex: number): 'meadow' | 'sunset' | 'cosmos' {
+  if (tierIndex >= 4) return 'cosmos';
+  if (tierIndex >= 2) return 'sunset';
+  return 'meadow';
 }
 
 export function SkyGardenGameShell({
@@ -155,6 +150,7 @@ export function SkyGardenGameShell({
   const [busy, setBusy] = useState(false);
   const [submittingZen, setSubmittingZen] = useState(false);
   const [muted, setMuted] = useState(() => isSkyGardenSfxMuted());
+  const [showGuide, setShowGuide] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
   const [burst, setBurst] = useState<SkyGardenBurstSignal | null>(null);
   const [neighbors, setNeighbors] = useState<NeighborSummary[]>(() =>
@@ -596,91 +592,63 @@ export function SkyGardenGameShell({
     });
   }, [isOnlineRoom, resolvedActorId, roomGame, serverVerified]);
 
-  const modeCfg = SKYGARDEN_MODE_CONFIGS[mode];
-  const remainingSec = roomGame ? Math.max(0, roomGame.endsAtSec - nowSec) : 0;
+  const nextHint = useMemo(
+    () => computeSkyGardenNextHint(myGarden, selectedPlotIndex),
+    [myGarden, selectedPlotIndex],
+  );
+
+  const handleFollowHint = useCallback((hint: SkyGardenGuidedHint) => {
+    playSkyGardenSfx('ui_click');
+    setVisitingNeighbor(null);
+    if (typeof hint.targetPlotIndex === 'number') {
+      const targetTier = Math.floor(hint.targetPlotIndex / PLOTS_PER_TIER);
+      setActiveTier(targetTier);
+      setSelectedPlotIndex(hint.targetPlotIndex);
+    }
+    if (hint.targetTab) {
+      setDrawerTab(hint.targetTab);
+    }
+  }, []);
+
+  const remainingSec = roomGame ? Math.max(0, roomGame.endsAtSec - nowSec) : null;
 
   return (
     <section className="sg-shell" aria-label="Đấu trường Vườn Mây">
-      {/* Top HUD Bar */}
-      <div className="sg-topbar">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white">
-            <Cloud className="h-4 w-4" aria-hidden="true" />
-            <span>{modeCfg.nameVi}</span>
-          </span>
-          {roomCode ? (
-            <span className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-black text-sky-700 dark:text-sky-300">
-              Phòng {roomCode}
-            </span>
-          ) : null}
-          <span className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-black text-[var(--ink-primary)]">
-            <Coins className="h-3.5 w-3.5 text-yellow-500" aria-hidden="true" />
-            {myGarden.gold.toLocaleString('vi-VN')}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-black text-sky-600 dark:text-sky-300">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            {myGarden.starDust} Bụi
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-black text-violet-600 dark:text-violet-300">
-            <Gem className="h-3.5 w-3.5" aria-hidden="true" />
-            {myGarden.gems}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-1 text-xs font-black text-emerald-700 dark:text-emerald-300">
-            <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-            Lv.{myGarden.level} · {myGarden.prosperityScore.toLocaleString('vi-VN')} TV
-          </span>
-          {roomGame ? (
-            <span className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-2.5 py-1 font-mono text-xs font-black text-white">
-              <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-              {formatClock(remainingSec)}
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {roomGame && roomGame.phase === 'playing' && !isOnlineRoom ? (
-            <button
-              type="button"
-              onClick={() => {
-                const next: SkyGardenRoomGameState = {
-                  ...roomGame,
-                  players: roomGame.players.map((p) => ({
-                    ...p,
-                    garden: cloneGardenState(p.garden),
-                  })),
-                };
-                finishSkyGardenRoomGame(next, 'player_finished', Math.floor(Date.now() / 1000));
-                setRoomGame(next);
-                playSkyGardenSfx('victory_fanfare');
-              }}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-emerald-500/45 bg-emerald-500/15 px-3 text-xs font-black text-emerald-700 dark:text-emerald-300"
-            >
-              Chốt điểm
-            </button>
-          ) : null}
-          <button
-            type="button"
-            aria-label={muted ? 'Bật âm thanh Vườn Mây' : 'Tắt âm thanh Vườn Mây'}
-            onClick={() => setMuted(toggleSkyGardenSfxMuted())}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)]"
-          >
-            {muted ? (
-              <VolumeX className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Volume2 className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-          <ArenaFullscreenButton />
-          <button
-            type="button"
-            onClick={handleExitClick}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/12 px-3 text-xs font-black text-rose-700 dark:text-rose-300"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>Rời vườn</span>
-          </button>
-        </div>
-      </div>
+      <SkyGardenTopHud
+        mode={mode}
+        roomCode={roomCode}
+        myGarden={myGarden}
+        remainingSec={remainingSec}
+        canFinishSoloEarly={Boolean(
+          roomGame && roomGame.phase === 'playing' && !isOnlineRoom,
+        )}
+        muted={muted}
+        showGuide={showGuide}
+        nextHint={nextHint}
+        onToggleGuide={() => setShowGuide((prev) => !prev)}
+        onToggleMute={() => setMuted(toggleSkyGardenSfxMuted())}
+        onFinishSoloEarly={() => {
+          if (!roomGame) return;
+          const next: SkyGardenRoomGameState = {
+            ...roomGame,
+            players: roomGame.players.map((p) => ({
+              ...p,
+              garden: cloneGardenState(p.garden),
+            })),
+          };
+          finishSkyGardenRoomGame(
+            next,
+            'player_finished',
+            Math.floor(Date.now() / 1000),
+          );
+          setRoomGame(next);
+          playSkyGardenSfx('victory_fanfare');
+        }}
+        onExit={handleExitClick}
+        onFollowHint={handleFollowHint}
+        onOpenPetTab={() => setDrawerTab('social')}
+        fullscreenButton={<ArenaFullscreenButton />}
+      />
 
       {/* Co-op Beanstalk Goal or Live Harvest Festival Standings Strip */}
       {roomGame ? (
@@ -747,19 +715,22 @@ export function SkyGardenGameShell({
             onAirshipClick={() => setDrawerTab('airship')}
           />
 
-          {/* Beanstalk Tier Elevator (Tầng 1..6) */}
+          {/* Beanstalk Tier Elevator (Tầng 1..6) with Biome Accents & Signature Flowers */}
           <div className="sg-tier-elevator">
             <div className="flex flex-wrap items-center gap-1.5">
               {TIER_CATALOG.map((t) => {
                 const unlocked = t.index < canvasGarden.unlockedTiers;
                 const isNextUnlock =
                   !visitingNeighbor && t.index === myGarden.unlockedTiers;
+                const sigPlant =
+                  PLANT_BY_ID[TIER_SIGNATURE_PLANT_IDS[t.index] ?? 'sunflower'];
                 return (
                   <button
                     key={t.index}
                     type="button"
                     data-active={activeTier === t.index}
                     data-locked={!unlocked}
+                    data-biome={getTierBiome(t.index)}
                     disabled={!unlocked && !isNextUnlock}
                     onClick={() => {
                       if (unlocked) {
@@ -771,6 +742,13 @@ export function SkyGardenGameShell({
                     }}
                     className="sg-tier-btn"
                   >
+                    {sigPlant ? (
+                      <SkyGardenSprite
+                        cell={sigPlant.sprite}
+                        size={18}
+                        dimmed={!unlocked}
+                      />
+                    ) : null}
                     {!unlocked ? <Lock className="h-3 w-3" aria-hidden="true" /> : null}
                     <span>
                       T{t.index + 1}

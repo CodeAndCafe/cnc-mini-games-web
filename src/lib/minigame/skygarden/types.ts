@@ -52,14 +52,24 @@ export interface WeatherSpec {
   pestBps: number;
   mutBonusBps: number;
   autoWater: boolean;
+  sprite: SpriteCell;
 }
 
 export type MutationTier = 'none' | 'golden' | 'crystal' | 'nebula';
 export type PestType = 'none' | 'bug' | 'crow';
 export type PlantFamily = 'sun' | 'aqua' | 'frost' | 'ember' | 'wind' | 'cosmic';
 
+export type SkyGardenSpriteSheetKey =
+  | 'plantsA'
+  | 'plantsB'
+  | 'potsPets'
+  | 'machinesProps'
+  | 'products'
+  | 'gemsToolsWeather'
+  | 'npcsModes';
+
 export interface SpriteCell {
-  sheet: 'plantsA' | 'plantsB' | 'potsPets' | 'machinesProps';
+  sheet: SkyGardenSpriteSheetKey;
   col: number;
   row: number;
   cols: number;
@@ -112,6 +122,7 @@ export interface GemSpec {
   stealDefBps: number;
   colorHex: string;
   effectLabelVi: string;
+  sprite: SpriteCell;
 }
 
 export interface MachineSpec {
@@ -130,6 +141,7 @@ export interface ProductSpec {
   craftSec: number;
   baseSell: number;
   xp: number;
+  sprite: SpriteCell;
 }
 
 export interface PetSpec {

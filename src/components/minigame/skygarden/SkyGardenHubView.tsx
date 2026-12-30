@@ -20,6 +20,11 @@ import {
   listSkyGardenRooms,
 } from '@/lib/minigame/skygarden/api';
 import {
+  PET_BY_ID,
+  PLANT_BY_ID,
+  POT_BY_ID,
+  PRODUCT_BY_ID,
+  PROP_SPRITES,
   SKYGARDEN_ASSETS,
   SKYGARDEN_MODE_LIST,
 } from '@/lib/minigame/skygarden/catalog';
@@ -27,11 +32,14 @@ import type {
   SkyGardenAIDifficulty,
   SkyGardenMode,
   SkyGardenRoomSnapshot,
+  SpriteCell,
 } from '@/lib/minigame/skygarden/types';
 
 import { SkyGardenHubOnlineSection } from '@/components/minigame/skygarden/SkyGardenHubOnlineSection';
 import { SkyGardenLeaderboardPanel } from '@/components/minigame/skygarden/SkyGardenLeaderboardPanel';
 import { SkyGardenRulesSection } from '@/components/minigame/skygarden/SkyGardenRulesSection';
+import { SkyGardenSprite } from '@/components/minigame/skygarden/SkyGardenSprite';
+import { SkyGardenFourStepGuide } from '@/components/minigame/skygarden/SkyGardenVisualGuide';
 
 export interface SkyGardenSoloLaunchRequest {
   mode: SkyGardenMode;
@@ -72,6 +80,44 @@ const DIFFICULTIES: ReadonlyArray<{ id: SkyGardenAIDifficulty; label: string }> 
   { id: 'easy', label: 'Dễ' },
   { id: 'medium', label: 'Vừa' },
   { id: 'hard', label: 'Khó' },
+];
+
+const SHOWCASE_TREASURES: ReadonlyArray<{
+  id: string;
+  labelVi: string;
+  subVi: string;
+  sprite: SpriteCell;
+}> = [
+  {
+    id: 'celestial_bonsai',
+    labelVi: 'Bonsai Thiên Hà',
+    subVi: 'Giống lai hiếm',
+    sprite: PLANT_BY_ID.celestial_bonsai.sprite,
+  },
+  {
+    id: 'celestial_crown',
+    labelVi: 'Chậu Vương Miện',
+    subVi: 'Chậu phép +10',
+    sprite: POT_BY_ID.celestial_crown.sprite,
+  },
+  {
+    id: 'cloud_dragon',
+    labelVi: 'Rồng Mây Cấp 3',
+    subVi: 'Linh thú hộ vườn',
+    sprite: PET_BY_ID.cloud_dragon.sprite,
+  },
+  {
+    id: 'airship',
+    labelVi: 'Khinh Khí Cầu',
+    subVi: 'Rương lớn 3 kiện',
+    sprite: PROP_SPRITES.airship,
+  },
+  {
+    id: 'celestial_macaron',
+    labelVi: 'Macaron Thiên Hà',
+    subVi: '18 Đặc sản mây',
+    sprite: PRODUCT_BY_ID.celestial_macaron.sprite,
+  },
 ];
 
 export function SkyGardenHubView({
@@ -235,7 +281,7 @@ export function SkyGardenHubView({
             </button>
           </div>
 
-          {/* 3 Game Modes Selector */}
+          {/* 3 Illustrated Game Mode Cards */}
           <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
             <h2 className="text-sm font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
               1. Chọn Chế Độ Vườn Mây
@@ -246,13 +292,16 @@ export function SkyGardenHubView({
                   key={m.id}
                   type="button"
                   onClick={() => setSelectedMode(m.id)}
-                  className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
+                  className={`flex items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
                     selectedMode === m.id
                       ? 'border-emerald-500 bg-emerald-500/12 ring-2 ring-emerald-500/30'
                       : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:border-emerald-500/50'
                   }`}
                 >
-                  <div>
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/30 bg-[var(--surface-card)] shadow-sm">
+                    <SkyGardenSprite cell={m.sprite} size={56} alt={m.nameVi} />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black text-emerald-700 dark:text-emerald-200">
                         {m.badgeVi}
@@ -261,16 +310,51 @@ export function SkyGardenHubView({
                         {m.timeScale}x
                       </span>
                     </div>
-                    <p className="mt-2 text-sm font-black text-[var(--ink-primary)]">
+                    <p className="mt-1.5 text-sm font-black text-[var(--ink-primary)]">
                       {m.nameVi}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                      {m.descVi}
+                    <p className="mt-0.5 text-xs leading-snug text-[var(--ink-secondary)]">
+                      {m.shortSummaryVi}
                     </p>
                   </div>
                 </button>
               ))}
             </div>
+          </section>
+
+          {/* Visual Inspiration Showcase + 4-Step Guide */}
+          <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                Khám Phá Kho Báu & Cách Chơi Trong 4 Bước
+              </h2>
+              <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
+                Toàn bộ hoa, chậu, linh thú & đặc sản đều có hình minh họa trực quan
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+              {SHOWCASE_TREASURES.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col items-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-center shadow-sm"
+                >
+                  <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/25 bg-[var(--surface-card)] shadow-sm">
+                    <SkyGardenSprite
+                      cell={item.sprite}
+                      size={56}
+                      alt={item.labelVi}
+                    />
+                  </span>
+                  <p className="mt-2 text-xs font-black text-[var(--ink-primary)]">
+                    {item.labelVi}
+                  </p>
+                  <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    {item.subVi}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <SkyGardenFourStepGuide />
           </section>
 
           {modeTab === 'solo' ? (

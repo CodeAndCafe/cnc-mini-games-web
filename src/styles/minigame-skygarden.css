@@ -104,6 +104,48 @@
   color: #fde68a;
 }
 
+.sg-tier-btn[data-biome='sunset'][data-active='true'] {
+  border-color: #fb7185;
+  background: #e11d48;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.4);
+}
+
+.sg-tier-btn[data-biome='cosmos'][data-active='true'] {
+  border-color: #c084fc;
+  background: #7c3aed;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.42);
+}
+
+.sg-sprite {
+  display: inline-block;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+  vertical-align: middle;
+}
+
+.sg-sprite--dimmed {
+  opacity: 0.45;
+  filter: saturate(0.45);
+}
+
+.sg-sprite--silhouette {
+  opacity: 0.72;
+  filter: brightness(0.18) contrast(1.25);
+}
+
+.sg-hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  border-radius: 1rem;
+  border-width: 1px;
+  border-style: solid;
+  padding: 0.5rem 0.75rem;
+}
+
 .sg-dock-card {
   display: flex;
   flex-direction: column;

@@ -15,6 +15,7 @@ import {
   executeGuluKingTurn,
   executeSkyDragonTurn,
 } from '@/lib/minigame/gunny/bossStages';
+import { scheduleBossNextTurn } from '@/lib/minigame/gunny/bossTiming';
 import { pushBattleLog } from '@/lib/minigame/gunny/combat';
 import { refillSquadForNextWave } from '@/lib/minigame/gunny/items';
 import { GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
@@ -131,16 +132,7 @@ export function executeBossTurn(
   const baseNextDelay = boss.bossEnraged
     ? Math.max(700, Math.round(spec.delay * 0.8))
     : spec.delay;
-  if (boss.bossRageState === 'charging') {
-    // Guarantee the player squad at least one full turn window to break a charging ultimate!
-    const maxPlayerDelay = aliveAfterHazards.reduce(
-      (maxD, p) => Math.max(maxD, p.delay),
-      0,
-    );
-    boss.delay += Math.max(baseNextDelay, maxPlayerDelay + 140);
-  } else {
-    boss.delay += baseNextDelay;
-  }
+  scheduleBossNextTurn(state, boss, baseNextDelay);
 
   return {
     seq: nextReplaySeq,

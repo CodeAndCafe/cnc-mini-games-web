@@ -134,6 +134,8 @@ export class GunnyMatchController {
   /** What the HUD shows: the last settled state plus my pending actions. */
   private shown: GunnyGameState;
   private turnStartedAtMs: number;
+  /** One automatic skip per turn, so a refused one is not sent every frame. */
+  private autoSkippedTurn = -1;
   private view: GunnyMatchView;
   private readonly listeners = new Set<() => void>();
   private terrains = new GunnyTerrainTracker();
@@ -257,6 +259,7 @@ export class GunnyMatchController {
     this.pumping = false;
     this.endingTurn = false;
     this.inputHeld = false;
+    this.autoSkippedTurn = -1;
     this.heldSnapshot = null;
     this.playback = null;
     this.queuedShot = null;
@@ -288,11 +291,12 @@ export class GunnyMatchController {
     this.aim.tick(nowMs, dtMs);
     this.walker.tick(dtMs);
     if (
-      this.offline &&
       this.view.canAct &&
+      this.autoSkippedTurn !== this.shown.turnNumber &&
       !this.aim.charging &&
       nowMs - this.turnStartedAtMs >= this.shown.turnTimeLimitSec * 1000
     ) {
+      this.autoSkippedTurn = this.shown.turnNumber;
       this.skipTurn();
     }
   }

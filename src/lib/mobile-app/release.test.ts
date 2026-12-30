@@ -78,18 +78,18 @@ afterEach(() => {
 describe('Mobile App Release Manifest Parsing & Utilities', () => {
   it('formats APK sizes and normalizes SHA-256 hex (plain and colon-separated)', () => {
     assert.equal(formatApkSize(3_886_368), '3.71 MB');
-    assert.equal(formatApkSize(7_483_918), '7.14 MB');
-    assert.equal(formatApkSize(0), '7.14 MB');
-    assert.equal(formatApkSize(Number.NaN), '7.14 MB');
+    assert.equal(formatApkSize(8_119_705), '7.74 MB');
+    assert.equal(formatApkSize(0), '7.74 MB');
+    assert.equal(formatApkSize(Number.NaN), '7.74 MB');
     assert.equal(normalizeSha256Hex(VALID_SHA.toUpperCase()), VALID_SHA);
     assert.equal(normalizeSha256Hex(VALID_SIGNER_COLON), VALID_SIGNER);
     assert.equal(normalizeSha256Hex('not-a-sha'), null);
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.9');
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 10);
-    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 7_483_918);
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.10');
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 11);
+    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 8_119_705);
     assert.equal(
       FALLBACK_MOBILE_RELEASE.sha256,
-      '26453a00dceedbdc1ea9c27e89e3f61093d665eebf03c2a7cbb2061b51ee280a',
+      '83b5c5b7786c0bdb1a452b0a956ed90907a4ab2796b0e4d53cf7d00a569e1f00',
     );
     assert.equal(
       FALLBACK_MOBILE_RELEASE.signerSha256,
@@ -359,7 +359,7 @@ describe('Server Hedged Fetch, SWR Cache & ETag 304 Handling', () => {
         });
       }
       return new Response(
-        JSON.stringify(buildManifestJson({ versionName: '1.0.9' })),
+        JSON.stringify(buildManifestJson({ versionName: '1.0.10' })),
         {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
@@ -372,7 +372,7 @@ describe('Server Hedged Fetch, SWR Cache & ETag 304 Handling', () => {
       hedgeDelayMs: 500,
     });
 
-    assert.equal(release.versionName, '1.0.9');
+    assert.equal(release.versionName, '1.0.10');
     assert.deepEqual(observedRedirects, ['manual', 'manual']);
   });
 
@@ -437,9 +437,9 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
   it('renders MobileAppClient SSR markup with APK specs, QR code, SHA-256, 8 games, and install guide', () => {
     const mockRelease: IMobileAppRelease = {
       ...FALLBACK_MOBILE_RELEASE,
-      versionName: '1.0.9',
-      versionCode: 10,
-      sizeBytes: 7_483_918,
+      versionName: '1.0.10',
+      versionCode: 11,
+      sizeBytes: 8_119_705,
       sha256: VALID_SHA,
       signerSha256: VALID_SIGNER,
     };
@@ -449,14 +449,14 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
     );
 
     assert.ok(html.includes('Code &amp; Cafe Mini-Games'));
-    assert.ok(html.includes('Tải APK v1.0.9'));
-    assert.ok(html.includes('7.14 MB'));
+    assert.ok(html.includes('Tải APK v1.0.10'));
+    assert.ok(html.includes('7.74 MB'));
     assert.ok(html.includes('com.codeandcafe.minigames'));
     assert.ok(html.includes(VALID_SHA));
     assert.ok(html.includes('/brand/app-apk-qr.svg'));
     assert.ok(html.includes('Mã QR tải trực tiếp Code &amp; Cafe Mini-Games'));
     assert.ok(html.includes('cả 8 tựa game'));
-    assert.ok(html.includes('150 tài nguyên'));
+    assert.ok(html.includes('155 tài nguyên'));
     assert.ok(html.includes(ANDROID_RELEASE_DEFAULT_APK_URL));
     assert.ok(html.includes(ANDROID_RELEASE_LATEST_APK_URL));
     assert.ok(html.includes(ANDROID_RELEASE_MANIFEST_URL));

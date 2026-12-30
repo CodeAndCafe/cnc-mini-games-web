@@ -13,6 +13,10 @@ import {
 } from '@/lib/minigame/gunny/bossModes';
 import { addHazardZone } from '@/lib/minigame/gunny/bossShared';
 import {
+  consumeTurnEndDebuffs,
+  playerResponseWindow,
+} from '@/lib/minigame/gunny/bossTiming';
+import {
   addDander,
   applyHitToTarget,
   checkMatchWinner,
@@ -121,11 +125,15 @@ function maybeRotateChaosMutators(
         x: Math.round(target.x),
         y: target.y,
         radius: 74,
-        turnsLeft: 1,
+        // The boss is about to act: let this turn pass and land on its next one.
+        turnsLeft: state.activeActorId === boss.id ? 2 : 1,
         damage: 420,
         ownerId: boss.id,
         label: 'Mưa Thiên Thạch Hỗn Loạn',
       });
+      if (state.activeActorId !== boss.id) {
+        boss.delay = Math.max(boss.delay, playerResponseWindow(state) + 1);
+      }
     }
   }
 }
@@ -137,6 +145,8 @@ function advanceTurnQueue(
   extraBossEvents: GunnyBossEvent[],
   statusTicks: GunnyStatusTickEvent[] = [],
 ): void {
+  const ended = state.actors.find((a) => a.id === state.activeActorId);
+  if (ended) consumeTurnEndDebuffs(ended);
   if (checkMatchWinner(state)) return;
 
   const mapSpec = GUNNY_MAPS[state.mapId];
@@ -184,7 +194,6 @@ function advanceTurnQueue(
     if (nextActor.flyCooldown > 0) nextActor.flyCooldown -= 1;
     if (nextActor.statuses.hideTurns > 0) nextActor.statuses.hideTurns -= 1;
     if (nextActor.statuses.noHoleTurns > 0) nextActor.statuses.noHoleTurns -= 1;
-    if (nextActor.statuses.sealTurns > 0) nextActor.statuses.sealTurns -= 1;
     if (nextActor.statuses.armorBuffTurns > 0) {
       nextActor.statuses.armorBuffTurns -= 1;
     }
@@ -223,6 +232,7 @@ function advanceTurnQueue(
 
     if (nextActor.statuses.frozenTurns > 0) {
       nextActor.statuses.frozenTurns -= 1;
+      consumeTurnEndDebuffs(nextActor);
       nextActor.delay += computeBaseDelay(nextActor.agility, nextActor.attack);
       statusTicks.push({
         actorId: nextActor.id,
@@ -347,12 +357,15 @@ export function applyGunnyAction(
   }
 
   if (action.type === 'skip') {
-    actor.delay += 100;
-    addDander(actor, 40, state);
+    // A skipped turn costs a full turn, otherwise the skipper would simply act again.
+    actor.delay +=
+      computeBaseDelay(actor.agility, actor.attack) +
+      actor.turnBuffs.usedItemDelay;
+    addDander(actor, 20, state);
     pushBattleLog(
       state,
       'info',
-      `${actor.displayName} bỏ lượt (+40 Nộ, +100 Delay).`,
+      `${actor.displayName} bỏ lượt (+20 Nộ).`,
       actor.id,
     );
     if (!recordTimedRaidTurn(state, actor.team, extraBossEvents)) {

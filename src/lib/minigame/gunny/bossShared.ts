@@ -313,6 +313,7 @@ export function dealDirectBossDamage(
   };
 }
 
+/** Crystal walls belong to the boss: shots from its own side pass through them. */
 export function fireBossBallisticSalvo(params: {
   state: GunnyGameState;
   terrain: GunnyTerrain;
@@ -349,7 +350,7 @@ export function fireBossBallisticSalvo(params: {
     ball,
     terrain,
     actors: state.actors,
-    crystalWalls: state.crystalWalls,
+    crystalWalls: [],
     preferHighArc: params.preferHighArc,
   });
 
@@ -379,19 +380,11 @@ export function fireBossBallisticSalvo(params: {
       shooterTeam: boss.team,
       terrain,
       actors: state.actors,
-      crystalWalls: state.crystalWalls,
+      crystalWalls: [],
     });
 
     const hits: GunnyShotHit[] = [];
     let dug = false;
-
-    if (sim.hitType === 'wall' && sim.hitWallId) {
-      const wall = state.crystalWalls.find((w) => w.id === sim.hitWallId);
-      if (wall) {
-        wall.hp = Math.max(0, wall.hp - 140);
-        state.crystalWalls = state.crystalWalls.filter((w) => w.hp > 0);
-      }
-    }
 
     if (sim.hitType !== 'out_of_bounds') {
       let suppressDig = params.isFrost || effCrater <= 0;

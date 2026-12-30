@@ -8,6 +8,7 @@ import {
   type PotSpec,
   type ProductSpec,
   type SkyGardenMode,
+  type SkyGardenSpriteSheetKey,
   type SpriteCell,
   type TierSpec,
   type WeatherID,
@@ -18,12 +19,33 @@ import {
 export const SKYGARDEN_ASSETS = {
   poster: '/minigames/skygarden/poster.webp',
   backdrop: '/minigames/skygarden/backdrop.webp',
+  backdropSunset: '/minigames/skygarden/backdrop-sunset.webp',
+  backdropCosmos: '/minigames/skygarden/backdrop-cosmos.webp',
   trophy: '/minigames/skygarden/trophy.webp',
   plantsA: '/minigames/skygarden/plants-sheet-a.webp',
   plantsB: '/minigames/skygarden/plants-sheet-b.webp',
   potsPets: '/minigames/skygarden/pots-pets-sheet.webp',
   machinesProps: '/minigames/skygarden/machines-props-sheet.webp',
+  products: '/minigames/skygarden/products-sheet.webp',
+  gemsToolsWeather: '/minigames/skygarden/gems-tools-weather-sheet.webp',
+  npcsModes: '/minigames/skygarden/npcs-modes-sheet.webp',
 } as const;
+
+export const SKYGARDEN_SHEET_URLS: Record<SkyGardenSpriteSheetKey, string> = {
+  plantsA: SKYGARDEN_ASSETS.plantsA,
+  plantsB: SKYGARDEN_ASSETS.plantsB,
+  potsPets: SKYGARDEN_ASSETS.potsPets,
+  machinesProps: SKYGARDEN_ASSETS.machinesProps,
+  products: SKYGARDEN_ASSETS.products,
+  gemsToolsWeather: SKYGARDEN_ASSETS.gemsToolsWeather,
+  npcsModes: SKYGARDEN_ASSETS.npcsModes,
+};
+
+export function getTierBackdropUrl(tierIndex: number): string {
+  if (tierIndex >= 4) return SKYGARDEN_ASSETS.backdropCosmos;
+  if (tierIndex >= 2) return SKYGARDEN_ASSETS.backdropSunset;
+  return SKYGARDEN_ASSETS.backdrop;
+}
 
 export const PROP_SPRITES: Record<
   'airship' | 'hybrid_bench' | 'cloud_platform',
@@ -34,14 +56,86 @@ export const PROP_SPRITES: Record<
   cloud_platform: { sheet: 'machinesProps', col: 2, row: 2, cols: 3, rows: 3 },
 };
 
+export const TOOL_SPRITES: Record<
+  'tool_water' | 'tool_enhance' | 'tool_pest_net' | 'tool_harvest',
+  SpriteCell
+> = {
+  tool_water: { sheet: 'gemsToolsWeather', col: 0, row: 2, cols: 4, rows: 4 },
+  tool_enhance: { sheet: 'gemsToolsWeather', col: 1, row: 2, cols: 4, rows: 4 },
+  tool_pest_net: { sheet: 'gemsToolsWeather', col: 2, row: 2, cols: 4, rows: 4 },
+  tool_harvest: { sheet: 'gemsToolsWeather', col: 3, row: 2, cols: 4, rows: 4 },
+};
+
+export const UI_ICON_SPRITES: Record<
+  'icon_gold' | 'icon_stardust' | 'icon_sky_gem' | 'icon_crate' | 'icon_almanac',
+  SpriteCell
+> = {
+  icon_gold: { sheet: 'gemsToolsWeather', col: 0, row: 3, cols: 4, rows: 4 },
+  icon_stardust: { sheet: 'gemsToolsWeather', col: 1, row: 3, cols: 4, rows: 4 },
+  icon_sky_gem: { sheet: 'gemsToolsWeather', col: 2, row: 3, cols: 4, rows: 4 },
+  icon_crate: { sheet: 'gemsToolsWeather', col: 3, row: 3, cols: 4, rows: 4 },
+  icon_almanac: { sheet: 'npcsModes', col: 3, row: 1, cols: 4, rows: 3 },
+};
+
+export const GUIDE_STEP_SPRITES: Record<
+  'guide_plant' | 'guide_care' | 'guide_craft' | 'guide_airship',
+  SpriteCell
+> = {
+  guide_plant: { sheet: 'npcsModes', col: 0, row: 2, cols: 4, rows: 3 },
+  guide_care: { sheet: 'npcsModes', col: 1, row: 2, cols: 4, rows: 3 },
+  guide_craft: { sheet: 'npcsModes', col: 2, row: 2, cols: 4, rows: 3 },
+  guide_airship: { sheet: 'npcsModes', col: 3, row: 2, cols: 4, rows: 3 },
+};
+
+export interface SkyGardenGuideStep {
+  id: 'guide_plant' | 'guide_care' | 'guide_craft' | 'guide_airship';
+  stepNumber: number;
+  titleVi: string;
+  descVi: string;
+  sprite: SpriteCell;
+}
+
+export const GUIDE_STEPS_VI: readonly SkyGardenGuideStep[] = [
+  {
+    id: 'guide_plant',
+    stepNumber: 1,
+    titleVi: 'Gieo Hạt & Đặt Chậu',
+    descVi: 'Chọn ô chậu trên đảo mây rồi chọn hình hạt giống để trồng hoa quả kỳ diệu.',
+    sprite: GUIDE_STEP_SPRITES.guide_plant,
+  },
+  {
+    id: 'guide_care',
+    stepNumber: 2,
+    titleVi: 'Tưới, Dọn Sâu & Thu Hoạch',
+    descVi: 'Tưới tăng +20% tốc độ, bắt sâu nhận Vàng & canh thời tiết săn đột biến quý!',
+    sprite: GUIDE_STEP_SPRITES.guide_care,
+  },
+  {
+    id: 'guide_craft',
+    stepNumber: 3,
+    titleVi: 'Lai Tạo & Chế Biến',
+    descVi: 'Ghép 2 nông sản lai 8 giống bí mật và nấu 18 đặc sản trong 6 xưởng máy mây.',
+    sprite: GUIDE_STEP_SPRITES.guide_craft,
+  },
+  {
+    id: 'guide_airship',
+    stepNumber: 4,
+    titleVi: 'Khinh Khí Cầu & Lên Tầng',
+    descVi: 'Giao 3 kiện Khí Cầu nhận Rương Lớn, nâng chậu +10 và mở khóa đủ 6 tầng mây!',
+    sprite: GUIDE_STEP_SPRITES.guide_airship,
+  },
+];
+
 export interface SkyGardenModeConfig {
   id: SkyGardenMode;
   nameVi: string;
   badgeVi: string;
+  shortSummaryVi: string;
   descVi: string;
   timeScale: number;
   defaultDurationSec: number;
   supportsOnlineRoom: boolean;
+  sprite: SpriteCell;
 }
 
 export const SKYGARDEN_MODE_CONFIGS: Record<
@@ -52,31 +146,37 @@ export const SKYGARDEN_MODE_CONFIGS: Record<
     id: 'zen_garden',
     nameVi: 'Vườn Mây Bất Tận',
     badgeVi: 'Lâu Dài · Tự Động Lớn',
+    shortSummaryVi: 'Chăm 6 tầng mây, lai giống, thăm hàng xóm & tự lớn khi ngoại tuyến.',
     descVi:
       'Xây dựng 6 tầng mây 48 chậu, lai tạo 8 giống bí mật, vận hành 6 máy chế biến, giao Khinh Khí Cầu và thăm vườn hàng xóm (tự lớn kể cả khi ngoại tuyến).',
     timeScale: 1,
     defaultDurationSec: 0,
     supportsOnlineRoom: true,
+    sprite: { sheet: 'npcsModes', col: 0, row: 1, cols: 4, rows: 3 },
   },
   harvest_festival: {
     id: 'harvest_festival',
     nameVi: 'Lễ Hội Thu Hoạch',
     badgeVi: 'Đấu Tốc Độ 12x · 3 Phút',
+    shortSummaryVi: 'Đua tốc độ 12x trong 180s tranh điểm Thịnh Vượng với Bot AI / 2-4P.',
     descVi:
       'Tăng tốc 12x trong 180 giây cạnh tranh điểm Thịnh Vượng với Bot AI hoặc 2-4 người Online. Ai thu hoạch, cường hóa và phóng Khinh Khí Cầu tốt nhất sẽ vô địch!',
     timeScale: 12,
     defaultDurationSec: 180,
     supportsOnlineRoom: true,
+    sprite: { sheet: 'npcsModes', col: 1, row: 1, cols: 4, rows: 3 },
   },
   coop_beanstalk: {
     id: 'coop_beanstalk',
     nameVi: 'Cây Đậu Hợp Tác',
     badgeVi: 'Co-op 12x · 2-4 Người',
+    shortSummaryVi: 'Hợp lực 12x góp Thịnh Vượng nuôi Cây Đậu Thần chạm Tầng Tinh Vân!',
     descVi:
       'Cùng đồng đội tăng tốc 12x góp điểm Thịnh Vượng nuôi Cây Đậu Thần vươn tới Tầng Tinh Vân trước khi hết giờ để cùng nhận thưởng ELO!',
     timeScale: 12,
     defaultDurationSec: 180,
     supportsOnlineRoom: true,
+    sprite: { sheet: 'npcsModes', col: 2, row: 1, cols: 4, rows: 3 },
   },
 };
 
@@ -95,6 +195,15 @@ export const TIER_CATALOG: readonly TierSpec[] = [
   { index: 5, nameVi: 'Tầng Tinh Vân', unlockLevel: 15, unlockGold: 38000 },
 ];
 
+export const TIER_SIGNATURE_PLANT_IDS: readonly string[] = [
+  'sunflower',
+  'water_lotus',
+  'frost_tulip',
+  'flame_poppy',
+  'cloud_sakura',
+  'star_jasmine',
+];
+
 export const WEATHER_CATALOG: Record<WeatherID, WeatherSpec> = {
   sunny: {
     id: 'sunny',
@@ -103,6 +212,7 @@ export const WEATHER_CATALOG: Record<WeatherID, WeatherSpec> = {
     pestBps: 10000,
     mutBonusBps: 0,
     autoWater: false,
+    sprite: { sheet: 'gemsToolsWeather', col: 0, row: 1, cols: 4, rows: 4 },
   },
   rainy: {
     id: 'rainy',
@@ -111,6 +221,7 @@ export const WEATHER_CATALOG: Record<WeatherID, WeatherSpec> = {
     pestBps: 14000,
     mutBonusBps: 150,
     autoWater: true,
+    sprite: { sheet: 'gemsToolsWeather', col: 1, row: 1, cols: 4, rows: 4 },
   },
   crystal_mist: {
     id: 'crystal_mist',
@@ -119,6 +230,7 @@ export const WEATHER_CATALOG: Record<WeatherID, WeatherSpec> = {
     pestBps: 7000,
     mutBonusBps: 550,
     autoWater: false,
+    sprite: { sheet: 'gemsToolsWeather', col: 2, row: 1, cols: 4, rows: 4 },
   },
   meteor_shower: {
     id: 'meteor_shower',
@@ -127,6 +239,7 @@ export const WEATHER_CATALOG: Record<WeatherID, WeatherSpec> = {
     pestBps: 4000,
     mutBonusBps: 1400,
     autoWater: false,
+    sprite: { sheet: 'gemsToolsWeather', col: 3, row: 1, cols: 4, rows: 4 },
   },
 };
 
@@ -176,10 +289,10 @@ export const POT_CATALOG: readonly PotSpec[] = [
 ];
 
 export const GEM_CATALOG: readonly GemSpec[] = [
-  { id: 'gem_sun', nameVi: 'Ngọc Mặt Trời', costGold: 180, costGems: 12, speedBps: 1800, mutBps: 0, pestDefBps: 0, stealDefBps: 0, colorHex: '#fb923c', effectLabelVi: '+18% Tốc lớn' },
-  { id: 'gem_crystal', nameVi: 'Ngọc Pha Lê', costGold: 220, costGems: 12, speedBps: 0, mutBps: 450, pestDefBps: 0, stealDefBps: 0, colorHex: '#38bdf8', effectLabelVi: '+4.5% Đột biến' },
-  { id: 'gem_jade', nameVi: 'Ngọc Bích Hộ Vườn', costGold: 260, costGems: 12, speedBps: 0, mutBps: 0, pestDefBps: 4000, stealDefBps: 0, colorHex: '#10b981', effectLabelVi: '+40% Kháng sâu' },
-  { id: 'gem_shield', nameVi: 'Ngọc Khiên Mây', costGold: 320, costGems: 12, speedBps: 0, mutBps: 0, pestDefBps: 0, stealDefBps: 4500, colorHex: '#a78bfa', effectLabelVi: '+45% Chống trộm' },
+  { id: 'gem_sun', nameVi: 'Ngọc Mặt Trời', costGold: 180, costGems: 12, speedBps: 1800, mutBps: 0, pestDefBps: 0, stealDefBps: 0, colorHex: '#fb923c', effectLabelVi: '+18% Tốc lớn', sprite: { sheet: 'gemsToolsWeather', col: 0, row: 0, cols: 4, rows: 4 } },
+  { id: 'gem_crystal', nameVi: 'Ngọc Pha Lê', costGold: 220, costGems: 12, speedBps: 0, mutBps: 450, pestDefBps: 0, stealDefBps: 0, colorHex: '#38bdf8', effectLabelVi: '+4.5% Đột biến', sprite: { sheet: 'gemsToolsWeather', col: 1, row: 0, cols: 4, rows: 4 } },
+  { id: 'gem_jade', nameVi: 'Ngọc Bích Hộ Vườn', costGold: 260, costGems: 12, speedBps: 0, mutBps: 0, pestDefBps: 4000, stealDefBps: 0, colorHex: '#10b981', effectLabelVi: '+40% Kháng sâu', sprite: { sheet: 'gemsToolsWeather', col: 2, row: 0, cols: 4, rows: 4 } },
+  { id: 'gem_shield', nameVi: 'Ngọc Khiên Mây', costGold: 320, costGems: 12, speedBps: 0, mutBps: 0, pestDefBps: 0, stealDefBps: 4500, colorHex: '#a78bfa', effectLabelVi: '+45% Chống trộm', sprite: { sheet: 'gemsToolsWeather', col: 3, row: 0, cols: 4, rows: 4 } },
 ];
 
 export const MACHINE_CATALOG: readonly MachineSpec[] = [
@@ -192,24 +305,27 @@ export const MACHINE_CATALOG: readonly MachineSpec[] = [
 ];
 
 export const PRODUCT_CATALOG: readonly ProductSpec[] = [
-  { id: 'sun_juice', nameVi: 'Nước Ép Hướng Dương', machineId: 'juice_press', ingredients: { sunflower: 2 }, craftSec: 35, baseSell: 135, xp: 20 },
-  { id: 'berry_smoothie', nameVi: 'Sinh Tố Dâu Nắng', machineId: 'juice_press', ingredients: { sunberry: 2 }, craftSec: 55, baseSell: 360, xp: 38 },
-  { id: 'star_nectar', nameVi: 'Mật Hoa Tinh Tú', machineId: 'juice_press', ingredients: { starfruit_vine: 1, sunberry: 1 }, craftSec: 90, baseSell: 2450, xp: 140 },
-  { id: 'lotus_tea', nameVi: 'Trà Sen Bạch Thủy', machineId: 'tea_mill', ingredients: { water_lotus: 2 }, craftSec: 55, baseSell: 450, xp: 44 },
-  { id: 'mint_iced_tea', nameVi: 'Trà Bạc Hà Tuyết', machineId: 'tea_mill', ingredients: { ice_mint: 2 }, craftSec: 70, baseSell: 820, xp: 68 },
-  { id: 'jade_oolong', nameVi: 'Ô Long Trúc Ngọc', machineId: 'tea_mill', ingredients: { jade_bamboo: 1, dew_fern: 1 }, craftSec: 95, baseSell: 1950, xp: 120 },
-  { id: 'rose_perfume', nameVi: 'Nước Hoa Hồng Nắng', machineId: 'perfumery', ingredients: { sun_rose: 2 }, craftSec: 50, baseSell: 230, xp: 30 },
-  { id: 'sakura_mist', nameVi: 'Sương Anh Đào Mây', machineId: 'perfumery', ingredients: { cloud_sakura: 2 }, craftSec: 95, baseSell: 2450, xp: 135 },
-  { id: 'rainbow_elixir', nameVi: 'Tinh Chất Cầu Vồng', machineId: 'perfumery', ingredients: { rainbow_rose: 1, golden_sunblossom: 1 }, craftSec: 110, baseSell: 1680, xp: 115 },
-  { id: 'dandelion_puff', nameVi: 'Bánh Su Bồ Công Anh', machineId: 'cloud_bakery', ingredients: { cloud_dandelion: 2 }, craftSec: 85, baseSell: 1780, xp: 110 },
-  { id: 'chili_tart', nameVi: 'Bánh Tart Ớt Lửa', machineId: 'cloud_bakery', ingredients: { pepper_lantern: 2 }, craftSec: 80, baseSell: 1450, xp: 95 },
-  { id: 'moonberry_pie', nameVi: 'Bánh Nướng Dâu Trăng', machineId: 'cloud_bakery', ingredients: { moonberry: 2 }, craftSec: 115, baseSell: 3950, xp: 210 },
-  { id: 'frost_tonic', nameVi: 'Dược Liệu Băng Tuyết', machineId: 'alchemist_lab', ingredients: { frost_tulip: 2 }, craftSec: 65, baseSell: 720, xp: 60 },
-  { id: 'phoenix_oil', nameVi: 'Tinh Dầu Phượng Hoàng', machineId: 'alchemist_lab', ingredients: { phoenix_fern: 1, flame_poppy: 1 }, craftSec: 105, baseSell: 2100, xp: 130 },
-  { id: 'crystal_serum', nameVi: 'Huyết Thanh Pha Lê', machineId: 'alchemist_lab', ingredients: { crystal_lotus: 1, snow_orchid: 1 }, craftSec: 110, baseSell: 1820, xp: 120 },
-  { id: 'jasmine_candy', nameVi: 'Kẹo Nhài Ánh Sao', machineId: 'star_confectionery', ingredients: { star_jasmine: 2 }, craftSec: 100, baseSell: 3100, xp: 175 },
-  { id: 'thunder_drop', nameVi: 'Kẹo Chớp Gió', machineId: 'star_confectionery', ingredients: { thunder_clover: 1, wind_clover: 1 }, craftSec: 105, baseSell: 2850, xp: 165 },
-  { id: 'celestial_macaron', nameVi: 'Macaron Thiên Hà', machineId: 'star_confectionery', ingredients: { celestial_bonsai: 1, star_jasmine: 1 }, craftSec: 130, baseSell: 4950, xp: 260 },
+  // Row 0 (products-sheet.webp 6x3)
+  { id: 'sun_juice', nameVi: 'Nước Ép Hướng Dương', machineId: 'juice_press', ingredients: { sunflower: 2 }, craftSec: 35, baseSell: 135, xp: 20, sprite: { sheet: 'products', col: 0, row: 0, cols: 6, rows: 3 } },
+  { id: 'berry_smoothie', nameVi: 'Sinh Tố Dâu Nắng', machineId: 'juice_press', ingredients: { sunberry: 2 }, craftSec: 55, baseSell: 360, xp: 38, sprite: { sheet: 'products', col: 1, row: 0, cols: 6, rows: 3 } },
+  { id: 'star_nectar', nameVi: 'Mật Hoa Tinh Tú', machineId: 'juice_press', ingredients: { starfruit_vine: 1, sunberry: 1 }, craftSec: 90, baseSell: 2450, xp: 140, sprite: { sheet: 'products', col: 2, row: 0, cols: 6, rows: 3 } },
+  { id: 'lotus_tea', nameVi: 'Trà Sen Bạch Thủy', machineId: 'tea_mill', ingredients: { water_lotus: 2 }, craftSec: 55, baseSell: 450, xp: 44, sprite: { sheet: 'products', col: 3, row: 0, cols: 6, rows: 3 } },
+  { id: 'mint_iced_tea', nameVi: 'Trà Bạc Hà Tuyết', machineId: 'tea_mill', ingredients: { ice_mint: 2 }, craftSec: 70, baseSell: 820, xp: 68, sprite: { sheet: 'products', col: 4, row: 0, cols: 6, rows: 3 } },
+  { id: 'jade_oolong', nameVi: 'Ô Long Trúc Ngọc', machineId: 'tea_mill', ingredients: { jade_bamboo: 1, dew_fern: 1 }, craftSec: 95, baseSell: 1950, xp: 120, sprite: { sheet: 'products', col: 5, row: 0, cols: 6, rows: 3 } },
+  // Row 1
+  { id: 'rose_perfume', nameVi: 'Nước Hoa Hồng Nắng', machineId: 'perfumery', ingredients: { sun_rose: 2 }, craftSec: 50, baseSell: 230, xp: 30, sprite: { sheet: 'products', col: 0, row: 1, cols: 6, rows: 3 } },
+  { id: 'sakura_mist', nameVi: 'Sương Anh Đào Mây', machineId: 'perfumery', ingredients: { cloud_sakura: 2 }, craftSec: 95, baseSell: 2450, xp: 135, sprite: { sheet: 'products', col: 1, row: 1, cols: 6, rows: 3 } },
+  { id: 'rainbow_elixir', nameVi: 'Tinh Chất Cầu Vồng', machineId: 'perfumery', ingredients: { rainbow_rose: 1, golden_sunblossom: 1 }, craftSec: 110, baseSell: 1680, xp: 115, sprite: { sheet: 'products', col: 2, row: 1, cols: 6, rows: 3 } },
+  { id: 'dandelion_puff', nameVi: 'Bánh Su Bồ Công Anh', machineId: 'cloud_bakery', ingredients: { cloud_dandelion: 2 }, craftSec: 85, baseSell: 1780, xp: 110, sprite: { sheet: 'products', col: 3, row: 1, cols: 6, rows: 3 } },
+  { id: 'chili_tart', nameVi: 'Bánh Tart Ớt Lửa', machineId: 'cloud_bakery', ingredients: { pepper_lantern: 2 }, craftSec: 80, baseSell: 1450, xp: 95, sprite: { sheet: 'products', col: 4, row: 1, cols: 6, rows: 3 } },
+  { id: 'moonberry_pie', nameVi: 'Bánh Nướng Dâu Trăng', machineId: 'cloud_bakery', ingredients: { moonberry: 2 }, craftSec: 115, baseSell: 3950, xp: 210, sprite: { sheet: 'products', col: 5, row: 1, cols: 6, rows: 3 } },
+  // Row 2
+  { id: 'frost_tonic', nameVi: 'Dược Liệu Băng Tuyết', machineId: 'alchemist_lab', ingredients: { frost_tulip: 2 }, craftSec: 65, baseSell: 720, xp: 60, sprite: { sheet: 'products', col: 0, row: 2, cols: 6, rows: 3 } },
+  { id: 'phoenix_oil', nameVi: 'Tinh Dầu Phượng Hoàng', machineId: 'alchemist_lab', ingredients: { phoenix_fern: 1, flame_poppy: 1 }, craftSec: 105, baseSell: 2100, xp: 130, sprite: { sheet: 'products', col: 1, row: 2, cols: 6, rows: 3 } },
+  { id: 'crystal_serum', nameVi: 'Huyết Thanh Pha Lê', machineId: 'alchemist_lab', ingredients: { crystal_lotus: 1, snow_orchid: 1 }, craftSec: 110, baseSell: 1820, xp: 120, sprite: { sheet: 'products', col: 2, row: 2, cols: 6, rows: 3 } },
+  { id: 'jasmine_candy', nameVi: 'Kẹo Nhài Ánh Sao', machineId: 'star_confectionery', ingredients: { star_jasmine: 2 }, craftSec: 100, baseSell: 3100, xp: 175, sprite: { sheet: 'products', col: 3, row: 2, cols: 6, rows: 3 } },
+  { id: 'thunder_drop', nameVi: 'Kẹo Chớp Gió', machineId: 'star_confectionery', ingredients: { thunder_clover: 1, wind_clover: 1 }, craftSec: 105, baseSell: 2850, xp: 165, sprite: { sheet: 'products', col: 4, row: 2, cols: 6, rows: 3 } },
+  { id: 'celestial_macaron', nameVi: 'Macaron Thiên Hà', machineId: 'star_confectionery', ingredients: { celestial_bonsai: 1, star_jasmine: 1 }, craftSec: 130, baseSell: 4950, xp: 260, sprite: { sheet: 'products', col: 5, row: 2, cols: 6, rows: 3 } },
 ];
 
 export const PET_CATALOG: readonly PetSpec[] = [
@@ -242,14 +358,19 @@ export interface NPCNeighborSpec {
   potId: string;
   potLevel: number;
   plants: readonly string[];
+  sprite: SpriteCell;
 }
 
 export const NPC_NEIGHBORS: readonly NPCNeighborSpec[] = [
-  { targetId: 'npc_cloud_grandma', displayName: 'Bà Tiên Mây', avatarSeed: 'npc-cloud-grandma', seed: 0x10104a3b, level: 4, unlockedTiers: 2, activePetId: 'cloud_puppy', petStage: 1, potId: 'sky_ceramic', potLevel: 2, plants: ['sunflower', 'sun_rose', 'dew_fern', 'water_lotus', 'sunberry', 'rainbell'] },
-  { targetId: 'npc_star_alchemist', displayName: 'Giả Kim Tinh Vân', avatarSeed: 'npc-star-alchemist', seed: 0x20208b5d, level: 8, unlockedTiers: 3, activePetId: 'jade_fox', petStage: 2, potId: 'frost_crystal', potLevel: 4, plants: ['frost_tulip', 'snow_orchid', 'ice_mint', 'golden_sunblossom', 'crystal_lotus', 'water_lotus'] },
-  { targetId: 'npc_wind_chef', displayName: 'Đầu Bếp Gió', avatarSeed: 'npc-wind-chef', seed: 0x3030c27f, level: 12, unlockedTiers: 5, activePetId: 'sky_owl', petStage: 2, potId: 'ember_phoenix', potLevel: 5, plants: ['flame_poppy', 'pepper_lantern', 'cloud_dandelion', 'wind_clover', 'cloud_sakura', 'phoenix_fern'] },
-  { targetId: 'npc_jade_keeper', displayName: 'Người Gác Ngọc', avatarSeed: 'npc-jade-keeper', seed: 0x4040e691, level: 16, unlockedTiers: 6, activePetId: 'cloud_dragon', petStage: 3, potId: 'dragon_jade', potLevel: 7, plants: ['star_jasmine', 'moonberry', 'starfruit_vine', 'thunder_clover', 'jade_bamboo', 'celestial_bonsai'] },
+  { targetId: 'npc_cloud_grandma', displayName: 'Bà Tiên Mây', avatarSeed: 'npc-cloud-grandma', seed: 0x10104a3b, level: 4, unlockedTiers: 2, activePetId: 'cloud_puppy', petStage: 1, potId: 'sky_ceramic', potLevel: 2, plants: ['sunflower', 'sun_rose', 'dew_fern', 'water_lotus', 'sunberry', 'rainbell'], sprite: { sheet: 'npcsModes', col: 0, row: 0, cols: 4, rows: 3 } },
+  { targetId: 'npc_star_alchemist', displayName: 'Giả Kim Tinh Vân', avatarSeed: 'npc-star-alchemist', seed: 0x20208b5d, level: 8, unlockedTiers: 3, activePetId: 'jade_fox', petStage: 2, potId: 'frost_crystal', potLevel: 4, plants: ['frost_tulip', 'snow_orchid', 'ice_mint', 'golden_sunblossom', 'crystal_lotus', 'water_lotus'], sprite: { sheet: 'npcsModes', col: 1, row: 0, cols: 4, rows: 3 } },
+  { targetId: 'npc_wind_chef', displayName: 'Đầu Bếp Gió', avatarSeed: 'npc-wind-chef', seed: 0x3030c27f, level: 12, unlockedTiers: 5, activePetId: 'sky_owl', petStage: 2, potId: 'ember_phoenix', potLevel: 5, plants: ['flame_poppy', 'pepper_lantern', 'cloud_dandelion', 'wind_clover', 'cloud_sakura', 'phoenix_fern'], sprite: { sheet: 'npcsModes', col: 2, row: 0, cols: 4, rows: 3 } },
+  { targetId: 'npc_jade_keeper', displayName: 'Người Gác Ngọc', avatarSeed: 'npc-jade-keeper', seed: 0x4040e691, level: 16, unlockedTiers: 6, activePetId: 'cloud_dragon', petStage: 3, potId: 'dragon_jade', potLevel: 7, plants: ['star_jasmine', 'moonberry', 'starfruit_vine', 'thunder_clover', 'jade_bamboo', 'celestial_bonsai'], sprite: { sheet: 'npcsModes', col: 3, row: 0, cols: 4, rows: 3 } },
 ];
+
+export const NPC_BY_ID: Record<string, NPCNeighborSpec> = Object.fromEntries(
+  NPC_NEIGHBORS.map((n) => [n.targetId, n]),
+);
 
 export const PLANT_BY_ID: Record<string, PlantSpec> = Object.fromEntries(
   PLANT_CATALOG.map((p) => [p.id, p]),
