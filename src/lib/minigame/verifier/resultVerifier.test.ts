@@ -12,6 +12,10 @@ import { createLudoMatch } from '@/lib/minigame/ludo/engine';
 import { createMonopolyGame } from '@/lib/minigame/monopoly/engine';
 import { createSeededRng } from '@/lib/minigame/monopoly/engineHelpers';
 import { computeFinalStandings } from '@/lib/minigame/monopoly/scoring';
+import {
+  createSkyGardenRoomGame,
+  tickSkyGardenRoomGame,
+} from '@/lib/minigame/skygarden/engine';
 import { createUnoMatch } from '@/lib/minigame/uno/engine';
 import {
   type GameResultEnvelope,
@@ -23,6 +27,7 @@ import {
   verifyKittensResult,
   verifyLudoResult,
   verifyMonopolyResult,
+  verifySkyGardenResult,
   verifyUnoResult,
 } from '@/lib/minigame/verifier';
 
@@ -608,6 +613,43 @@ describe('Bau Cua 3D Result Verifier', () => {
     );
     assert.ok(
       badEnv.violations.some((v) => v.includes('baucua.winner_matches_rank1')),
+    );
+  });
+});
+
+describe('Sky Garden (Vuon May) Result Verifier', () => {
+  it('verifies valid completed Sky Garden room match and rejects tampered garden/winner', () => {
+    const startSec = 1_760_000_000;
+    const state = createSkyGardenRoomGame({
+      matchId: 'sg-verify-1',
+      mode: 'harvest_festival',
+      playerName: 'CloudMaster',
+      playerId: 'p1',
+      playerCount: 3,
+      durationSec: 180,
+      nowSec: startSec,
+    });
+    tickSkyGardenRoomGame(state, startSec + 185);
+
+    const okEnv = verifySkyGardenResult(state, {
+      myActorId: 'p1',
+      isOffline: true,
+    });
+    assert.equal(okEnv.integrityPassed, true);
+    assert.equal(okEnv.gameSlug, 'skygarden');
+    assert.equal(okEnv.digest.length, 64);
+
+    // Tamper negative gold & invalid winnerId
+    state.players[0].garden.gold = -50;
+    state.winnerId = 'non-existent-id';
+    state.isDraw = false;
+    const badEnv = verifySkyGardenResult(state, { myActorId: 'p1' });
+    assert.equal(badEnv.integrityPassed, false);
+    assert.ok(
+      badEnv.violations.some((v) => v.includes('skygarden.garden_invariants')),
+    );
+    assert.ok(
+      badEnv.violations.some((v) => v.includes('skygarden.standings_and_winner')),
     );
   });
 });

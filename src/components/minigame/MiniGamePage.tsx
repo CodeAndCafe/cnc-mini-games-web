@@ -9,19 +9,13 @@ import React, {
   useState,
 } from 'react';
 
-import {
-  claimGuestSession,
-  initOrFetchGuestSession,
-  updateGuestProfile,
-} from '@/lib/minigame/monopoly/api';
+import { initOrFetchGuestSession } from '@/lib/minigame/monopoly/api';
 import { getStoredGuestToken } from '@/lib/minigame/monopoly/guestSession';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
   type MiniGameSlug,
   resolveArcadeHomeSearch,
 } from '@/lib/minigame/registry';
-import type { ArcadeMyRoomItem } from '@/lib/minigame/shared/lobbyApi';
-import { shouldCloseSessionsOnGameSync } from '@/lib/minigame/shared/roomFormatting';
 import { useArcadeLobbySummary } from '@/lib/minigame/shared/useArcadeLobbySummary';
 import { useAuthViewer } from '@/hooks/useAuthViewer';
 
@@ -32,6 +26,7 @@ import {
   KittensArenaSkeleton,
   LudoArenaSkeleton,
   MonopolyArenaSkeleton,
+  SkyGardenArenaSkeleton,
   UnoArenaSkeleton,
 } from '@/components/minigame/ArcadeArenaSkeletons';
 import { ArcadeCatalogHome } from '@/components/minigame/ArcadeCatalogHome';
@@ -40,7 +35,6 @@ import { ArcadeGameTopBar } from '@/components/minigame/ArcadeGameTopBar';
 import {
   ArcadeNoticeBanners,
   SharedIdentityBar,
-  syncMiniGameUrlSearch,
 } from '@/components/minigame/ArcadeHeaderBar';
 import { ArcadeWaitingLobbySwitch } from '@/components/minigame/ArcadeWaitingLobbySwitch';
 import { useBauCuaSession } from '@/components/minigame/baucua/useBauCuaSession';
@@ -50,7 +44,9 @@ import { useKittensSession } from '@/components/minigame/kittens/useKittensSessi
 import { useLudoSession } from '@/components/minigame/ludo/useLudoSession';
 import type { HubTab } from '@/components/minigame/MiniGameHub';
 import { useMonopolySession } from '@/components/minigame/monopoly/useMonopolySession';
+import { useSkyGardenSession } from '@/components/minigame/skygarden/useSkyGardenSession';
 import { useUnoSession } from '@/components/minigame/uno/useUnoSession';
+import { useMiniGamePageRouting } from '@/components/minigame/useMiniGamePageRouting';
 
 const LazyMonopolyGameShell = lazy(
   () => import('@/components/minigame/monopoly/MonopolyGameShell'),
@@ -78,6 +74,10 @@ const LazyLudoGameShell = lazy(
 
 const LazyBauCuaGameShell = lazy(
   () => import('@/components/minigame/baucua/BauCuaGameShell'),
+);
+
+const LazySkyGardenGameShell = lazy(
+  () => import('@/components/minigame/skygarden/SkyGardenGameShell'),
 );
 
 export interface MiniGamePageProps {
@@ -222,8 +222,9 @@ export function MiniGamePage({
   const bomber = useBomberSession(sharedSessionParams);
   const ludo = useLudoSession(sharedSessionParams);
   const baucua = useBauCuaSession(sharedSessionParams);
+  const skygarden = useSkyGardenSession(sharedSessionParams);
 
-  // Identity Initialization (shared across all 7 games)
+  // Identity Initialization (shared across all 8 games)
   useEffect(() => {
     if (!viewer.mounted) return;
     if (viewer.isAuthenticated) {
@@ -234,89 +235,13 @@ export function MiniGamePage({
     void ensureGuestReady();
   }, [ensureGuestReady, viewer.isAuthenticated, viewer.mounted]);
 
-  const navigateSearch = useCallback(
-    (game: MiniGameSlug | null, tab: HubTab, mode: 'push' | 'replace') => {
-      if (onNavigateSearch) {
-        onNavigateSearch(
-          game === null ? {} : { game, tab: tab === 'lobby' ? undefined : tab },
-          { replace: mode === 'replace' },
-        );
-      } else {
-        syncMiniGameUrlSearch(game, tab, mode);
-      }
-    },
-    [onNavigateSearch],
-  );
-
-  const navigateCatalogView = useCallback(
-    (slug: MiniGameSlug | null, tab: HubTab) => {
-      lastJoinedDeepLinkRef.current = null;
-      setSelectedGame(slug);
-      setActiveTab(tab);
-      setErrorMessage(null);
-      navigateSearch(slug, tab, 'push');
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      }
-    },
-    [navigateSearch],
-  );
-
-  const handleSelectGame = useCallback(
-    (slug: MiniGameSlug) => navigateCatalogView(slug, 'lobby'),
-    [navigateCatalogView],
-  );
-  const handleOpenGameLeaderboard = useCallback(
-    (slug: MiniGameSlug) => navigateCatalogView(slug, 'leaderboard'),
-    [navigateCatalogView],
-  );
-  const handleBackToCatalog = useCallback(
-    () => navigateCatalogView(null, 'lobby'),
-    [navigateCatalogView],
-  );
-
-  const handleTabChange = useCallback(
-    (tab: HubTab) => {
-      setActiveTab(tab);
-      if (selectedGame) {
-        navigateSearch(selectedGame, tab, 'replace');
-      }
-    },
-    [navigateSearch, selectedGame],
-  );
-
-  const handleClaimGuest = useCallback(async () => {
-    if (!viewer.isAuthenticated || claimingGuest) return;
-    setClaimingGuest(true);
-    setErrorMessage(null);
-    const res = await claimGuestSession({ authToken: viewer.token });
-    if (res.claimed) {
-      setHasClaimableGuest(false);
-      setClaimNotice(
-        res.mergedGames && res.mergedGames > 0
-          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD, Cờ Cá Ngựa HD & Bầu Cua 3D) vào tài khoản!`
-          : 'Đã gộp thành tích Khách vào tài khoản chính thức của bạn!',
-      );
-      bumpLeaderboard();
-    } else if (res.error) {
-      setErrorMessage(`Không thể gộp phiên Khách: ${res.error}`);
-    }
-    setClaimingGuest(false);
-  }, [bumpLeaderboard, claimingGuest, viewer.isAuthenticated, viewer.token]);
-
-  const handleRenameGuest = useCallback(async (newName: string) => {
-    setErrorMessage(null);
-    const res = await updateGuestProfile(newName);
-    setGuestProfile(res.profile);
-    if (res.error && !res.offline) setErrorMessage(res.error);
-  }, []);
-
   const { gunnyAvatar, gunnyWeapon, handleJoinGunnyOnline } = gunny;
   const { handleJoinUnoOnline } = uno;
   const { handleJoinKittensOnline } = kittens;
   const { handleJoinBomberOnline } = bomber;
   const { handleJoinLudoOnlineRoom } = ludo;
   const { handleJoinBauCuaOnlineRoom } = baucua;
+  const { handleJoinSkyGardenOnlineRoom } = skygarden;
 
   const closeActiveSessionsRef = useRef<() => void>(() => undefined);
   closeActiveSessionsRef.current = () => {
@@ -333,7 +258,15 @@ export function MiniGamePage({
     else if (ludo.inLudoArena) ludo.handleCloseLudoShell();
     if (baucua.inBauCuaWaitingLobby) void baucua.handleLeaveBauCuaLobby();
     else if (baucua.inBauCuaArena) baucua.handleCloseBauCuaShell();
+    if (skygarden.inSkyGardenWaitingLobby) {
+      void skygarden.handleLeaveSkyGardenLobby();
+    } else if (skygarden.inSkyGardenArena) {
+      skygarden.handleCloseSkyGardenShell();
+    }
   };
+  const closeActiveSessions = useCallback(() => {
+    closeActiveSessionsRef.current();
+  }, []);
 
   const joinRoomBySlug = useCallback(
     async (targetGame: MiniGameSlug, roomCode: string) => {
@@ -350,6 +283,8 @@ export function MiniGamePage({
         await handleJoinLudoOnlineRoom(roomCode);
       } else if (targetGame === 'baucua') {
         await handleJoinBauCuaOnlineRoom(roomCode);
+      } else if (targetGame === 'skygarden') {
+        await handleJoinSkyGardenOnlineRoom(roomCode);
       } else {
         await handleJoinOnlineRoom(roomCode, 'nonla');
       }
@@ -364,104 +299,44 @@ export function MiniGamePage({
       handleJoinKittensOnline,
       handleJoinLudoOnlineRoom,
       handleJoinOnlineRoom,
+      handleJoinSkyGardenOnlineRoom,
       handleJoinUnoOnline,
     ],
   );
 
-  const handleRejoinMyRoom = useCallback(
-    (item: ArcadeMyRoomItem) => {
-      prevRouteKeyRef.current = `${item.game}|${item.roomCode}|`;
-      lastJoinedDeepLinkRef.current = `${item.game}:${item.roomCode}`;
-      setSelectedGame(item.game);
-      setActiveTab('lobby');
-      setErrorMessage(null);
-      if (onNavigateSearch) {
-        onNavigateSearch(
-          { game: item.game, room: item.roomCode },
-          { replace: false },
-        );
-      }
-      void joinRoomBySlug(item.game, item.roomCode);
-    },
-    [joinRoomBySlug, onNavigateSearch],
-  );
+  const {
+    handleSelectGame,
+    handleOpenGameLeaderboard,
+    handleBackToCatalog,
+    handleTabChange,
+    handleClaimGuest,
+    handleRenameGuest,
+    handleRejoinMyRoom,
+  } = useMiniGamePageRouting({
+    initialGame,
+    initialTab,
+    initialRoom,
+    selectedGame,
+    setSelectedGame,
+    setActiveTab,
+    setErrorMessage,
+    setGuestProfile,
+    setHasClaimableGuest,
+    setClaimingGuest,
+    setClaimNotice,
+    claimingGuest,
+    viewerMounted: viewer.mounted,
+    isAuthenticated: viewer.isAuthenticated,
+    authToken: viewer.token,
+    bumpLeaderboard,
+    onNavigateSearch,
+    prevRouteKeyRef,
+    lastJoinedDeepLinkRef,
+    closeActiveSessions,
+    joinRoomBySlug,
+  });
 
-  // Sync selected game & deep-link room join whenever TanStack Router search updates
-  useEffect(() => {
-    const nextKey = `${initialGame ?? ''}|${initialRoom ?? ''}|${initialTab ?? ''}`;
-    if (prevRouteKeyRef.current === nextKey) return;
-    const [prevGamePart = '', prevRoomPart = ''] =
-      prevRouteKeyRef.current.split('|');
-    prevRouteKeyRef.current = nextKey;
-    const resolved = resolveArcadeHomeSearch({
-      game: initialGame,
-      room: initialRoom,
-      tab: initialTab,
-    });
-    const prevResolved = resolveArcadeHomeSearch({
-      game: prevGamePart || undefined,
-      room: prevRoomPart || undefined,
-    });
-    const gameChanged = prevResolved.selectedGame !== resolved.selectedGame;
-    if (
-      shouldCloseSessionsOnGameSync(
-        prevResolved.selectedGame,
-        resolved.selectedGame,
-      )
-    ) {
-      closeActiveSessionsRef.current();
-    }
-    if (!resolved.room) {
-      lastJoinedDeepLinkRef.current = null;
-    }
-    setSelectedGame(resolved.selectedGame);
-    setActiveTab(resolved.tab ?? 'lobby');
-    setErrorMessage(null);
-    if (typeof window !== 'undefined' && gameChanged) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
-    if (resolved.room && viewer.mounted) {
-      const targetGame = resolved.selectedGame ?? 'monopoly';
-      const joinKey = `${targetGame}:${resolved.room}`;
-      if (lastJoinedDeepLinkRef.current !== joinKey) {
-        lastJoinedDeepLinkRef.current = joinKey;
-        void joinRoomBySlug(targetGame, resolved.room);
-      }
-    }
-  }, [initialGame, initialRoom, initialTab, joinRoomBySlug, viewer.mounted]);
-
-  // Fallback popstate listener when mounted without router-driven onNavigateSearch
-  useEffect(() => {
-    if (onNavigateSearch || typeof window === 'undefined') return;
-    const onPopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      const resolved = resolveArcadeHomeSearch({
-        game: params.get('game') ?? undefined,
-        room: params.get('room') ?? undefined,
-        tab: params.get('tab') ?? undefined,
-      });
-      closeActiveSessionsRef.current();
-      if (!resolved.room) {
-        lastJoinedDeepLinkRef.current = null;
-      }
-      setSelectedGame(resolved.selectedGame);
-      setActiveTab(resolved.tab ?? 'lobby');
-      setErrorMessage(null);
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      if (resolved.room) {
-        const targetGame = resolved.selectedGame ?? 'monopoly';
-        const joinKey = `${targetGame}:${resolved.room}`;
-        if (lastJoinedDeepLinkRef.current !== joinKey) {
-          lastJoinedDeepLinkRef.current = joinKey;
-          void joinRoomBySlug(targetGame, resolved.room);
-        }
-      }
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, [joinRoomBySlug, onNavigateSearch]);
-
-  // URL Deep-Link Initialization (`?game=baucua|ludo|bomber|kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
+  // URL Deep-Link Initialization (`?game=skygarden|baucua|ludo|bomber|kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
   useEffect(() => {
     if (
       !viewer.mounted ||
@@ -495,7 +370,8 @@ export function MiniGamePage({
       kittens.inKittensWaitingLobby ||
       bomber.inBomberWaitingLobby ||
       ludo.inLudoWaitingLobby ||
-      baucua.inBauCuaWaitingLobby,
+      baucua.inBauCuaWaitingLobby ||
+      skygarden.inSkyGardenWaitingLobby,
   );
 
   const inAnyActiveArena = Boolean(
@@ -505,7 +381,8 @@ export function MiniGamePage({
       kittens.inKittensArena ||
       bomber.inBomberArena ||
       ludo.inLudoArena ||
-      baucua.inBauCuaArena,
+      baucua.inBauCuaArena ||
+      skygarden.inSkyGardenArena,
   );
 
   useEffect(() => {
@@ -589,6 +466,7 @@ export function MiniGamePage({
           bomber={bomber}
           ludo={ludo}
           baucua={baucua}
+          skygarden={skygarden}
         />
       ) : gunny.inGunnyArena ? (
         <Suspense fallback={<GunnyArenaSkeleton />}>
@@ -738,6 +616,29 @@ export function MiniGamePage({
             onMatchFinished={bumpLeaderboard}
           />
         </Suspense>
+      ) : skygarden.inSkyGardenArena ? (
+        <Suspense fallback={<SkyGardenArenaSkeleton />}>
+          <LazySkyGardenGameShell
+            key={`${skygarden.activeSkyGardenRoom?.id ?? 'local'}-${skygarden.skyGardenSessionId}`}
+            initialState={skygarden.activeSkyGardenRoom?.gameState ?? undefined}
+            initialVerifiedResult={
+              skygarden.activeSkyGardenRoom?.verifiedResult ?? null
+            }
+            localConfig={skygarden.activeSkyGardenLocal ?? undefined}
+            roomId={skygarden.activeSkyGardenRoom?.id}
+            roomCode={skygarden.activeSkyGardenRoom?.roomCode}
+            myPlayerId={skygarden.skyGardenMyActorId ?? undefined}
+            authToken={viewer.token}
+            replaying={skygarden.replayingSkyGarden}
+            onExit={skygarden.handleCloseSkyGardenShell}
+            onRematch={() => void skygarden.handleRematchSkyGarden()}
+            onFollowRematch={(rematchRoomId, room) =>
+              void skygarden.handleFollowSkyGardenRematch(rematchRoomId, room)
+            }
+            onRoomClosed={skygarden.handleSkyGardenRoomClosed}
+            onMatchFinished={bumpLeaderboard}
+          />
+        </Suspense>
       ) : (
         <div className="space-y-5">
           <SharedIdentityBar
@@ -800,6 +701,7 @@ export function MiniGamePage({
                 bomber={bomber}
                 ludo={ludo}
                 baucua={baucua}
+                skygarden={skygarden}
               />
             </div>
           )}

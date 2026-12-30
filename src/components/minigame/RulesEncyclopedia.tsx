@@ -38,6 +38,7 @@ import {
   getGroupAccentColor,
   getRegionLabelVi,
 } from '@/components/minigame/monopoly/monopolyUiHelpers';
+import { SkyGardenRulesSection } from '@/components/minigame/skygarden/SkyGardenRulesSection';
 import { UnoRulesSection } from '@/components/minigame/uno/UnoRulesSection';
 
 export interface RulesEncyclopediaProps {
@@ -288,6 +289,9 @@ export function RulesEncyclopedia({
   }
   if (game === 'baucua') {
     return <BauCuaRulesSection />;
+  }
+  if (game === 'skygarden') {
+    return <SkyGardenRulesSection />;
   }
 
   const activeCards =

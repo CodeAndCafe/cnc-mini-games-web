@@ -5,7 +5,8 @@ export type MiniGameSlug =
   | 'kittens'
   | 'bomber'
   | 'ludo'
-  | 'baucua';
+  | 'baucua'
+  | 'skygarden';
 
 export type MiniGameHubTab = 'lobby' | 'leaderboard' | 'rules';
 
@@ -234,6 +235,34 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsBossRaid: false,
     supportsLeaderboard: true,
   },
+  {
+    slug: 'skygarden',
+    category: 'board',
+    titleVi: 'Vườn Mây',
+    titleEn: 'Sky Garden',
+    titleJa: 'スカイガーデン',
+    subtitleVi: '6 Tầng Mây 48 Chậu · 24 Cây · 8 Giống Lai & Lễ Hội 12x',
+    subtitleEn: '6 Cloud Tiers, 24 Plants, 8 Hybrids, 18 Goods & 12x Festival',
+    subtitleJa: '6層クラウド庭園・24種植物・8種交配・12倍収穫祭',
+    taglineVi:
+      'Trồng 24 loài cây trên 6 tầng mây, cường hóa 12 chậu +0..+10 & khảm 4 Ngọc, lai tạo 8 giống bí mật, vận hành 6 máy chế biến, phóng Khinh Khí Cầu và đua Lễ Hội 12x 2-4P.',
+    taglineEn:
+      'Grow 24 sky plants across 6 cloud tiers, enhance 12 magic pots (+0..+10), breed 8 secret hybrids, craft 18 goods, launch airships, and race 12x online.',
+    taglineJa:
+      '6層の雲庭園で24種の植物を育て、12種の魔法鉢を強化し、8種の秘密交配と18種の特産品で飛空艇を飛ばそう。',
+    heroBanner: '/minigames/skygarden/poster.webp',
+    trophyIcon: '/minigames/skygarden/trophy.webp',
+    liveBadgeVi: 'Vườn Mây 60fps',
+    liveBadgeEn: 'Sky Garden 60fps',
+    liveBadgeJa: 'スカイガーデン',
+    accentTone: 'emerald',
+    playerRangeVi: '1-4 người',
+    featureChipsVi: ['6 Tầng 48 Chậu', '8 Giống Lai & 18 Đặc Sản', 'Lễ Hội 12x & Co-op'],
+    supportsSolo: true,
+    supportsOnline: true,
+    supportsBossRaid: false,
+    supportsLeaderboard: true,
+  },
 ] as const;
 
 export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
@@ -244,6 +273,7 @@ export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
   bomber: MINIGAME_CATALOG[4],
   ludo: MINIGAME_CATALOG[5],
   baucua: MINIGAME_CATALOG[6],
+  skygarden: MINIGAME_CATALOG[7],
 };
 
 export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
@@ -254,7 +284,8 @@ export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
     raw === 'kittens' ||
     raw === 'bomber' ||
     raw === 'ludo' ||
-    raw === 'baucua'
+    raw === 'baucua' ||
+    raw === 'skygarden'
   );
 }
 

@@ -133,7 +133,7 @@ describe('#311 Room Formatting & Deep-Link Share URL Helpers', () => {
     );
   });
 
-  it('builds canonical /?game=<slug>&room=<CODE> share URLs for all 7 games', () => {
+  it('builds canonical /?game=<slug>&room=<CODE> share URLs for all 8 games', () => {
     assert.equal(
       buildMiniGameShareUrl('https://mini-games.codeandcafe.com/', 'monopoly', 'vn8824'),
       'https://mini-games.codeandcafe.com/?game=monopoly&room=VN8824',
@@ -141,6 +141,10 @@ describe('#311 Room Formatting & Deep-Link Share URL Helpers', () => {
     assert.equal(
       buildMiniGameShareUrl('https://mini-games.codeandcafe.com', 'baucua', 'bc8888'),
       'https://mini-games.codeandcafe.com/?game=baucua&room=BC8888',
+    );
+    assert.equal(
+      buildMiniGameShareUrl('https://mini-games.codeandcafe.com', 'skygarden', 'sg2026'),
+      'https://mini-games.codeandcafe.com/?game=skygarden&room=SG2026',
     );
     assert.equal(
       buildMiniGameShareUrl('https://mini-games.codeandcafe.com', 'ludo'),
@@ -152,7 +156,7 @@ describe('#311 Room Formatting & Deep-Link Share URL Helpers', () => {
 describe('#311 Shared Lobby API & Older-Backend Fallbacks', () => {
   it('normalizes lobby summary payloads and rejects non-summary ping frames', () => {
     const empty = createEmptyArcadeLobbySummary();
-    assert.equal(Object.keys(empty.games).length, 7);
+    assert.equal(Object.keys(empty.games).length, 8);
     assert.equal(normalizeArcadeLobbySummary({ ping: true }), null);
 
     const parsed = normalizeArcadeLobbySummary({
@@ -384,12 +388,19 @@ describe('#311 Shared Lobby API & Older-Backend Fallbacks', () => {
       path.join(root, 'src/components/minigame/MiniGamePage.tsx'),
       'utf8',
     );
-    assert.ok(pageSrc.includes('guestToken: resolvedGuestToken'));
-    assert.ok(pageSrc.includes('shouldCloseSessionsOnGameSync('));
-    assert.ok(
-      pageSrc.includes('prevRouteKeyRef.current = `${item.game}|${item.roomCode}|`'),
+    const routingSrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/useMiniGamePageRouting.ts'),
+      'utf8',
     );
-    assert.ok(pageSrc.includes('lastJoinedDeepLinkRef.current = null'));
+    const combinedPageSrc = `${pageSrc}\n${routingSrc}`;
+    assert.ok(pageSrc.includes('guestToken: resolvedGuestToken'));
+    assert.ok(combinedPageSrc.includes('shouldCloseSessionsOnGameSync('));
+    assert.ok(
+      combinedPageSrc.includes(
+        'prevRouteKeyRef.current = `${item.game}|${item.roomCode}|`',
+      ),
+    );
+    assert.ok(combinedPageSrc.includes('lastJoinedDeepLinkRef.current = null'));
 
     const shellSrc = fs.readFileSync(
       path.join(root, 'src/components/minigame/monopoly/MonopolyGameShell.tsx'),
@@ -765,6 +776,10 @@ describe('#311 Unified Lobby, Waiting Room & Live Catalog SSR Rendering', () => 
       'src/components/minigame/baucua/BauCuaHubView.tsx',
       'src/components/minigame/baucua/BauCuaHubOnlineSection.tsx',
       'src/components/minigame/baucua/BauCuaWaitingLobby.tsx',
+      'src/components/minigame/skygarden/SkyGardenHubView.tsx',
+      'src/components/minigame/skygarden/SkyGardenHubOnlineSection.tsx',
+      'src/components/minigame/skygarden/SkyGardenWaitingLobby.tsx',
+      'src/components/minigame/useMiniGamePageRouting.ts',
     ];
 
     for (const rel of filesToAudit) {

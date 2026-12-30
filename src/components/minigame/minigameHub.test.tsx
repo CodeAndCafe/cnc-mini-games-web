@@ -42,6 +42,11 @@ import {
   resolveMiniGameSearch,
 } from '@/lib/minigame/registry';
 import {
+  SKYGARDEN_ASSETS,
+  SKYGARDEN_MODE_LIST,
+} from '@/lib/minigame/skygarden/catalog';
+import type { SkyGardenRoomSnapshot } from '@/lib/minigame/skygarden/types';
+import {
   getDefaultUnoRules,
   UNO_AVATAR_LIST,
   UNO_MODE_LIST,
@@ -75,6 +80,9 @@ import { MonopolyWaitingLobby } from '@/components/minigame/monopoly/MonopolyWai
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 import { LeaderboardMyRankCard } from '@/components/minigame/shared/LeaderboardPrimitives';
+import { SkyGardenHubView } from '@/components/minigame/skygarden/SkyGardenHubView';
+import { SkyGardenLeaderboardPanel } from '@/components/minigame/skygarden/SkyGardenLeaderboardPanel';
+import { SkyGardenWaitingLobby } from '@/components/minigame/skygarden/SkyGardenWaitingLobby';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
 import { UnoLeaderboardPanel } from '@/components/minigame/uno/UnoLeaderboardPanel';
 import { UnoWaitingLobby } from '@/components/minigame/uno/UnoWaitingLobby';
@@ -319,11 +327,34 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/baucua/useBauCuaSession.ts',
   'src/components/minigame/baucua/baucua-stage.css',
   'src/styles/minigame-baucua.css',
+  'src/components/minigame/useMiniGamePageRouting.ts',
+  'src/lib/minigame/skygarden/types.ts',
+  'src/lib/minigame/skygarden/catalog.ts',
+  'src/lib/minigame/skygarden/core.ts',
+  'src/lib/minigame/skygarden/actions.ts',
+  'src/lib/minigame/skygarden/roomEngine.ts',
+  'src/lib/minigame/skygarden/engine.ts',
+  'src/lib/minigame/skygarden/leaderboardAdapter.ts',
+  'src/lib/minigame/skygarden/api.ts',
+  'src/lib/minigame/skygarden/soundFx.ts',
+  'src/lib/minigame/verifier/verifySkyGarden.ts',
+  'src/components/minigame/skygarden/SkyGardenCanvas.tsx',
+  'src/components/minigame/skygarden/SkyGardenDrawers.tsx',
+  'src/components/minigame/skygarden/SkyGardenSocialAlmanacTab.tsx',
+  'src/components/minigame/skygarden/SkyGardenVictoryModal.tsx',
+  'src/components/minigame/skygarden/SkyGardenGameShell.tsx',
+  'src/components/minigame/skygarden/SkyGardenHubOnlineSection.tsx',
+  'src/components/minigame/skygarden/SkyGardenHubView.tsx',
+  'src/components/minigame/skygarden/SkyGardenWaitingLobby.tsx',
+  'src/components/minigame/skygarden/SkyGardenLeaderboardPanel.tsx',
+  'src/components/minigame/skygarden/SkyGardenRulesSection.tsx',
+  'src/components/minigame/skygarden/useSkyGardenSession.ts',
+  'src/styles/minigame-skygarden.css',
 ] as const;
 
 describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility', () => {
-  it('registers Monopoly, Gunny II, UNO Studio-HD, Exploding Kittens HD, Bomber HD, Ludo HD, and Bau Cua 3D with bespoke banner & trophy assets', () => {
-    assert.equal(MINIGAME_CATALOG.length, 7);
+  it('registers all 8 games including Sky Garden (Vuon May) with bespoke banner & trophy assets', () => {
+    assert.equal(MINIGAME_CATALOG.length, 8);
     assert.equal(
       MINIGAME_BY_SLUG.monopoly.heroBanner,
       '/minigames/monopoly/hero-banner.webp',
@@ -376,6 +407,14 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       MINIGAME_BY_SLUG.baucua.trophyIcon,
       '/minigames/baucua/prop-jackpot-pouch.webp',
     );
+    assert.equal(
+      MINIGAME_BY_SLUG.skygarden.heroBanner,
+      '/minigames/skygarden/poster.webp',
+    );
+    assert.equal(
+      MINIGAME_BY_SLUG.skygarden.trophyIcon,
+      '/minigames/skygarden/trophy.webp',
+    );
     assert.equal(MINIGAME_BY_SLUG.monopoly.liveBadgeVi, '3D / 2.5D');
     assert.equal(MINIGAME_BY_SLUG.gunny.liveBadgeVi, 'Bắn Tọa Độ HD');
     assert.equal(MINIGAME_BY_SLUG.uno.liveBadgeVi, 'Studio-HD');
@@ -383,6 +422,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     assert.equal(MINIGAME_BY_SLUG.bomber.liveBadgeVi, 'Đặt Boom HD');
     assert.equal(MINIGAME_BY_SLUG.ludo.liveBadgeVi, 'Cờ Cá Ngựa HD');
     assert.equal(MINIGAME_BY_SLUG.baucua.liveBadgeVi, 'Bầu Cua 3D');
+    assert.equal(MINIGAME_BY_SLUG.skygarden.liveBadgeVi, 'Vườn Mây 60fps');
   });
 
   it('resolves search params with strict backward compatibility for Monopoly, Gunny, UNO, and Kittens', () => {
@@ -541,7 +581,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     );
   });
 
-  it('renders ArcadeCatalogHome (7 cards, filters, Play CTA) and ArcadeGameTopBar (Back + Quick Switch) cleanly', () => {
+  it('renders ArcadeCatalogHome (8 cards, filters, Play CTA) and ArcadeGameTopBar (Back + Quick Switch) cleanly', () => {
     const catalogHtml = renderToStaticMarkup(
       React.createElement(ArcadeCatalogHome, {
         onSelectGame: () => undefined,
@@ -549,7 +589,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     );
 
     assert.ok(catalogHtml.includes('Chọn Trò Chơi Để Bắt Đầu'));
-    assert.ok(catalogHtml.includes('Khám Phá 7 Game'));
+    assert.ok(catalogHtml.includes('Khám Phá 8 Game'));
     assert.ok(catalogHtml.includes('Bảng Vàng Tổng'));
     assert.ok(catalogHtml.includes('Cờ &amp; Bàn Cờ'));
 
@@ -560,7 +600,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       }),
     );
     assert.ok(globalLbHtml.includes('Bảng Vàng Tổng Code &amp; Cafe Arcade'));
-    assert.ok(globalLbHtml.includes('Hồ Sơ Xếp Hạng 7 Tựa Game Của Bạn'));
+    assert.ok(globalLbHtml.includes('Hồ Sơ Xếp Hạng 8 Tựa Game Của Bạn'));
     assert.ok(globalLbHtml.includes('Sức Mạnh Arcade'));
 
     const searchFilteredRankHtml = renderToStaticMarkup(
@@ -1769,6 +1809,12 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'MiniGamePage must lazy-load BauCuaGameShell',
     );
     assert.ok(
+      pageSrc.includes(
+        "import('@/components/minigame/skygarden/SkyGardenGameShell')",
+      ),
+      'MiniGamePage must lazy-load SkyGardenGameShell',
+    );
+    assert.ok(
       pageSrc.split(/\r?\n/).length <= 820,
       'MiniGamePage.tsx must stay <= 820 lines',
     );
@@ -1776,6 +1822,11 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       pageSrc.includes('minigame-baucua.css'),
       false,
       'minigame-baucua.css must be imported strictly inside lazy BauCuaGameShell',
+    );
+    assert.equal(
+      pageSrc.includes('minigame-skygarden.css'),
+      false,
+      'minigame-skygarden.css must be imported strictly inside lazy SkyGardenGameShell',
     );
     assert.ok(
       pageSrc.includes('onExit={gunny.handleCloseGunnyShell}'),
@@ -1800,6 +1851,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(
       pageSrc.includes('onExit={baucua.handleCloseBauCuaShell}'),
       'LazyBauCuaGameShell onExit must not duplicate leaveBauCuaRoom()',
+    );
+    assert.ok(
+      pageSrc.includes('onExit={skygarden.handleCloseSkyGardenShell}'),
+      'LazySkyGardenGameShell onExit must not duplicate leaveSkyGardenRoom()',
     );
     assert.ok(
       pageSrc.includes('await ensureGuestReady();'),
@@ -1923,6 +1978,22 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'useBauCuaSession SSE handler must preserve local prev.myActorId',
     );
 
+    const skyGardenHookSrc = fs.readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/components/minigame/skygarden/useSkyGardenSession.ts',
+      ),
+      'utf8',
+    );
+    assert.ok(
+      skyGardenHookSrc.includes('await ensureGuestReady();'),
+      'useSkyGardenSession must bootstrap guest session before join/create',
+    );
+    assert.ok(
+      skyGardenHookSrc.includes('myActorId: prev.myActorId ?? updated.myActorId'),
+      'useSkyGardenSession SSE handler must preserve local prev.myActorId',
+    );
+
     const headerSrc = fs.readFileSync(
       path.resolve(
         process.cwd(),
@@ -2039,7 +2110,7 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(sharedCss.includes('orientation: landscape'));
     assert.ok(sharedCss.includes('env(safe-area-inset-left)'));
 
-    // 3. Every one of the 7 games wires ArenaFullscreenButton in its arena HUD
+    // 3. Every one of the 8 games wires ArenaFullscreenButton in its arena HUD
     const arenaButtonHosts = [
       'src/components/minigame/monopoly/MonopolyArenaChrome.tsx',
       'src/components/minigame/gunny/GunnyHud.tsx',
@@ -2048,6 +2119,7 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'src/components/minigame/bomber/BomberGameShell.tsx',
       'src/components/minigame/ludo/LudoGameShell.tsx',
       'src/components/minigame/baucua/BauCuaGameShell.tsx',
+      'src/components/minigame/skygarden/SkyGardenGameShell.tsx',
     ];
     for (const rel of arenaButtonHosts) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
@@ -2066,6 +2138,7 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'src/styles/minigame-bomber.css',
       'src/styles/minigame-ludo.css',
       'src/components/minigame/baucua/baucua-responsive.css',
+      'src/styles/minigame-skygarden.css',
     ];
     for (const rel of responsiveCssFiles) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
@@ -2105,6 +2178,12 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'src/components/minigame/baucua/BauCuaSideWidgets.tsx',
       'src/components/minigame/baucua/BauCuaVictoryModal.tsx',
       'src/components/minigame/baucua/baucua-stage.css',
+      'src/components/minigame/skygarden/SkyGardenGameShell.tsx',
+      'src/components/minigame/skygarden/SkyGardenCanvas.tsx',
+      'src/components/minigame/skygarden/SkyGardenDrawers.tsx',
+      'src/components/minigame/skygarden/SkyGardenSocialAlmanacTab.tsx',
+      'src/components/minigame/skygarden/SkyGardenVictoryModal.tsx',
+      'src/styles/minigame-skygarden.css',
     ];
     for (const rel of arenaZeroBlurFiles) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
@@ -2170,5 +2249,85 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
         `Found forbidden backdrop-blur in Ludo file ${rel}`,
       );
     }
+
+    // 7. Sky Garden (Vuon May) SSR Hub, WaitingLobby, Leaderboard, Rules & WebP assets parity
+    for (const assetUrl of Object.values(SKYGARDEN_ASSETS)) {
+      const diskPath = path.join(root, 'public', assetUrl.replace(/^\//, ''));
+      assert.equal(fs.existsSync(diskPath), true, `Missing SkyGarden asset ${assetUrl}`);
+    }
+    const sgHubHtml = renderToStaticMarkup(
+      React.createElement(SkyGardenHubView, {
+        activeTab: 'lobby',
+        onTabChange: () => undefined,
+        isAuthenticated: false,
+        guestProfile: null,
+        busyAction: null,
+        leaderboardRefreshKey: 0,
+        onLaunchSolo: () => undefined,
+        onCreateOnlineRoom: () => undefined,
+        onJoinOnlineRoom: () => undefined,
+      }),
+    );
+    assert.ok(sgHubHtml.includes('Vườn Mây'));
+    for (const m of SKYGARDEN_MODE_LIST) {
+      assert.ok(sgHubHtml.includes(m.nameVi), `SkyGardenHubView missing mode ${m.nameVi}`);
+    }
+    const sgRulesHtml = renderToStaticMarkup(
+      React.createElement(RulesEncyclopedia, { game: 'skygarden' }),
+    );
+    assert.ok(sgRulesHtml.includes('CẨM NANG VƯỜN MÂY'));
+    assert.ok(sgRulesHtml.includes('Bảng Vàng Tổng 8 Game'));
+    const sgLbHtml = renderToStaticMarkup(
+      React.createElement(SkyGardenLeaderboardPanel, {
+        isAuthenticated: false,
+        guestProfile: null,
+      }),
+    );
+    assert.ok(sgLbHtml.includes('Bảng Vàng Nghệ Nhân Vườn Mây'));
+    const sgRoom: SkyGardenRoomSnapshot = {
+      id: 'sg-rm-1',
+      roomCode: 'SG2026',
+      mode: 'harvest_festival',
+      status: 'waiting',
+      maxPlayers: 4,
+      isPrivate: false,
+      hostActorId: 'p1',
+      myActorId: 'p1',
+      isHost: true,
+      players: [
+        {
+          id: 'p1',
+          playerType: 'guest',
+          displayName: 'Host May',
+          isHost: true,
+          isBot: false,
+          ready: true,
+          connected: true,
+        },
+      ],
+      gameState: null,
+    };
+    const sgWaitHtml = renderToStaticMarkup(
+      React.createElement(SkyGardenWaitingLobby, {
+        room: sgRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+      }),
+    );
+    assert.ok(sgWaitHtml.includes('PHÒNG CHỜ VƯỜN MÂY'));
+    assert.ok(sgWaitHtml.includes('SG2026'));
+
+    const sgCss = fs.readFileSync(
+      path.join(root, 'src/styles/minigame-skygarden.css'),
+      'utf8',
+    );
+    assert.ok(
+      sgCss.includes('flex-shrink: 0;') && sgCss.includes('min-height: 0;'),
+      'minigame-skygarden.css must keep drawer tabs non-shrinking and body min-height: 0 in landscape',
+    );
   });
 });

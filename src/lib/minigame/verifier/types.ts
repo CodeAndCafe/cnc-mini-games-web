@@ -84,6 +84,7 @@ const VALID_SLUGS = new Set<MiniGameSlug>([
   'bomber',
   'ludo',
   'baucua',
+  'skygarden',
 ]);
 
 /**

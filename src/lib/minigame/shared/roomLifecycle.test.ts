@@ -47,6 +47,8 @@ import {
   sendRoomLeaveKeepalive,
   subscribeArcadeSse,
 } from '@/lib/minigame/shared/transport';
+import { deleteSkyGardenRoom } from '@/lib/minigame/skygarden/api';
+import type { SkyGardenRoomSnapshot } from '@/lib/minigame/skygarden/types';
 import {
   deleteUnoRoom,
   getDefaultUnoRules,
@@ -66,6 +68,7 @@ import { LudoHubView } from '@/components/minigame/ludo/LudoHubView';
 import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
 import { MiniGameHub } from '@/components/minigame/MiniGameHub';
 import { MonopolyWaitingLobby } from '@/components/minigame/monopoly/MonopolyWaitingLobby';
+import { SkyGardenWaitingLobby } from '@/components/minigame/skygarden/SkyGardenWaitingLobby';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
 import { UnoWaitingLobby } from '@/components/minigame/uno/UnoWaitingLobby';
 
@@ -420,11 +423,16 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
       const bcRes = await deleteBauCuaRoom('rm-bc', { authToken: 't1' });
       assert.equal(bcRes.ok, true);
 
+      nextStatus = 200;
+      nextBody = '{"ok":true,"roomId":"rm-sg"}';
+      const sgRes = await deleteSkyGardenRoom('rm-sg', { authToken: 't1' });
+      assert.equal(sgRes.ok, true);
+
       const directRes = await deleteArcadeRoom('/api/minigames/uno/rooms/rm-x');
       assert.equal(directRes.ok, true);
     });
 
-    assert.deepEqual(methods, ['DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE']);
+    assert.deepEqual(methods, ['DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE']);
     assert.deepEqual(urls, [
       'https://api.example.com/api/minigames/monopoly/rooms/rm-m',
       'https://api.example.com/api/minigames/uno/rooms/rm-u',
@@ -433,6 +441,7 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
       'https://api.example.com/api/minigames/bomber/rooms/rm-b',
       'https://api.example.com/api/minigames/ludo/rooms/rm-l',
       'https://api.example.com/api/minigames/baucua/rooms/rm-bc',
+      'https://api.example.com/api/minigames/skygarden/rooms/rm-sg',
       'https://api.example.com/api/minigames/uno/rooms/rm-x',
     ]);
   });
@@ -1188,6 +1197,45 @@ describe('Host-Only Delete Room UI Rendering (All 4 Hubs & Waiting Lobbies)', ()
     );
     assert.ok(bcHostHtml.includes('Xóa Phòng'));
     assert.equal(bcGuestHtml.includes('Xóa Phòng'), false);
+
+    const sgBaseRoom: SkyGardenRoomSnapshot = {
+      id: 'sg1',
+      roomCode: 'SG1111',
+      status: 'waiting',
+      mode: 'harvest_festival',
+      maxPlayers: 4,
+      isPrivate: false,
+      hostActorId: 'p1',
+      players: [],
+      gameState: null,
+      updatedAt: now,
+    };
+    const sgHostHtml = renderToStaticMarkup(
+      React.createElement(SkyGardenWaitingLobby, {
+        room: sgBaseRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    const sgGuestHtml = renderToStaticMarkup(
+      React.createElement(SkyGardenWaitingLobby, {
+        room: sgBaseRoom,
+        myActorId: 'p2',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    assert.ok(sgHostHtml.includes('Xóa Phòng'));
+    assert.equal(sgGuestHtml.includes('Xóa Phòng'), false);
   });
 
   it('recovers idle SSE streams via watchdog and triggers resync on visibilitychange and online events', async () => {

@@ -233,7 +233,7 @@ export function BauCuaRulesSection() {
           </span>
           <span className="inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-300">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            Đồng bộ ELO &amp; Bảng Vàng Tổng 7 Game!
+            Đồng bộ ELO &amp; Bảng Vàng Tổng 8 Game!
           </span>
         </div>
       </section>

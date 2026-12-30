@@ -78,18 +78,18 @@ afterEach(() => {
 describe('Mobile App Release Manifest Parsing & Utilities', () => {
   it('formats APK sizes and normalizes SHA-256 hex (plain and colon-separated)', () => {
     assert.equal(formatApkSize(3_886_368), '3.71 MB');
-    assert.equal(formatApkSize(6_370_457), '6.08 MB');
-    assert.equal(formatApkSize(0), '6.08 MB');
-    assert.equal(formatApkSize(Number.NaN), '6.08 MB');
+    assert.equal(formatApkSize(7_483_918), '7.14 MB');
+    assert.equal(formatApkSize(0), '7.14 MB');
+    assert.equal(formatApkSize(Number.NaN), '7.14 MB');
     assert.equal(normalizeSha256Hex(VALID_SHA.toUpperCase()), VALID_SHA);
     assert.equal(normalizeSha256Hex(VALID_SIGNER_COLON), VALID_SIGNER);
     assert.equal(normalizeSha256Hex('not-a-sha'), null);
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.8');
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 9);
-    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 6_370_457);
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.9');
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 10);
+    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 7_483_918);
     assert.equal(
       FALLBACK_MOBILE_RELEASE.sha256,
-      'b4077eee1c8dca8fa6529233435e5dad141614331252c06dec7ee2157777b1fb',
+      '26453a00dceedbdc1ea9c27e89e3f61093d665eebf03c2a7cbb2061b51ee280a',
     );
     assert.equal(
       FALLBACK_MOBILE_RELEASE.signerSha256,
@@ -359,7 +359,7 @@ describe('Server Hedged Fetch, SWR Cache & ETag 304 Handling', () => {
         });
       }
       return new Response(
-        JSON.stringify(buildManifestJson({ versionName: '1.0.8' })),
+        JSON.stringify(buildManifestJson({ versionName: '1.0.9' })),
         {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
@@ -372,7 +372,7 @@ describe('Server Hedged Fetch, SWR Cache & ETag 304 Handling', () => {
       hedgeDelayMs: 500,
     });
 
-    assert.equal(release.versionName, '1.0.8');
+    assert.equal(release.versionName, '1.0.9');
     assert.deepEqual(observedRedirects, ['manual', 'manual']);
   });
 
@@ -434,12 +434,12 @@ describe('Server Hedged Fetch, SWR Cache & ETag 304 Handling', () => {
 });
 
 describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
-  it('renders MobileAppClient SSR markup with APK specs, QR code, SHA-256, 7 games, and install guide', () => {
+  it('renders MobileAppClient SSR markup with APK specs, QR code, SHA-256, 8 games, and install guide', () => {
     const mockRelease: IMobileAppRelease = {
       ...FALLBACK_MOBILE_RELEASE,
-      versionName: '1.0.8',
-      versionCode: 9,
-      sizeBytes: 6_370_457,
+      versionName: '1.0.9',
+      versionCode: 10,
+      sizeBytes: 7_483_918,
       sha256: VALID_SHA,
       signerSha256: VALID_SIGNER,
     };
@@ -449,14 +449,14 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
     );
 
     assert.ok(html.includes('Code &amp; Cafe Mini-Games'));
-    assert.ok(html.includes('Tải APK v1.0.8'));
-    assert.ok(html.includes('6.08 MB'));
+    assert.ok(html.includes('Tải APK v1.0.9'));
+    assert.ok(html.includes('7.14 MB'));
     assert.ok(html.includes('com.codeandcafe.minigames'));
     assert.ok(html.includes(VALID_SHA));
     assert.ok(html.includes('/brand/app-apk-qr.svg'));
     assert.ok(html.includes('Mã QR tải trực tiếp Code &amp; Cafe Mini-Games'));
-    assert.ok(html.includes('cả 7 tựa game'));
-    assert.ok(html.includes('143 tài nguyên'));
+    assert.ok(html.includes('cả 8 tựa game'));
+    assert.ok(html.includes('150 tài nguyên'));
     assert.ok(html.includes(ANDROID_RELEASE_DEFAULT_APK_URL));
     assert.ok(html.includes(ANDROID_RELEASE_LATEST_APK_URL));
     assert.ok(html.includes(ANDROID_RELEASE_MANIFEST_URL));
@@ -467,6 +467,7 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
     assert.ok(html.includes('Đặt Boom Đại Chiến HD'));
     assert.ok(html.includes('Cờ Cá Ngựa HD'));
     assert.ok(html.includes('Bầu Cua Tôm Cá 3D'));
+    assert.ok(html.includes('Vườn Mây'));
     assert.ok(html.includes('id="install-guide"'));
   });
 

@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.8-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.9-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.8',
-  versionCode: 9,
+  versionName: '1.0.9',
+  versionCode: 10,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T13:06:45Z',
-  fileName: 'cnc-mini-games-v1.0.8-release.apk',
+  publishedAt: '2026-12-30T14:47:28Z',
+  fileName: 'cnc-mini-games-v1.0.9-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 6_370_457,
-  sha256: 'b4077eee1c8dca8fa6529233435e5dad141614331252c06dec7ee2157777b1fb',
+  sizeBytes: 7_483_918,
+  sha256: '26453a00dceedbdc1ea9c27e89e3f61093d665eebf03c2a7cbb2061b51ee280a',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Sửa triệt để lỗi mất tương phản ở chế độ sáng (Light Mode): bổ sung màu chủ đạo và tách nền nổi giúp mọi tab, chip đang chọn và thẻ nổi bật rõ nét.',
-      'Tổ chức lại bố cục Bảng Xếp Hạng (Đại Sảnh và 7 mini-game): thanh chọn game cuộn ngang gọn gàng, bục Top 3 tối ưu dọc/ngang và đưa thứ hạng lên ngay đầu màn hình.',
-      'Khôi phục hiệu ứng tuyết rơi quanh năm kèm công tắc bật/tắt trong Cài đặt Giao diện, hiển thị rõ trên cả nền sáng và nền tối, tự tạm dừng khi vào bàn đấu để giữ 60 FPS.',
+      'Ra mắt mini-game thứ 8 Vườn Mây (Sky Garden): 6 tầng mây (48 ô trồng), 4 thời tiết động, 24 loài cây (16 gốc + 8 giống lai bí mật), 3 đột biến hiếm (Ánh Kim, Pha Lê, Tinh Vân) cùng bộ đồ họa vẽ riêng mượt 60fps.',
+      'Hệ thống chuyên sâu: 12 loại chậu ma thuật cường hóa +0 đến +10 & khảm 4 Ngọc Nguyên Tố, 6 xưởng chế biến (18 sản phẩm), đơn hàng Khinh Khí Cầu, Chợ Trời biến động giá và 4 thú cưng tiến hóa canh vườn.',
+      'Tương tác Hàng Xóm Trên Mây (tưới giúp, bắt sâu, hái trộm), Bách Khoa Thực Vật, Nhiệm Vụ Ngày, chế độ Lễ Hội Thu Hoạch & Leo Đậu Thần 2-4 người Online và tích hợp Bảng Xếp Hạng tổng 8 game.',
     ],
   },
 };
@@ -72,7 +72,7 @@ export interface IMobileAppSeoMeta {
 export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
   title: 'Tải Ứng Dụng Code & Cafe Mini-Games (Android APK)',
   description:
-    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD và Bầu Cua Tôm Cá 3D với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ ELO cùng Web.',
+    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD, Bầu Cua Tôm Cá 3D và Vườn Mây với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ ELO cùng Web.',
   keywords: [
     'Code & Cafe Mini-Games',
     'tải Mini-Games APK',
@@ -83,6 +83,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
     'Đặt Boom Đại Chiến HD APK',
     'Cờ Cá Ngựa HD APK',
     'Bầu Cua Tôm Cá 3D APK',
+    'Vườn Mây APK',
     'Code & Cafe Android',
     'CNC SSO',
   ],
@@ -90,7 +91,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '6.08 MB';
+    return '7.14 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

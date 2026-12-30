@@ -1,0 +1,258 @@
+/* Sky Garden (Vuon May) 60fps Arena & Responsive Layout
+ * Guardrails: zero GPU backdrop blur, zero legacy amber hex, zero em/en-dashes.
+ */
+
+.sg-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: calc(100dvh - 110px);
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.sg-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: var(--surface-card);
+  padding: 0.6rem 0.9rem;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.sg-arena-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.sg-stage-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 2px solid rgba(14, 165, 233, 0.42);
+  background: linear-gradient(180deg, #0c4a6e 0%, #0369a1 52%, #064e3b 100%);
+  box-shadow: 0 14px 36px rgba(2, 6, 23, 0.25);
+}
+
+.sg-canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 300px;
+  max-height: 580px;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.sg-canvas-el {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.sg-tier-elevator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 28, 46, 0.92);
+  padding: 0.55rem 0.75rem;
+  color: #f8fafc;
+}
+
+.sg-tier-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 36px;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 42, 66, 0.92);
+  padding: 0.25rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #e2e8f0;
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.sg-tier-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(56, 189, 248, 0.75);
+}
+
+.sg-tier-btn[data-active='true'] {
+  border-color: #34d399;
+  background: #059669;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.38);
+}
+
+.sg-tier-btn[data-locked='true'] {
+  border-style: dashed;
+  border-color: rgba(250, 204, 21, 0.5);
+  color: #fde68a;
+}
+
+.sg-dock-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+  max-height: 680px;
+}
+
+.sg-dock-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-elevated);
+  padding: 0.5rem 0.6rem;
+}
+
+.sg-dock-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.sg-dock-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  min-height: 38px;
+  border-radius: 0.8rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  padding: 0.3rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.sg-dock-tab[data-active='true'] {
+  border-color: #059669;
+  background: #059669;
+  color: #ffffff;
+}
+
+.sg-dock-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.8rem;
+}
+
+.sg-plot-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: var(--surface-elevated);
+  padding: 0.6rem 0.75rem;
+}
+
+.sg-toast-banner {
+  border-radius: 0.9rem;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: #064e3b;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ecfdf5;
+}
+
+.sg-toast-banner[data-tone='error'] {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: #881337;
+  color: #ffe4e6;
+}
+
+@media (max-width: 1024px) {
+  .sg-arena-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-dock-card {
+    max-height: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .sg-canvas-wrap {
+    aspect-ratio: 4 / 3;
+    min-height: 270px;
+  }
+  .sg-topbar {
+    padding: 0.5rem 0.65rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .sg-shell {
+    gap: 0.45rem;
+    min-height: 100dvh;
+  }
+  .sg-topbar {
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.85rem;
+  }
+  .sg-arena-grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
+    gap: 0.5rem;
+  }
+  .sg-canvas-wrap {
+    aspect-ratio: 16 / 9;
+    min-height: 220px;
+    max-height: calc(100dvh - 110px);
+  }
+  .sg-dock-card {
+    max-height: calc(100dvh - 76px);
+  }
+  .sg-dock-tabs {
+    padding: 0.4rem 0.5rem;
+  }
+  .sg-dock-tab {
+    min-height: 32px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.7rem;
+  }
+  .sg-dock-body {
+    padding: 0.6rem;
+  }
+  .sg-tier-elevator {
+    padding: 0.35rem 0.55rem;
+  }
+  .sg-tier-btn {
+    min-height: 30px;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.68rem;
+  }
+}

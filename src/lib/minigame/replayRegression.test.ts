@@ -20,9 +20,13 @@ import {
   createSseParser,
   extractRematchResponse,
 } from '@/lib/minigame/shared/transport';
+import {
+  applySkyGardenRoomAction,
+  createSkyGardenRoomGame,
+} from '@/lib/minigame/skygarden/engine';
 import { applyUnoAction, createUnoMatch } from '@/lib/minigame/uno/engine';
 
-describe('Replay Regression Suite - All 7 Mini-Games (Match 1 -> Finish -> Replay -> Match 2 Turn 1)', () => {
+describe('Replay Regression Suite - All 8 Mini-Games (Match 1 -> Finish -> Replay -> Match 2 Turn 1)', () => {
   it('Gunny II: restartLocally fixes myActorId mismatch freeze, resets aim/inputHeld, and allows Match 2 Turn 1', () => {
     // Match 1 originated from server with server-assigned UUID actorId
     const match1 = createGunnyMatch({
@@ -311,6 +315,38 @@ describe('Replay Regression Suite - All 7 Mini-Games (Match 1 -> Finish -> Repla
     assert.equal(shakeRes.state.roundHistory.length, 1);
   });
 
+  it('Sky Garden (Vuon May): Match 1 -> Finish -> Match 2 starts fresh and accepts harvest cleanly', () => {
+    const startSec = 1_760_000_000;
+    const match1 = createSkyGardenRoomGame({
+      matchId: 'sg-replay-1',
+      mode: 'harvest_festival',
+      playerName: 'Hero',
+      playerId: 'local-human',
+      playerCount: 2,
+      nowSec: startSec,
+    });
+    match1.phase = 'finished';
+    match1.winnerId = 'local-human';
+
+    const match2 = createSkyGardenRoomGame({
+      matchId: 'sg-replay-2',
+      mode: 'coop_beanstalk',
+      playerName: 'Hero',
+      playerId: 'local-human',
+      playerCount: 2,
+      nowSec: startSec + 500,
+    });
+    assert.notEqual(match2.matchId, match1.matchId);
+    assert.equal(match2.phase, 'playing');
+    const act = applySkyGardenRoomAction(
+      match2,
+      'local-human',
+      { type: 'harvest', plotIndex: 0 },
+      startSec + 520,
+    );
+    assert.equal(act.ok, true);
+  });
+
   it('Shared Transport: parses SSE rematch event & /rematch response without query-string credential leaks', () => {
     const frames: Array<{ event: string; data: string }> = [];
     const parser = createSseParser((frame) => frames.push(frame));
@@ -381,6 +417,11 @@ describe('Replay Regression Suite - All 7 Mini-Games (Match 1 -> Finish -> Repla
       true,
       'BauCuaGameShell must have an explicit remount key',
     );
+    assert.equal(
+      pageSrc.includes('key={`${skygarden.activeSkyGardenRoom?.id ?? \'local\'}-${skygarden.skyGardenSessionId}`}'),
+      true,
+      'SkyGardenGameShell must have an explicit remount key',
+    );
 
     // Online PvP rematch button is NOT hidden by `!isOnline` in UNO or Kittens
     const unoModalsSrc = fs.readFileSync(
@@ -429,8 +470,16 @@ describe('Replay Regression Suite - All 7 Mini-Games (Match 1 -> Finish -> Repla
     assert.equal(bauCuaVictorySrc.includes('HÒA TRẬN!'), true);
     assert.equal(bauCuaVictorySrc.includes('!isOnline ?'), false);
 
-    // All 7 sound engines delegate to sharedArcadeAudio (zero local new AudioCtx)
-    for (const game of ['monopoly', 'gunny', 'uno', 'kittens', 'bomber', 'ludo', 'baucua'] as const) {
+    const skyGardenVictorySrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/skygarden/SkyGardenVictoryModal.tsx'),
+      'utf8',
+    );
+    assert.equal(skyGardenVictorySrc.includes('createPortal'), true);
+    assert.equal(skyGardenVictorySrc.includes('HÒA TRẬN!'), true);
+    assert.equal(skyGardenVictorySrc.includes('!isOnline ?'), false);
+
+    // All 8 sound engines delegate to sharedArcadeAudio (zero local new AudioCtx)
+    for (const game of ['monopoly', 'gunny', 'uno', 'kittens', 'bomber', 'ludo', 'baucua', 'skygarden'] as const) {
       const sfxSrc = fs.readFileSync(
         path.join(root, `src/lib/minigame/${game}/soundFx.ts`),
         'utf8',

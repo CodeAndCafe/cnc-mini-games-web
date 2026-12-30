@@ -36,6 +36,10 @@ export {
   verifyMonopolyResult,
 } from '@/lib/minigame/verifier/verifyMonopoly';
 export {
+  type VerifySkyGardenOptions,
+  verifySkyGardenResult,
+} from '@/lib/minigame/verifier/verifySkyGarden';
+export {
   type VerifyUnoOptions,
   verifyUnoResult,
 } from '@/lib/minigame/verifier/verifyUno';

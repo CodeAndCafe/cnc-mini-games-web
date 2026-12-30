@@ -18,6 +18,7 @@ import {
   formatRankDisplay,
   normalizeRankTier,
 } from '@/lib/minigame/shared/rankTier';
+import { normalizeSkyGardenLeaderboard } from '@/lib/minigame/skygarden/leaderboardAdapter';
 import { normalizeUnoLeaderboardPayload } from '@/lib/minigame/uno/backendAdapter';
 
 describe('Canonical 7-Tier ELO Rank System & Arcade Power Formula', () => {
@@ -83,8 +84,8 @@ describe('Canonical 7-Tier ELO Rank System & Arcade Power Formula', () => {
   });
 });
 
-describe('Global Arcade Hall of Fame & All 7 Per-Game Leaderboard Adapters', () => {
-  it('normalizes global arcade leaderboard and 7-game profile ranks cleanly', () => {
+describe('Global Arcade Hall of Fame & All 8 Per-Game Leaderboard Adapters', () => {
+  it('normalizes global arcade leaderboard and 8-game profile ranks cleanly', () => {
     const lb = normalizeArcadeLeaderboardPayload(
       {
         total: 42,
@@ -177,9 +178,11 @@ describe('Global Arcade Hall of Fame & All 7 Per-Game Leaderboard Adapters', () 
     assert.equal(profile.games.ludo.rank, 0);
     assert.equal(profile.games.baucua.ranked, false);
     assert.equal(profile.games.baucua.rank, 0);
+    assert.equal(profile.games.skygarden.ranked, false);
+    assert.equal(profile.games.skygarden.rank, 0);
   });
 
-  it('keeps myEntry.rank === 0 when unranked and fills rankTier + default 1200 ELO across all 7 adapters', () => {
+  it('keeps myEntry.rank === 0 when unranked and fills rankTier + default 1200 ELO across all 8 adapters', () => {
     const monopoly = normalizeLeaderboardPayload(
       {
         entries: [{ playerId: 'u1', displayName: 'TyPhu', elo: 1650, wins: 8, gamesPlayed: 10 }],
@@ -266,5 +269,30 @@ describe('Global Arcade Hall of Fame & All 7 Per-Game Leaderboard Adapters', () 
     assert.equal(baucua.entries[0].bestCoins, 4200);
     assert.equal(baucua.entries[0].tripleHits, 3);
     assert.equal(baucua.myEntry?.rank, 0);
+
+    const skygarden = normalizeSkyGardenLeaderboard({
+      entries: [
+        {
+          playerId: 'u1',
+          displayName: 'TienMay',
+          eloRating: 1710,
+          wins: 8,
+          gamesPlayed: 10,
+          bestProsperity: 9800,
+          hybridsBred: 6,
+          airshipsLaunched: 4,
+        },
+      ],
+      myEntry: {
+        playerId: 'g1',
+        displayName: 'GuestSG',
+        wins: 0,
+        gamesPlayed: 0,
+      },
+    });
+    assert.equal(skygarden.entries[0].rankTier?.id, 'diamond');
+    assert.equal(skygarden.entries[0].bestProsperity, 9800);
+    assert.equal(skygarden.entries[0].hybridsBred, 6);
+    assert.equal(skygarden.myEntry?.rank, 0);
   });
 });

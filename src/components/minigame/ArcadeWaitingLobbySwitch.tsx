@@ -12,6 +12,8 @@ import { KittensWaitingLobby } from '@/components/minigame/kittens/KittensWaitin
 import type { useKittensSession } from '@/components/minigame/kittens/useKittensSession';
 import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
 import type { useLudoSession } from '@/components/minigame/ludo/useLudoSession';
+import { SkyGardenWaitingLobby } from '@/components/minigame/skygarden/SkyGardenWaitingLobby';
+import type { useSkyGardenSession } from '@/components/minigame/skygarden/useSkyGardenSession';
 import { UnoWaitingLobby } from '@/components/minigame/uno/UnoWaitingLobby';
 import type { useUnoSession } from '@/components/minigame/uno/useUnoSession';
 
@@ -25,12 +27,13 @@ export interface ArcadeWaitingLobbySwitchProps {
   bomber: ReturnType<typeof useBomberSession>;
   ludo: ReturnType<typeof useLudoSession>;
   baucua: ReturnType<typeof useBauCuaSession>;
+  skygarden: ReturnType<typeof useSkyGardenSession>;
 }
 
 /**
  * Renders the active non-Monopoly waiting room (Gunny, UNO, Kittens, Bomber,
- * Ludo, Bau Cua) with unified error banner, ready toggle, host kick, and delete
- * room wiring while keeping MiniGamePage.tsx concise.
+ * Ludo, Bau Cua, Sky Garden) with unified error banner, ready toggle, host kick,
+ * and delete room wiring while keeping MiniGamePage.tsx concise.
  */
 export function ArcadeWaitingLobbySwitch({
   busyAction,
@@ -42,6 +45,7 @@ export function ArcadeWaitingLobbySwitch({
   bomber,
   ludo,
   baucua,
+  skygarden,
 }: ArcadeWaitingLobbySwitchProps) {
   if (gunny.inGunnyWaitingLobby && gunny.activeGunnyRoom) {
     return (
@@ -187,6 +191,34 @@ export function ArcadeWaitingLobbySwitch({
         onStartMatch={() => void baucua.handleStartBauCuaLobbyMatch()}
         onLeaveRoom={() => void baucua.handleLeaveBauCuaLobby()}
         onDeleteRoom={() => void baucua.handleDeleteBauCuaLobby()}
+      />
+    );
+  }
+
+  if (skygarden.inSkyGardenWaitingLobby && skygarden.activeSkyGardenRoom) {
+    return (
+      <SkyGardenWaitingLobby
+        room={skygarden.activeSkyGardenRoom}
+        myActorId={skygarden.skyGardenMyActorId}
+        starting={busyAction === 'skygarden_start'}
+        updatingConfig={skygarden.updatingSkyGardenConfig}
+        deletingRoom={skygarden.deletingSkyGardenRoom}
+        togglingReady={skygarden.togglingSkyGardenReady}
+        kickingActorId={skygarden.kickingSkyGardenActorId}
+        errorMessage={errorMessage}
+        onDismissError={onDismissError}
+        onUpdateConfig={(patch) =>
+          void skygarden.handleUpdateSkyGardenLobbyConfig(patch)
+        }
+        onToggleReady={(ready) =>
+          void skygarden.handleToggleSkyGardenReady(ready)
+        }
+        onKickPlayer={(actorId) =>
+          void skygarden.handleKickSkyGardenPlayer(actorId)
+        }
+        onStartMatch={() => void skygarden.handleStartSkyGardenLobbyMatch()}
+        onLeaveRoom={() => void skygarden.handleLeaveSkyGardenLobby()}
+        onDeleteRoom={() => void skygarden.handleDeleteSkyGardenLobby()}
       />
     );
   }

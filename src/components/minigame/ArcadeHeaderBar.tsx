@@ -290,7 +290,7 @@ export function SharedIdentityBar({
           <span className="text-xs text-[var(--ink-secondary)]">
             · Lưu ELO & Bảng Vàng vĩnh viễn trên cả {MINIGAME_CATALOG.length}{' '}
             mini-game (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD, Cờ Cá
-            Ngựa HD & Bầu Cua 3D)
+            Ngựa HD, Bầu Cua 3D & Vườn Mây)
           </span>
           {ssoAccountUrl ? (
             <a
@@ -350,7 +350,7 @@ export function SharedIdentityBar({
                 <span className="hidden text-xs leading-5 text-[var(--ink-secondary)] md:inline">
                   · Dùng chung mã Khách cho cả {MINIGAME_CATALOG.length}{' '}
                   mini-game (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD,
-                  Cờ Cá Ngựa HD & Bầu Cua 3D)
+                  Cờ Cá Ngựa HD, Bầu Cua 3D & Vườn Mây)
                 </span>
               </>
             )}
@@ -392,7 +392,7 @@ export function SharedIdentityBar({
           <Award className="h-4 w-4" aria-hidden="true" />
           {claimingGuest
             ? 'Đang gộp thành tích Khách...'
-            : 'Gộp thành tích Khách (Tỷ Phú, Gunny, UNO, Mèo Nổ, Đặt Boom, Cờ Cá Ngựa & Bầu Cua 3D)'}
+            : 'Gộp thành tích Khách (Tỷ Phú, Gunny, UNO, Mèo Nổ, Đặt Boom, Cờ Cá Ngựa, Bầu Cua 3D & Vườn Mây)'}
         </button>
       ) : null}
     </section>

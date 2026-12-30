@@ -1,0 +1,333 @@
+import {
+  type AlmanacMilestoneSpec,
+  type GemSpec,
+  type MachineSpec,
+  type MutationTier,
+  type PetSpec,
+  type PlantSpec,
+  type PotSpec,
+  type ProductSpec,
+  type SkyGardenMode,
+  type SpriteCell,
+  type TierSpec,
+  type WeatherID,
+  type WeatherSpec,
+  PROGRESS_MAX,
+} from '@/lib/minigame/skygarden/types';
+
+export const SKYGARDEN_ASSETS = {
+  poster: '/minigames/skygarden/poster.webp',
+  backdrop: '/minigames/skygarden/backdrop.webp',
+  trophy: '/minigames/skygarden/trophy.webp',
+  plantsA: '/minigames/skygarden/plants-sheet-a.webp',
+  plantsB: '/minigames/skygarden/plants-sheet-b.webp',
+  potsPets: '/minigames/skygarden/pots-pets-sheet.webp',
+  machinesProps: '/minigames/skygarden/machines-props-sheet.webp',
+} as const;
+
+export const PROP_SPRITES: Record<
+  'airship' | 'hybrid_bench' | 'cloud_platform',
+  SpriteCell
+> = {
+  airship: { sheet: 'machinesProps', col: 0, row: 2, cols: 3, rows: 3 },
+  hybrid_bench: { sheet: 'machinesProps', col: 1, row: 2, cols: 3, rows: 3 },
+  cloud_platform: { sheet: 'machinesProps', col: 2, row: 2, cols: 3, rows: 3 },
+};
+
+export interface SkyGardenModeConfig {
+  id: SkyGardenMode;
+  nameVi: string;
+  badgeVi: string;
+  descVi: string;
+  timeScale: number;
+  defaultDurationSec: number;
+  supportsOnlineRoom: boolean;
+}
+
+export const SKYGARDEN_MODE_CONFIGS: Record<
+  SkyGardenMode,
+  SkyGardenModeConfig
+> = {
+  zen_garden: {
+    id: 'zen_garden',
+    nameVi: 'Vườn Mây Bất Tận',
+    badgeVi: 'Lâu Dài · Tự Động Lớn',
+    descVi:
+      'Xây dựng 6 tầng mây 48 chậu, lai tạo 8 giống bí mật, vận hành 6 máy chế biến, giao Khinh Khí Cầu và thăm vườn hàng xóm (tự lớn kể cả khi ngoại tuyến).',
+    timeScale: 1,
+    defaultDurationSec: 0,
+    supportsOnlineRoom: true,
+  },
+  harvest_festival: {
+    id: 'harvest_festival',
+    nameVi: 'Lễ Hội Thu Hoạch',
+    badgeVi: 'Đấu Tốc Độ 12x · 3 Phút',
+    descVi:
+      'Tăng tốc 12x trong 180 giây cạnh tranh điểm Thịnh Vượng với Bot AI hoặc 2-4 người Online. Ai thu hoạch, cường hóa và phóng Khinh Khí Cầu tốt nhất sẽ vô địch!',
+    timeScale: 12,
+    defaultDurationSec: 180,
+    supportsOnlineRoom: true,
+  },
+  coop_beanstalk: {
+    id: 'coop_beanstalk',
+    nameVi: 'Cây Đậu Hợp Tác',
+    badgeVi: 'Co-op 12x · 2-4 Người',
+    descVi:
+      'Cùng đồng đội tăng tốc 12x góp điểm Thịnh Vượng nuôi Cây Đậu Thần vươn tới Tầng Tinh Vân trước khi hết giờ để cùng nhận thưởng ELO!',
+    timeScale: 12,
+    defaultDurationSec: 180,
+    supportsOnlineRoom: true,
+  },
+};
+
+export const SKYGARDEN_MODE_LIST: readonly SkyGardenModeConfig[] = [
+  SKYGARDEN_MODE_CONFIGS.zen_garden,
+  SKYGARDEN_MODE_CONFIGS.harvest_festival,
+  SKYGARDEN_MODE_CONFIGS.coop_beanstalk,
+];
+
+export const TIER_CATALOG: readonly TierSpec[] = [
+  { index: 0, nameVi: 'Tầng Mây Nắng', unlockLevel: 1, unlockGold: 0 },
+  { index: 1, nameVi: 'Tầng Mây Sương', unlockLevel: 2, unlockGold: 600 },
+  { index: 2, nameVi: 'Tầng Mây Băng', unlockLevel: 4, unlockGold: 2200 },
+  { index: 3, nameVi: 'Tầng Mây Lửa', unlockLevel: 7, unlockGold: 6500 },
+  { index: 4, nameVi: 'Tầng Mây Gió', unlockLevel: 11, unlockGold: 16000 },
+  { index: 5, nameVi: 'Tầng Tinh Vân', unlockLevel: 15, unlockGold: 38000 },
+];
+
+export const WEATHER_CATALOG: Record<WeatherID, WeatherSpec> = {
+  sunny: {
+    id: 'sunny',
+    nameVi: 'Nắng Vàng',
+    speedBps: 11500,
+    pestBps: 10000,
+    mutBonusBps: 0,
+    autoWater: false,
+  },
+  rainy: {
+    id: 'rainy',
+    nameVi: 'Mưa Rào',
+    speedBps: 13000,
+    pestBps: 14000,
+    mutBonusBps: 150,
+    autoWater: true,
+  },
+  crystal_mist: {
+    id: 'crystal_mist',
+    nameVi: 'Sương Pha Lê',
+    speedBps: 11000,
+    pestBps: 7000,
+    mutBonusBps: 550,
+    autoWater: false,
+  },
+  meteor_shower: {
+    id: 'meteor_shower',
+    nameVi: 'Mưa Sao Băng',
+    speedBps: 15000,
+    pestBps: 4000,
+    mutBonusBps: 1400,
+    autoWater: false,
+  },
+};
+
+export const PLANT_CATALOG: readonly PlantSpec[] = [
+  // Base 16 (sheet A cols 4 x rows 3 for 1..12, sheet B row 0 for 13..16)
+  { id: 'sunflower', nameVi: 'Hướng Dương Mây', family: 'sun', tier: 0, seedCost: 15, baseSell: 36, growthSec: 30, xp: 8, baseMutBps: 300, isHybrid: false, sprite: { sheet: 'plantsA', col: 0, row: 0, cols: 4, rows: 3 } },
+  { id: 'sun_rose', nameVi: 'Hồng Ánh Dương', family: 'sun', tier: 0, seedCost: 28, baseSell: 68, growthSec: 55, xp: 14, baseMutBps: 350, isHybrid: false, sprite: { sheet: 'plantsA', col: 1, row: 0, cols: 4, rows: 3 } },
+  { id: 'sunberry', nameVi: 'Dâu Nắng Mai', family: 'sun', tier: 1, seedCost: 45, baseSell: 112, growthSec: 85, xp: 22, baseMutBps: 400, isHybrid: false, sprite: { sheet: 'plantsA', col: 2, row: 0, cols: 4, rows: 3 } },
+  { id: 'dew_fern', nameVi: 'Dương Xỉ Sương', family: 'aqua', tier: 0, seedCost: 22, baseSell: 54, growthSec: 45, xp: 12, baseMutBps: 320, isHybrid: false, sprite: { sheet: 'plantsA', col: 3, row: 0, cols: 4, rows: 3 } },
+  { id: 'water_lotus', nameVi: 'Sen Bạch Thủy', family: 'aqua', tier: 1, seedCost: 58, baseSell: 145, growthSec: 105, xp: 26, baseMutBps: 420, isHybrid: false, sprite: { sheet: 'plantsA', col: 0, row: 1, cols: 4, rows: 3 } },
+  { id: 'rainbell', nameVi: 'Chuông Mưa Xanh', family: 'aqua', tier: 1, seedCost: 72, baseSell: 180, growthSec: 125, xp: 32, baseMutBps: 450, isHybrid: false, sprite: { sheet: 'plantsA', col: 1, row: 1, cols: 4, rows: 3 } },
+  { id: 'frost_tulip', nameVi: 'Tulip Băng Giá', family: 'frost', tier: 2, seedCost: 95, baseSell: 240, growthSec: 150, xp: 40, baseMutBps: 480, isHybrid: false, sprite: { sheet: 'plantsA', col: 2, row: 1, cols: 4, rows: 3 } },
+  { id: 'snow_orchid', nameVi: 'Lan Tuyết Trắng', family: 'frost', tier: 2, seedCost: 120, baseSell: 310, growthSec: 180, xp: 48, baseMutBps: 520, isHybrid: false, sprite: { sheet: 'plantsA', col: 3, row: 1, cols: 4, rows: 3 } },
+  { id: 'ice_mint', nameVi: 'Bạc Hà Băng', family: 'frost', tier: 2, seedCost: 110, baseSell: 280, growthSec: 165, xp: 44, baseMutBps: 500, isHybrid: false, sprite: { sheet: 'plantsA', col: 0, row: 2, cols: 4, rows: 3 } },
+  { id: 'flame_poppy', nameVi: 'Anh Túc Lửa', family: 'ember', tier: 3, seedCost: 165, baseSell: 430, growthSec: 210, xp: 60, baseMutBps: 560, isHybrid: false, sprite: { sheet: 'plantsA', col: 1, row: 2, cols: 4, rows: 3 } },
+  { id: 'pepper_lantern', nameVi: 'Ớt Lồng Đèn', family: 'ember', tier: 3, seedCost: 195, baseSell: 510, growthSec: 240, xp: 68, baseMutBps: 600, isHybrid: false, sprite: { sheet: 'plantsA', col: 2, row: 2, cols: 4, rows: 3 } },
+  { id: 'cloud_dandelion', nameVi: 'Bồ Công Anh Mây', family: 'wind', tier: 4, seedCost: 240, baseSell: 640, growthSec: 270, xp: 82, baseMutBps: 650, isHybrid: false, sprite: { sheet: 'plantsA', col: 3, row: 2, cols: 4, rows: 3 } },
+  { id: 'wind_clover', nameVi: 'Cỏ Ba Lá Gió', family: 'wind', tier: 4, seedCost: 275, baseSell: 740, growthSec: 290, xp: 90, baseMutBps: 680, isHybrid: false, sprite: { sheet: 'plantsB', col: 0, row: 0, cols: 4, rows: 3 } },
+  { id: 'cloud_sakura', nameVi: 'Anh Đào Tầng Mây', family: 'wind', tier: 4, seedCost: 320, baseSell: 880, growthSec: 330, xp: 105, baseMutBps: 720, isHybrid: false, sprite: { sheet: 'plantsB', col: 1, row: 0, cols: 4, rows: 3 } },
+  { id: 'star_jasmine', nameVi: 'Nhài Sao Đêm', family: 'cosmic', tier: 5, seedCost: 420, baseSell: 1180, growthSec: 380, xp: 135, baseMutBps: 780, isHybrid: false, sprite: { sheet: 'plantsB', col: 2, row: 0, cols: 4, rows: 3 } },
+  { id: 'moonberry', nameVi: 'Dâu Ánh Trăng', family: 'cosmic', tier: 5, seedCost: 520, baseSell: 1480, growthSec: 420, xp: 160, baseMutBps: 850, isHybrid: false, sprite: { sheet: 'plantsB', col: 3, row: 0, cols: 4, rows: 3 } },
+
+  // Secret Hybrids 8 (sheet B rows 1 & 2)
+  { id: 'golden_sunblossom', nameVi: 'Kim Dương Hoa', family: 'sun', tier: 1, seedCost: 140, baseSell: 420, growthSec: 120, xp: 65, baseMutBps: 800, isHybrid: true, parentA: 'sunflower', parentB: 'sun_rose', sprite: { sheet: 'plantsB', col: 0, row: 1, cols: 4, rows: 3 } },
+  { id: 'crystal_lotus', nameVi: 'Liên Hoa Pha Lê', family: 'aqua', tier: 2, seedCost: 240, baseSell: 720, growthSec: 180, xp: 95, baseMutBps: 850, isHybrid: true, parentA: 'water_lotus', parentB: 'snow_orchid', sprite: { sheet: 'plantsB', col: 1, row: 1, cols: 4, rows: 3 } },
+  { id: 'phoenix_fern', nameVi: 'Dương Xỉ Phượng Hoàng', family: 'ember', tier: 3, seedCost: 280, baseSell: 860, growthSec: 200, xp: 115, baseMutBps: 900, isHybrid: true, parentA: 'dew_fern', parentB: 'flame_poppy', sprite: { sheet: 'plantsB', col: 2, row: 1, cols: 4, rows: 3 } },
+  { id: 'rainbow_rose', nameVi: 'Hồng Cầu Vồng', family: 'sun', tier: 1, seedCost: 180, baseSell: 540, growthSec: 145, xp: 78, baseMutBps: 820, isHybrid: true, parentA: 'sun_rose', parentB: 'rainbell', sprite: { sheet: 'plantsB', col: 3, row: 1, cols: 4, rows: 3 } },
+  { id: 'starfruit_vine', nameVi: 'Khế Tinh Tú', family: 'cosmic', tier: 5, seedCost: 520, baseSell: 1650, growthSec: 300, xp: 190, baseMutBps: 950, isHybrid: true, parentA: 'sunberry', parentB: 'star_jasmine', sprite: { sheet: 'plantsB', col: 0, row: 2, cols: 4, rows: 3 } },
+  { id: 'thunder_clover', nameVi: 'Cỏ Sấm Sét', family: 'wind', tier: 4, seedCost: 380, baseSell: 1180, growthSec: 240, xp: 145, baseMutBps: 920, isHybrid: true, parentA: 'wind_clover', parentB: 'pepper_lantern', sprite: { sheet: 'plantsB', col: 1, row: 2, cols: 4, rows: 3 } },
+  { id: 'jade_bamboo', nameVi: 'Trúc Ngọc Bích', family: 'frost', tier: 4, seedCost: 410, baseSell: 1290, growthSec: 260, xp: 155, baseMutBps: 920, isHybrid: true, parentA: 'ice_mint', parentB: 'cloud_sakura', sprite: { sheet: 'plantsB', col: 2, row: 2, cols: 4, rows: 3 } },
+  { id: 'celestial_bonsai', nameVi: 'Bonsai Thiên Hà', family: 'cosmic', tier: 5, seedCost: 680, baseSell: 2250, growthSec: 360, xp: 240, baseMutBps: 1000, isHybrid: true, parentA: 'cloud_dandelion', parentB: 'moonberry', sprite: { sheet: 'plantsB', col: 3, row: 2, cols: 4, rows: 3 } },
+];
+
+export const POT_CATALOG: readonly PotSpec[] = [
+  { id: 'terracotta', nameVi: 'Chậu Đất Nung', tier: 1, cost: 80, speedBps: 0, mutBps: 0, pestDefBps: 0, stealDefBps: 500, sprite: { sheet: 'potsPets', col: 0, row: 0, cols: 4, rows: 4 } },
+  { id: 'bamboo_pot', nameVi: 'Chậu Tre Mây', tier: 1, cost: 160, speedBps: 600, mutBps: 100, pestDefBps: 800, stealDefBps: 800, sprite: { sheet: 'potsPets', col: 1, row: 0, cols: 4, rows: 4 } },
+  { id: 'sky_ceramic', nameVi: 'Chậu Gốm Thiên Thanh', tier: 1, cost: 280, speedBps: 1000, mutBps: 200, pestDefBps: 1000, stealDefBps: 1200, sprite: { sheet: 'potsPets', col: 2, row: 0, cols: 4, rows: 4 } },
+  { id: 'sun_brass', nameVi: 'Chậu Đồng Ánh Dương', tier: 2, cost: 520, speedBps: 1600, mutBps: 300, pestDefBps: 1200, stealDefBps: 1600, sprite: { sheet: 'potsPets', col: 3, row: 0, cols: 4, rows: 4 } },
+  { id: 'dew_porcelain', nameVi: 'Chậu Sứ Sương Mai', tier: 2, cost: 680, speedBps: 1800, mutBps: 420, pestDefBps: 1800, stealDefBps: 1800, sprite: { sheet: 'potsPets', col: 0, row: 1, cols: 4, rows: 4 } },
+  { id: 'frost_crystal', nameVi: 'Chậu Pha Lê Tuyết', tier: 2, cost: 880, speedBps: 1500, mutBps: 650, pestDefBps: 2200, stealDefBps: 2200, sprite: { sheet: 'potsPets', col: 1, row: 1, cols: 4, rows: 4 } },
+  { id: 'cloud_silver', nameVi: 'Chậu Bạc Tầng Mây', tier: 3, cost: 1450, speedBps: 2400, mutBps: 700, pestDefBps: 2600, stealDefBps: 2800, sprite: { sheet: 'potsPets', col: 2, row: 1, cols: 4, rows: 4 } },
+  { id: 'ember_phoenix', nameVi: 'Chậu Phượng Lửa', tier: 3, cost: 1950, speedBps: 2800, mutBps: 900, pestDefBps: 2800, stealDefBps: 3200, sprite: { sheet: 'potsPets', col: 3, row: 1, cols: 4, rows: 4 } },
+  { id: 'star_obsidian', nameVi: 'Chậu Hắc Diệu Tinh', tier: 3, cost: 2600, speedBps: 2600, mutBps: 1250, pestDefBps: 3200, stealDefBps: 3800, sprite: { sheet: 'potsPets', col: 0, row: 2, cols: 4, rows: 4 } },
+  { id: 'dragon_jade', nameVi: 'Chậu Ngọc Long', tier: 4, cost: 4200, speedBps: 3400, mutBps: 1400, pestDefBps: 4200, stealDefBps: 4600, sprite: { sheet: 'potsPets', col: 1, row: 2, cols: 4, rows: 4 } },
+  { id: 'nebula_prism', nameVi: 'Chậu Lăng Kính Tinh Vân', tier: 4, cost: 5800, speedBps: 3600, mutBps: 1900, pestDefBps: 4400, stealDefBps: 5000, sprite: { sheet: 'potsPets', col: 2, row: 2, cols: 4, rows: 4 } },
+  { id: 'celestial_crown', nameVi: 'Chậu Vương Miện Thiên Hà', tier: 4, cost: 8500, speedBps: 4200, mutBps: 2400, pestDefBps: 5200, stealDefBps: 6000, sprite: { sheet: 'potsPets', col: 3, row: 2, cols: 4, rows: 4 } },
+];
+
+export const GEM_CATALOG: readonly GemSpec[] = [
+  { id: 'gem_sun', nameVi: 'Ngọc Mặt Trời', costGold: 180, costGems: 12, speedBps: 1800, mutBps: 0, pestDefBps: 0, stealDefBps: 0, colorHex: '#fb923c', effectLabelVi: '+18% Tốc lớn' },
+  { id: 'gem_crystal', nameVi: 'Ngọc Pha Lê', costGold: 220, costGems: 12, speedBps: 0, mutBps: 450, pestDefBps: 0, stealDefBps: 0, colorHex: '#38bdf8', effectLabelVi: '+4.5% Đột biến' },
+  { id: 'gem_jade', nameVi: 'Ngọc Bích Hộ Vườn', costGold: 260, costGems: 12, speedBps: 0, mutBps: 0, pestDefBps: 4000, stealDefBps: 0, colorHex: '#10b981', effectLabelVi: '+40% Kháng sâu' },
+  { id: 'gem_shield', nameVi: 'Ngọc Khiên Mây', costGold: 320, costGems: 12, speedBps: 0, mutBps: 0, pestDefBps: 0, stealDefBps: 4500, colorHex: '#a78bfa', effectLabelVi: '+45% Chống trộm' },
+];
+
+export const MACHINE_CATALOG: readonly MachineSpec[] = [
+  { id: 'juice_press', nameVi: 'Máy Ép Hoa Quả Mây', cost: 350, tier: 0, sprite: { sheet: 'machinesProps', col: 0, row: 0, cols: 3, rows: 3 } },
+  { id: 'tea_mill', nameVi: 'Xưởng Trà Tiên', cost: 750, tier: 1, sprite: { sheet: 'machinesProps', col: 1, row: 0, cols: 3, rows: 3 } },
+  { id: 'perfumery', nameVi: 'Xưởng Nước Hoa Mây', cost: 1400, tier: 1, sprite: { sheet: 'machinesProps', col: 2, row: 0, cols: 3, rows: 3 } },
+  { id: 'cloud_bakery', nameVi: 'Lò Bánh Tầng Mây', cost: 2200, tier: 3, sprite: { sheet: 'machinesProps', col: 0, row: 1, cols: 3, rows: 3 } },
+  { id: 'alchemist_lab', nameVi: 'Phòng Giả Kim', cost: 3600, tier: 2, sprite: { sheet: 'machinesProps', col: 1, row: 1, cols: 3, rows: 3 } },
+  { id: 'star_confectionery', nameVi: 'Tiệm Kẹo Tinh Tú', cost: 5200, tier: 4, sprite: { sheet: 'machinesProps', col: 2, row: 1, cols: 3, rows: 3 } },
+];
+
+export const PRODUCT_CATALOG: readonly ProductSpec[] = [
+  { id: 'sun_juice', nameVi: 'Nước Ép Hướng Dương', machineId: 'juice_press', ingredients: { sunflower: 2 }, craftSec: 35, baseSell: 135, xp: 20 },
+  { id: 'berry_smoothie', nameVi: 'Sinh Tố Dâu Nắng', machineId: 'juice_press', ingredients: { sunberry: 2 }, craftSec: 55, baseSell: 360, xp: 38 },
+  { id: 'star_nectar', nameVi: 'Mật Hoa Tinh Tú', machineId: 'juice_press', ingredients: { starfruit_vine: 1, sunberry: 1 }, craftSec: 90, baseSell: 2450, xp: 140 },
+  { id: 'lotus_tea', nameVi: 'Trà Sen Bạch Thủy', machineId: 'tea_mill', ingredients: { water_lotus: 2 }, craftSec: 55, baseSell: 450, xp: 44 },
+  { id: 'mint_iced_tea', nameVi: 'Trà Bạc Hà Tuyết', machineId: 'tea_mill', ingredients: { ice_mint: 2 }, craftSec: 70, baseSell: 820, xp: 68 },
+  { id: 'jade_oolong', nameVi: 'Ô Long Trúc Ngọc', machineId: 'tea_mill', ingredients: { jade_bamboo: 1, dew_fern: 1 }, craftSec: 95, baseSell: 1950, xp: 120 },
+  { id: 'rose_perfume', nameVi: 'Nước Hoa Hồng Nắng', machineId: 'perfumery', ingredients: { sun_rose: 2 }, craftSec: 50, baseSell: 230, xp: 30 },
+  { id: 'sakura_mist', nameVi: 'Sương Anh Đào Mây', machineId: 'perfumery', ingredients: { cloud_sakura: 2 }, craftSec: 95, baseSell: 2450, xp: 135 },
+  { id: 'rainbow_elixir', nameVi: 'Tinh Chất Cầu Vồng', machineId: 'perfumery', ingredients: { rainbow_rose: 1, golden_sunblossom: 1 }, craftSec: 110, baseSell: 1680, xp: 115 },
+  { id: 'dandelion_puff', nameVi: 'Bánh Su Bồ Công Anh', machineId: 'cloud_bakery', ingredients: { cloud_dandelion: 2 }, craftSec: 85, baseSell: 1780, xp: 110 },
+  { id: 'chili_tart', nameVi: 'Bánh Tart Ớt Lửa', machineId: 'cloud_bakery', ingredients: { pepper_lantern: 2 }, craftSec: 80, baseSell: 1450, xp: 95 },
+  { id: 'moonberry_pie', nameVi: 'Bánh Nướng Dâu Trăng', machineId: 'cloud_bakery', ingredients: { moonberry: 2 }, craftSec: 115, baseSell: 3950, xp: 210 },
+  { id: 'frost_tonic', nameVi: 'Dược Liệu Băng Tuyết', machineId: 'alchemist_lab', ingredients: { frost_tulip: 2 }, craftSec: 65, baseSell: 720, xp: 60 },
+  { id: 'phoenix_oil', nameVi: 'Tinh Dầu Phượng Hoàng', machineId: 'alchemist_lab', ingredients: { phoenix_fern: 1, flame_poppy: 1 }, craftSec: 105, baseSell: 2100, xp: 130 },
+  { id: 'crystal_serum', nameVi: 'Huyết Thanh Pha Lê', machineId: 'alchemist_lab', ingredients: { crystal_lotus: 1, snow_orchid: 1 }, craftSec: 110, baseSell: 1820, xp: 120 },
+  { id: 'jasmine_candy', nameVi: 'Kẹo Nhài Ánh Sao', machineId: 'star_confectionery', ingredients: { star_jasmine: 2 }, craftSec: 100, baseSell: 3100, xp: 175 },
+  { id: 'thunder_drop', nameVi: 'Kẹo Chớp Gió', machineId: 'star_confectionery', ingredients: { thunder_clover: 1, wind_clover: 1 }, craftSec: 105, baseSell: 2850, xp: 165 },
+  { id: 'celestial_macaron', nameVi: 'Macaron Thiên Hà', machineId: 'star_confectionery', ingredients: { celestial_bonsai: 1, star_jasmine: 1 }, craftSec: 130, baseSell: 4950, xp: 260 },
+];
+
+export const PET_CATALOG: readonly PetSpec[] = [
+  { id: 'cloud_puppy', nameVi: 'Cún Mây', unlockCost: 0, evolveCosts: [600, 2400], speedBps: [0, 0, 0], mutBps: [0, 0, 0], pestDefBps: [0, 0, 0], stealDefBps: [3000, 4500, 6000], pestRewardBps: 0, airshipBonusBps: 0, roleVi: 'Chống trộm +30% / +45% / +60%', sprite: { sheet: 'potsPets', col: 0, row: 3, cols: 4, rows: 4 } },
+  { id: 'sky_owl', nameVi: 'Cú Thiên Thanh', unlockCost: 900, evolveCosts: [1500, 4200], speedBps: [0, 0, 0], mutBps: [0, 0, 0], pestDefBps: [2800, 4200, 5800], stealDefBps: [0, 0, 0], pestRewardBps: 3500, airshipBonusBps: 0, roleVi: 'Kháng sâu +28..58% & thưởng dọn sâu +35%', sprite: { sheet: 'potsPets', col: 1, row: 3, cols: 4, rows: 4 } },
+  { id: 'jade_fox', nameVi: 'Hồ Ly Ngọc Bích', unlockCost: 2200, evolveCosts: [3200, 7800], speedBps: [0, 0, 0], mutBps: [300, 520, 750], pestDefBps: [0, 0, 0], stealDefBps: [0, 0, 0], pestRewardBps: 0, airshipBonusBps: 0, roleVi: 'Tỉ lệ đột biến +3% / +5.2% / +7.5%', sprite: { sheet: 'potsPets', col: 2, row: 3, cols: 4, rows: 4 } },
+  { id: 'cloud_dragon', nameVi: 'Rồng Mây', unlockCost: 4800, evolveCosts: [6500, 15000], speedBps: [1500, 2500, 3500], mutBps: [0, 0, 0], pestDefBps: [0, 0, 0], stealDefBps: [0, 0, 0], pestRewardBps: 0, airshipBonusBps: 2000, roleVi: 'Tốc lớn +15..35% & thưởng Khinh Khí Cầu +20%', sprite: { sheet: 'potsPets', col: 3, row: 3, cols: 4, rows: 4 } },
+];
+
+export const ALMANAC_MILESTONES: readonly AlmanacMilestoneSpec[] = [
+  { id: 'plants_4', labelVi: 'Khám phá 4 loài cây', kind: 'plants', target: 4, rewardGold: 300, rewardStarDust: 10, rewardGems: 5, rewardXp: 40 },
+  { id: 'plants_8', labelVi: 'Khám phá 8 loài cây', kind: 'plants', target: 8, rewardGold: 800, rewardStarDust: 20, rewardGems: 10, rewardXp: 90 },
+  { id: 'plants_16', labelVi: 'Bộ sưu tập 16 cây cơ bản', kind: 'plants', target: 16, rewardGold: 2200, rewardStarDust: 45, rewardGems: 20, rewardXp: 200 },
+  { id: 'hybrids_4', labelVi: 'Lai tạo 4 giống bí mật', kind: 'hybrids', target: 4, rewardGold: 1800, rewardStarDust: 40, rewardGems: 15, rewardXp: 160 },
+  { id: 'hybrids_8', labelVi: 'Bậc thầy 8 giống lai', kind: 'hybrids', target: 8, rewardGold: 5500, rewardStarDust: 90, rewardGems: 35, rewardXp: 400 },
+  { id: 'products_6', labelVi: 'Chế biến 6 sản phẩm mây', kind: 'products', target: 6, rewardGold: 1200, rewardStarDust: 25, rewardGems: 12, rewardXp: 120 },
+  { id: 'products_18', labelVi: 'Đủ 18 đặc sản Vườn Mây', kind: 'products', target: 18, rewardGold: 6000, rewardStarDust: 100, rewardGems: 40, rewardXp: 450 },
+  { id: 'mutations_3', labelVi: 'Thu hoạch đủ 3 đột biến quý', kind: 'mutations', target: 3, rewardGold: 2500, rewardStarDust: 50, rewardGems: 25, rewardXp: 220 },
+];
+
+export interface NPCNeighborSpec {
+  targetId: string;
+  displayName: string;
+  avatarSeed: string;
+  seed: number;
+  level: number;
+  unlockedTiers: number;
+  activePetId: string;
+  petStage: number;
+  potId: string;
+  potLevel: number;
+  plants: readonly string[];
+}
+
+export const NPC_NEIGHBORS: readonly NPCNeighborSpec[] = [
+  { targetId: 'npc_cloud_grandma', displayName: 'Bà Tiên Mây', avatarSeed: 'npc-cloud-grandma', seed: 0x10104a3b, level: 4, unlockedTiers: 2, activePetId: 'cloud_puppy', petStage: 1, potId: 'sky_ceramic', potLevel: 2, plants: ['sunflower', 'sun_rose', 'dew_fern', 'water_lotus', 'sunberry', 'rainbell'] },
+  { targetId: 'npc_star_alchemist', displayName: 'Giả Kim Tinh Vân', avatarSeed: 'npc-star-alchemist', seed: 0x20208b5d, level: 8, unlockedTiers: 3, activePetId: 'jade_fox', petStage: 2, potId: 'frost_crystal', potLevel: 4, plants: ['frost_tulip', 'snow_orchid', 'ice_mint', 'golden_sunblossom', 'crystal_lotus', 'water_lotus'] },
+  { targetId: 'npc_wind_chef', displayName: 'Đầu Bếp Gió', avatarSeed: 'npc-wind-chef', seed: 0x3030c27f, level: 12, unlockedTiers: 5, activePetId: 'sky_owl', petStage: 2, potId: 'ember_phoenix', potLevel: 5, plants: ['flame_poppy', 'pepper_lantern', 'cloud_dandelion', 'wind_clover', 'cloud_sakura', 'phoenix_fern'] },
+  { targetId: 'npc_jade_keeper', displayName: 'Người Gác Ngọc', avatarSeed: 'npc-jade-keeper', seed: 0x4040e691, level: 16, unlockedTiers: 6, activePetId: 'cloud_dragon', petStage: 3, potId: 'dragon_jade', potLevel: 7, plants: ['star_jasmine', 'moonberry', 'starfruit_vine', 'thunder_clover', 'jade_bamboo', 'celestial_bonsai'] },
+];
+
+export const PLANT_BY_ID: Record<string, PlantSpec> = Object.fromEntries(
+  PLANT_CATALOG.map((p) => [p.id, p]),
+);
+export const HYBRID_PLANTS: readonly PlantSpec[] = PLANT_CATALOG.filter(
+  (p) => p.isHybrid,
+);
+export const HYBRID_RECIPE_BY_AB: Record<string, PlantSpec> = {};
+for (const p of HYBRID_PLANTS) {
+  if (p.parentA && p.parentB) {
+    HYBRID_RECIPE_BY_AB[`${p.parentA}+${p.parentB}`] = p;
+    HYBRID_RECIPE_BY_AB[`${p.parentB}+${p.parentA}`] = p;
+  }
+}
+
+export const POT_BY_ID: Record<string, PotSpec> = Object.fromEntries(
+  POT_CATALOG.map((p) => [p.id, p]),
+);
+export const GEM_BY_ID: Record<string, GemSpec> = Object.fromEntries(
+  GEM_CATALOG.map((g) => [g.id, g]),
+);
+export const MACHINE_BY_ID: Record<string, MachineSpec> = Object.fromEntries(
+  MACHINE_CATALOG.map((m) => [m.id, m]),
+);
+export const PRODUCT_BY_ID: Record<string, ProductSpec> = Object.fromEntries(
+  PRODUCT_CATALOG.map((pr) => [pr.id, pr]),
+);
+export const PET_BY_ID: Record<string, PetSpec> = Object.fromEntries(
+  PET_CATALOG.map((pet) => [pet.id, pet]),
+);
+export const MILESTONE_BY_ID: Record<string, AlmanacMilestoneSpec> =
+  Object.fromEntries(ALMANAC_MILESTONES.map((ms) => [ms.id, ms]));
+
+export const MARKET_ITEM_ORDER: readonly string[] = [
+  ...PLANT_CATALOG.map((p) => p.id),
+  ...PRODUCT_CATALOG.map((pr) => pr.id),
+];
+export const MARKET_INDEX_BY_ID: Record<string, number> = Object.fromEntries(
+  MARKET_ITEM_ORDER.map((id, idx) => [id, idx]),
+);
+
+export function mutationValueMultiplierBps(m: MutationTier): number {
+  if (m === 'golden') return 22000;
+  if (m === 'crystal') return 30000;
+  if (m === 'nebula') return 45000;
+  return 10000;
+}
+
+export function mutationLabelVi(m: MutationTier): string {
+  if (m === 'golden') return 'Hoàng Kim (220%)';
+  if (m === 'crystal') return 'Pha Lê (300%)';
+  if (m === 'nebula') return 'Tinh Vân (450%)';
+  return 'Thường';
+}
+
+export function growthStage(progress: number): 0 | 1 | 2 | 3 {
+  if (progress >= PROGRESS_MAX) return 3;
+  if (progress >= 6000) return 2;
+  if (progress >= 2500) return 1;
+  return 0;
+}
+
+export function xpForNextLevel(level: number): number {
+  const lv = Math.max(1, Math.floor(level));
+  return 80 + (lv - 1) * 65 + (lv - 1) * (lv - 1) * 12;
+}
+
+export function enhancePotCost(
+  potTier: number,
+  curLevel: number,
+): { goldCost: number; dustCost: number } {
+  const tier = Math.max(1, Math.floor(potTier));
+  return {
+    goldCost: 90 * (curLevel + 1) * tier,
+    dustCost: (curLevel + 1) * 2,
+  };
+}
+
+export function enhanceSuccessBps(curLevel: number, pityBps: number): number {
+  return Math.max(2500, Math.min(10000, 9500 - curLevel * 750 + pityBps));
+}

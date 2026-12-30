@@ -14,7 +14,7 @@ const LazyMiniGamePage = lazy(
 
 /**
  * Legacy & deep-link compatible `/mini-game` route preserving
- * `?game=monopoly|gunny|uno|kittens|bomber|ludo|baucua&room=CODE&tab=lobby|leaderboard|rules`.
+ * `?game=monopoly|gunny|uno|kittens|bomber|ludo|baucua|skygarden&room=CODE&tab=lobby|leaderboard|rules`.
  */
 export const Route = createFileRoute('/mini-game')({
   validateSearch: parseMiniGameSearch,
@@ -41,7 +41,7 @@ export const Route = createFileRoute('/mini-game')({
     const includeMonopolyCss = loaderData?.includeMonopolyCss ?? true;
     const title = `Mini Game Arcade | ${SITE_NAME}`;
     const description =
-      'Chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Studio-HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD & Bầu Cua Tôm Cá 3D trực tuyến trên Code & Cafe Mini-Games.';
+      'Chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Studio-HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD, Bầu Cua Tôm Cá 3D & Vườn Mây trực tuyến trên Code & Cafe Mini-Games.';
 
     return buildSeoHead({
       title,

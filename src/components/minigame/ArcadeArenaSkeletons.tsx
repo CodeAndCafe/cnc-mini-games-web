@@ -1,6 +1,6 @@
 'use client';
 
-import { Bomb, Crosshair, Dices, Flame, Sparkles } from 'lucide-react';
+import { Bomb, Cloud, Crosshair, Dices, Flame, Sparkles } from 'lucide-react';
 import React from 'react';
 
 export function MonopolyArenaSkeleton() {
@@ -241,6 +241,38 @@ export function BauCuaArenaSkeleton() {
           </p>
           <p className="text-xs text-amber-200/85">
             Khởi tạo bát gốm 3D, 3 xúc xắc 6 mặt và hiệu ứng hoa mai pháo tết
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function SkyGardenArenaSkeleton() {
+  return (
+    <section
+      aria-label="Đang mở Khu Vườn Trên Mây"
+      className="space-y-3 pb-10"
+    >
+      <div className="flex min-h-[60px] items-center justify-between gap-2 rounded-2xl border border-emerald-500/40 bg-[var(--surface-card)] px-4 py-2.5 shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="h-7 w-28 animate-pulse rounded-lg bg-[var(--surface-elevated)]" />
+          <div className="h-7 w-24 animate-pulse rounded-lg bg-[var(--surface-elevated)]" />
+        </div>
+        <div className="h-11 w-24 animate-pulse rounded-xl bg-[var(--surface-elevated)]" />
+      </div>
+
+      <div className="relative min-h-[540px] w-full overflow-hidden rounded-3xl border-2 border-emerald-400/45 bg-gradient-to-br from-emerald-950 via-teal-950 to-sky-950 shadow-xl">
+        <div className="flex h-full min-h-[540px] w-full flex-col items-center justify-center gap-3 p-6 text-center">
+          <Cloud
+            className="h-10 w-10 animate-pulse text-sky-300"
+            aria-hidden="true"
+          />
+          <p className="text-sm font-black tracking-wide text-white sm:text-base">
+            Đang mở Khu Vườn Trên Mây 60fps...
+          </p>
+          <p className="text-xs text-emerald-200/85">
+            Khởi tạo 6 tầng mây, 48 chậu phép, 24 loài cây và Khinh Khí Cầu
           </p>
         </div>
       </div>

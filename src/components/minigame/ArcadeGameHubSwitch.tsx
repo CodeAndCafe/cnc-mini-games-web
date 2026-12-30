@@ -19,6 +19,8 @@ import type { useLudoSession } from '@/components/minigame/ludo/useLudoSession';
 import { type HubTab, MiniGameHub } from '@/components/minigame/MiniGameHub';
 import type { MonopolyCameraMode } from '@/components/minigame/monopoly/MonopolyGameShell';
 import type { useMonopolySession } from '@/components/minigame/monopoly/useMonopolySession';
+import { SkyGardenHubView } from '@/components/minigame/skygarden/SkyGardenHubView';
+import type { useSkyGardenSession } from '@/components/minigame/skygarden/useSkyGardenSession';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
 import type { useUnoSession } from '@/components/minigame/uno/useUnoSession';
 
@@ -49,6 +51,7 @@ export interface ArcadeGameHubSwitchProps {
   bomber: ReturnType<typeof useBomberSession>;
   ludo: ReturnType<typeof useLudoSession>;
   baucua: ReturnType<typeof useBauCuaSession>;
+  skygarden: ReturnType<typeof useSkyGardenSession>;
 }
 
 export function ArcadeGameHubSwitch({
@@ -72,6 +75,7 @@ export function ArcadeGameHubSwitch({
   bomber,
   ludo,
   baucua,
+  skygarden,
 }: ArcadeGameHubSwitchProps) {
   const sharedProps = {
     activeTab,
@@ -192,6 +196,22 @@ export function ArcadeGameHubSwitch({
           void baucua.handleJoinBauCuaOnlineRoom(code, pwd)
         }
         onQuickJoinOnline={() => void baucua.handleQuickJoinBauCua()}
+      />
+    );
+  }
+
+  if (selectedGame === 'skygarden') {
+    return (
+      <SkyGardenHubView
+        {...sharedProps}
+        onLaunchSolo={(req) => void skygarden.handleLaunchSkyGardenSolo(req)}
+        onCreateOnlineRoom={(req) =>
+          void skygarden.handleCreateSkyGardenOnlineRoom(req)
+        }
+        onJoinOnlineRoom={(code, pwd) =>
+          void skygarden.handleJoinSkyGardenOnlineRoom(code, pwd)
+        }
+        onQuickJoinOnline={() => void skygarden.handleQuickJoinSkyGarden()}
       />
     );
   }
