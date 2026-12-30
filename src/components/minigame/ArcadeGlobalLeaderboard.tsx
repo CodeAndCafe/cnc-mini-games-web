@@ -23,18 +23,16 @@ import {
   computeRankTier,
   formatRankDisplay,
 } from '@/lib/minigame/shared/rankTier';
-import { cn } from '@/lib/utils';
 
 import {
+  type LeaderboardRankedRowItem,
+  type LeaderboardTableColumn,
   type PodiumItem,
-  LeaderboardAvatar,
   LeaderboardEmptyOrSkeleton,
   LeaderboardMyRankCard,
-  LeaderboardPagination,
   LeaderboardPodium,
+  LeaderboardRankedList,
   LeaderboardToolbar,
-  LeaderboardTypePill,
-  RankNumberBadge,
   RankTierBadge,
 } from '@/components/minigame/shared/LeaderboardPrimitives';
 
@@ -76,6 +74,15 @@ const SORT_OPTIONS: ReadonlyArray<{
   { id: 'total_wins', label: 'Tổng Trận Thắng' },
   { id: 'total_matches', label: 'Tổng Số Trận' },
   { id: 'games_played', label: 'Đa Tựa Game' },
+];
+
+const GLOBAL_COLUMNS: readonly LeaderboardTableColumn[] = [
+  { key: 'arcadePower', label: 'Sức Mạnh' },
+  { key: 'avgElo', label: 'ELO TB' },
+  { key: 'record', label: 'Thắng / Trận' },
+  { key: 'winRate', label: 'Tỷ Lệ' },
+  { key: 'games', label: 'Số Game', responsiveClass: 'hidden md:table-cell' },
+  { key: 'bestGame', label: 'Sở Trường', responsiveClass: 'hidden lg:table-cell' },
 ];
 
 const EMPTY_BOARD: ArcadeLeaderboardResponse = {
@@ -151,36 +158,118 @@ export function ArcadeGlobalLeaderboard({
   const myArcadePower = myOverall?.arcadePower ?? 1200;
   const myTier = myOverall?.rankTier ?? computeRankTier(myArcadePower);
 
-  const podiumItems: PodiumItem[] =
-    offset === 0
-      ? board.entries.slice(0, 3).map((entry) => ({
-          key: `${entry.playerType}-${entry.playerId}`,
-          rank: entry.rank,
-          displayName: entry.displayName,
-          playerType: entry.playerType,
-          avatarUrl: entry.avatarUrl,
-          rankTier: entry.rankTier,
-          stats: [
-            {
-              label: 'Sức Mạnh',
-              value: String(entry.arcadePower),
-              toneClass: 'text-amber-700 dark:text-amber-300',
-            },
-            {
-              label: 'ELO TB',
-              value: String(entry.avgElo),
-              toneClass: 'text-emerald-700 dark:text-emerald-300',
-            },
-            {
-              label: 'Game / Thắng',
-              value: `${entry.gamesPlayedCount}/${MINIGAME_CATALOG.length} · ${entry.totalWins}W`,
-            },
-          ],
-        }))
-      : [];
+  const showPodium = offset === 0 && !searchQuery && board.entries.length > 0;
+  const podiumItems: PodiumItem[] = showPodium
+    ? board.entries.slice(0, 3).map((entry) => ({
+        key: `${entry.playerType}-${entry.playerId}`,
+        rank: entry.rank,
+        displayName: entry.displayName,
+        playerType: entry.playerType,
+        avatarUrl: entry.avatarUrl,
+        rankTier: entry.rankTier,
+        stats: [
+          {
+            label: 'Sức Mạnh',
+            value: String(entry.arcadePower),
+            toneClass: 'text-amber-700 dark:text-amber-300',
+          },
+          {
+            label: 'ELO TB',
+            value: String(entry.avgElo),
+            toneClass: 'text-emerald-700 dark:text-emerald-300',
+          },
+          {
+            label: 'Game / Thắng',
+            value: `${entry.gamesPlayedCount}/${MINIGAME_CATALOG.length} · ${entry.totalWins}W`,
+          },
+        ],
+      }))
+    : [];
+
+  const listEntries = showPodium ? board.entries.slice(3) : board.entries;
+  const rankedRows: LeaderboardRankedRowItem[] = listEntries.map((entry) => {
+    const isMe = Boolean(
+      board.myEntry &&
+        board.myEntry.playerId === entry.playerId &&
+        board.myEntry.playerType === entry.playerType,
+    );
+    const bestSpec = entry.bestGame ? MINIGAME_BY_SLUG[entry.bestGame] : null;
+    const bestBtn = bestSpec ? (
+      <button
+        type="button"
+        onClick={() => onOpenGameLeaderboard?.(bestSpec.slug)}
+        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-1 text-[11px] font-bold text-[var(--ink-primary)] hover:border-amber-500/60"
+      >
+        <Trophy className="h-3 w-3 text-amber-500" aria-hidden="true" />
+        <span>{bestSpec.liveBadgeVi}</span>
+      </button>
+    ) : null;
+
+    return {
+      key: `${entry.playerType}-${entry.playerId}`,
+      rank: entry.rank,
+      displayName: entry.displayName,
+      playerType: entry.playerType,
+      avatarUrl: entry.avatarUrl,
+      rankTier: entry.rankTier,
+      isMe,
+      primaryMetric: {
+        label: 'Sức Mạnh',
+        value: String(entry.arcadePower),
+        toneClass: 'text-amber-700 dark:text-amber-300',
+      },
+      mobileMetrics: [
+        {
+          label: 'ELO TB',
+          value: String(entry.avgElo),
+          toneClass: 'text-emerald-700 dark:text-emerald-300',
+        },
+        {
+          label: 'Thắng / Trận',
+          value: `${entry.totalWins}/${entry.totalMatches}`,
+        },
+        {
+          label: 'Tỷ Lệ',
+          value: `${entry.winRate.toFixed(1)}%`,
+        },
+      ],
+      mobileAction: bestBtn,
+      cells: {
+        arcadePower: (
+          <span className="font-black text-amber-700 dark:text-amber-300">
+            {entry.arcadePower}
+          </span>
+        ),
+        avgElo: (
+          <span className="font-extrabold text-emerald-700 dark:text-emerald-300">
+            {entry.avgElo}
+          </span>
+        ),
+        record: (
+          <span className="text-[var(--ink-secondary)]">
+            {entry.totalWins}/{entry.totalMatches}
+          </span>
+        ),
+        winRate: (
+          <span className="font-bold text-[var(--ink-primary)]">
+            {entry.winRate.toFixed(1)}%
+          </span>
+        ),
+        games: (
+          <span className="inline-flex items-center gap-1 font-bold text-[var(--ink-primary)]">
+            <Gamepad2 className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+            {entry.gamesPlayedCount}/{MINIGAME_CATALOG.length}
+          </span>
+        ),
+        bestGame: bestBtn ?? (
+          <span className="text-[var(--ink-muted)]">--</span>
+        ),
+      },
+    };
+  });
 
   return (
-    <div className="space-y-6 pb-4">
+    <div className="space-y-5 pb-4">
       <LeaderboardToolbar
         title="Bảng Vàng Tổng Code & Cafe Arcade"
         subtitle={`Vinh danh cao thủ đa tựa game dựa trên Sức Mạnh Arcade (ELO trung bình + ELO đỉnh + thưởng đa game) trên cả ${MINIGAME_CATALOG.length} Mini-Games`}
@@ -250,7 +339,50 @@ export function ArcadeGlobalLeaderboard({
         ]}
       />
 
-      {/* Viewer Personal Breakdown Strip */}
+      {/* Above-the-fold Top 3 Olympic Podium */}
+      <LeaderboardPodium items={podiumItems} accent="amber" />
+
+      {/* Main Global Rankings (Mobile Cards + Desktop Table) */}
+      <section className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm">
+        {board.entries.length === 0 ? (
+          <LeaderboardEmptyOrSkeleton
+            loading={loading}
+            offline={offline}
+            offlineTitle="Chưa kết nối được máy chủ Bảng Vàng Tổng"
+            offlineHint={`Bạn vẫn có thể chơi ngoại tuyến với Bot AI ở cả ${MINIGAME_CATALOG.length} tựa game. Thành tích online sẽ tự đồng bộ khi có mạng.`}
+            emptyTitle="Chưa có cao thủ nào ghi danh ở bộ lọc này"
+            emptyHint="Hoàn thành một trận đấu ở bất kỳ tựa game nào để lên Bảng Vàng Tổng Code & Cafe ngay!"
+            accent="amber"
+            ctaLabel={
+              onBackToGames
+                ? `Khám Phá ${MINIGAME_CATALOG.length} Trò Chơi`
+                : undefined
+            }
+            onStartQuickPlay={onBackToGames}
+          />
+        ) : (
+          <LeaderboardRankedList
+            accent="amber"
+            playerColumnLabel="Cao Thủ"
+            columns={GLOBAL_COLUMNS}
+            rows={rankedRows}
+            sectionBadge={
+              searchQuery
+                ? `Kết quả tìm kiếm "${searchQuery}"`
+                : showPodium
+                  ? 'Hạng #4 trở đi'
+                  : undefined
+            }
+            total={board.total}
+            limit={board.limit}
+            offset={board.offset}
+            loading={loading}
+            onOffsetChange={setOffset}
+          />
+        )}
+      </section>
+
+      {/* Personal 7-Game Breakdown moved below the rankings for immediate above-the-fold leaderboard clarity */}
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -309,155 +441,6 @@ export function ArcadeGlobalLeaderboard({
             );
           })}
         </div>
-      </section>
-
-      <LeaderboardPodium items={podiumItems} accent="amber" />
-
-      {/* Main Global Table */}
-      <section className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm">
-        {board.entries.length === 0 ? (
-          <LeaderboardEmptyOrSkeleton
-            loading={loading}
-            offline={offline}
-            offlineTitle="Chưa kết nối được máy chủ Bảng Vàng Tổng"
-            offlineHint={`Bạn vẫn có thể chơi ngoại tuyến với Bot AI ở cả ${MINIGAME_CATALOG.length} tựa game. Thành tích online sẽ tự đồng bộ khi có mạng.`}
-            emptyTitle="Chưa có cao thủ nào ghi danh ở bộ lọc này"
-            emptyHint="Hoàn thành một trận đấu ở bất kỳ tựa game nào để lên Bảng Vàng Tổng Code & Cafe ngay!"
-            accent="amber"
-            ctaLabel={
-              onBackToGames
-                ? `Khám Phá ${MINIGAME_CATALOG.length} Trò Chơi`
-                : undefined
-            }
-            onStartQuickPlay={onBackToGames}
-          />
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                    <th className="px-4 py-3">Hạng</th>
-                    <th className="px-4 py-3">Cao Thủ</th>
-                    <th className="px-3 py-3 text-right">Sức Mạnh</th>
-                    <th className="px-3 py-3 text-right">ELO TB</th>
-                    <th className="px-3 py-3 text-right">Thắng / Trận</th>
-                    <th className="px-3 py-3 text-right">Tỷ Lệ</th>
-                    <th className="hidden px-3 py-3 text-right md:table-cell">
-                      Số Game
-                    </th>
-                    <th className="hidden px-4 py-3 text-right lg:table-cell">
-                      Sở Trường
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {board.entries.map((entry) => {
-                    const isMe =
-                      board.myEntry &&
-                      board.myEntry.playerId === entry.playerId &&
-                      board.myEntry.playerType === entry.playerType;
-                    const bestSpec = entry.bestGame
-                      ? MINIGAME_BY_SLUG[entry.bestGame]
-                      : null;
-
-                    return (
-                      <tr
-                        key={`${entry.playerType}-${entry.playerId}`}
-                        className={cn(
-                          'hover:bg-[var(--surface-elevated)]/70 transition',
-                          isMe && 'bg-amber-500/10',
-                        )}
-                      >
-                        <td className="px-4 py-3">
-                          <RankNumberBadge rank={entry.rank} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <LeaderboardAvatar
-                              displayName={entry.displayName}
-                              playerType={entry.playerType}
-                              avatarUrl={entry.avatarUrl}
-                              accent="amber"
-                              size="sm"
-                            />
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="max-w-[160px] truncate font-bold text-[var(--ink-primary)]">
-                                  {entry.displayName}
-                                </span>
-                                <LeaderboardTypePill
-                                  playerType={entry.playerType}
-                                  accent="amber"
-                                />
-                                <RankTierBadge
-                                  tier={entry.rankTier}
-                                  size="xs"
-                                />
-                                {isMe ? (
-                                  <span className="rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
-                                    Bạn
-                                  </span>
-                                ) : null}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-black text-amber-700 dark:text-amber-300">
-                          {entry.arcadePower}
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-extrabold text-emerald-700 dark:text-emerald-300">
-                          {entry.avgElo}
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right text-[var(--ink-secondary)]">
-                          {entry.totalWins}/{entry.totalMatches}
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-bold text-[var(--ink-primary)]">
-                          {entry.winRate.toFixed(1)}%
-                        </td>
-                        <td className="font-mono hidden px-3 py-3 text-right font-bold text-[var(--ink-primary)] md:table-cell">
-                          <span className="inline-flex items-center gap-1">
-                            <Gamepad2
-                              className="h-3.5 w-3.5 text-amber-500"
-                              aria-hidden="true"
-                            />
-                            {entry.gamesPlayedCount}/{MINIGAME_CATALOG.length}
-                          </span>
-                        </td>
-                        <td className="hidden px-4 py-3 text-right lg:table-cell">
-                          {bestSpec ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onOpenGameLeaderboard?.(bestSpec.slug)
-                              }
-                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-1 text-[11px] font-bold text-[var(--ink-primary)] hover:border-amber-500/60"
-                            >
-                              <Trophy
-                                className="h-3 w-3 text-amber-500"
-                                aria-hidden="true"
-                              />
-                              <span>{bestSpec.liveBadgeVi}</span>
-                            </button>
-                          ) : (
-                            <span className="text-[var(--ink-muted)]">--</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <LeaderboardPagination
-              total={board.total}
-              limit={board.limit}
-              offset={board.offset}
-              loading={loading}
-              onOffsetChange={setOffset}
-            />
-          </>
-        )}
       </section>
     </div>
   );

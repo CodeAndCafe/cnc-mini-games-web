@@ -10,14 +10,20 @@ import React, {
   useState,
 } from 'react';
 
+import { isWinterSnowSeason } from '@/lib/winter-season';
+
 export type Theme = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
+
+export const SNOWFALL_STORAGE_KEY = 'snowfallEnabled';
 
 export interface ThemeProviderProps {
   children: React.ReactNode;
   defaultTheme?: Theme;
+  defaultSnowfallEnabled?: boolean;
   enableSystem?: boolean;
   storageKey?: string;
+  snowfallStorageKey?: string;
 }
 
 export interface UseThemeResult {
@@ -26,6 +32,9 @@ export interface UseThemeResult {
   resolvedTheme: ResolvedTheme | undefined;
   systemTheme: ResolvedTheme;
   themes: Theme[];
+  isWinterSeason: boolean;
+  snowfallEnabled: boolean;
+  setSnowfallEnabled: (enabled: boolean) => void;
 }
 
 const DEFAULT_STORAGE_KEY = 'theme';
@@ -53,6 +62,36 @@ function readStoredTheme(storageKey: string, fallback: Theme): Theme {
   }
 }
 
+function parseStoredBoolean(
+  raw: string | null | undefined,
+  fallback: boolean,
+): boolean {
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return fallback;
+}
+
+function readStoredSnowfall(storageKey: string, fallback: boolean): boolean {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    return parseStoredBoolean(window.localStorage.getItem(storageKey), fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+function syncWinterSnowAttr(active: boolean): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (active) {
+    if (root.getAttribute('data-winter-snow') !== '1') {
+      root.setAttribute('data-winter-snow', '1');
+    }
+  } else if (root.hasAttribute('data-winter-snow')) {
+    root.removeAttribute('data-winter-snow');
+  }
+}
+
 function applyDocumentTheme(resolved: ResolvedTheme): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -66,10 +105,16 @@ function applyDocumentTheme(resolved: ResolvedTheme): void {
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
+  defaultSnowfallEnabled = true,
   enableSystem = true,
   storageKey = DEFAULT_STORAGE_KEY,
+  snowfallStorageKey = SNOWFALL_STORAGE_KEY,
 }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<Theme>(defaultTheme);
+  const [snowfallEnabled, setSnowfallEnabledState] = useState<boolean>(
+    defaultSnowfallEnabled,
+  );
+  const [isWinterSeason, setIsWinterSeason] = useState<boolean>(true);
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>('light');
   const [mounted, setMounted] = useState(false);
 
@@ -77,6 +122,10 @@ export function ThemeProvider({
     startTransition(() => {
       setMounted(true);
       setThemeState(readStoredTheme(storageKey, defaultTheme));
+      setSnowfallEnabledState(
+        readStoredSnowfall(snowfallStorageKey, defaultSnowfallEnabled),
+      );
+      setIsWinterSeason(isWinterSnowSeason());
       setSystemTheme(getSystemTheme());
     });
 
@@ -96,6 +145,12 @@ export function ThemeProvider({
             isValidTheme(event.newValue) ? event.newValue : defaultTheme,
           );
         });
+      } else if (event.key === snowfallStorageKey) {
+        startTransition(() => {
+          setSnowfallEnabledState(
+            parseStoredBoolean(event.newValue, defaultSnowfallEnabled),
+          );
+        });
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -104,7 +159,7 @@ export function ThemeProvider({
       mediaQuery.removeEventListener('change', handleMediaChange);
       window.removeEventListener('storage', handleStorage);
     };
-  }, [defaultTheme, storageKey]);
+  }, [defaultSnowfallEnabled, defaultTheme, snowfallStorageKey, storageKey]);
 
   const resolvedTheme: ResolvedTheme | undefined = useMemo(() => {
     if (!mounted) return undefined;
@@ -118,6 +173,11 @@ export function ThemeProvider({
     if (!mounted || !resolvedTheme) return;
     applyDocumentTheme(resolvedTheme);
   }, [mounted, resolvedTheme]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    syncWinterSnowAttr(isWinterSeason && snowfallEnabled);
+  }, [isWinterSeason, mounted, snowfallEnabled]);
 
   const setTheme = useCallback(
     (nextTheme: Theme) => {
@@ -140,6 +200,24 @@ export function ThemeProvider({
     [enableSystem, storageKey],
   );
 
+  const setSnowfallEnabled = useCallback(
+    (enabled: boolean) => {
+      setSnowfallEnabledState(enabled);
+      syncWinterSnowAttr(isWinterSeason && enabled);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            snowfallStorageKey,
+            enabled ? 'true' : 'false',
+          );
+        } catch {
+          // Ignore restricted storage write errors
+        }
+      }
+    },
+    [isWinterSeason, snowfallStorageKey],
+  );
+
   const value = useMemo<UseThemeResult>(
     () => ({
       theme,
@@ -147,8 +225,20 @@ export function ThemeProvider({
       resolvedTheme,
       systemTheme,
       themes: enableSystem ? ['light', 'dark', 'system'] : ['light', 'dark'],
+      isWinterSeason,
+      snowfallEnabled,
+      setSnowfallEnabled,
     }),
-    [enableSystem, resolvedTheme, setTheme, systemTheme, theme],
+    [
+      enableSystem,
+      isWinterSeason,
+      resolvedTheme,
+      setSnowfallEnabled,
+      setTheme,
+      snowfallEnabled,
+      systemTheme,
+      theme,
+    ],
   );
 
   return (
@@ -165,6 +255,9 @@ export function useTheme(): UseThemeResult {
       resolvedTheme: undefined,
       systemTheme: 'light',
       themes: ['light', 'dark', 'system'],
+      isWinterSeason: true,
+      snowfallEnabled: true,
+      setSnowfallEnabled: () => {},
     };
   }
   return ctx;

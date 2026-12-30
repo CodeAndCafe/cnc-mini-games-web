@@ -74,3 +74,14 @@
     gap: 12px;
   }
 }
+
+/* Single-row horizontal scroll-snap pill rail for leaderboard game/mode selectors */
+.arcade-scroll-rail {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.arcade-scroll-rail::-webkit-scrollbar {
+  display: none;
+}

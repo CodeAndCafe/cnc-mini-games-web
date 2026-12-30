@@ -18,21 +18,18 @@ import type {
   UnoLeaderboardResponse,
   UnoLeaderboardSort,
 } from '@/lib/minigame/uno/types';
-import { cn } from '@/lib/utils';
 
 import {
   type HistoryRowDisplay,
+  type LeaderboardRankedRowItem,
+  type LeaderboardTableColumn,
   type PodiumItem,
-  LeaderboardAvatar,
   LeaderboardEmptyOrSkeleton,
   LeaderboardHistorySection,
   LeaderboardMyRankCard,
-  LeaderboardPagination,
   LeaderboardPodium,
+  LeaderboardRankedList,
   LeaderboardToolbar,
-  LeaderboardTypePill,
-  RankNumberBadge,
-  RankTierBadge,
 } from '@/components/minigame/shared/LeaderboardPrimitives';
 
 export interface UnoLeaderboardPanelProps {
@@ -62,6 +59,16 @@ const SORT_OPTIONS: ReadonlyArray<{ id: UnoLeaderboardSort; label: string }> = [
   { id: 'mercy_kos', label: 'Mercy KO' },
   { id: 'best_round_score', label: 'Điểm ván đỉnh' },
   { id: 'best_streak', label: 'Chuỗi thắng' },
+];
+
+const UNO_COLUMNS: readonly LeaderboardTableColumn[] = [
+  { key: 'elo', label: 'ELO' },
+  { key: 'record', label: 'Thắng / Trận' },
+  { key: 'winRate', label: 'Tỷ Lệ' },
+  { key: 'streak', label: 'Chuỗi' },
+  { key: 'unoCatches', label: 'Bắt UNO' },
+  { key: 'mercyKos', label: 'Mercy KO', responsiveClass: 'hidden md:table-cell' },
+  { key: 'bestRound', label: 'Ván Đỉnh', responsiveClass: 'hidden lg:table-cell' },
 ];
 
 const EMPTY_RESPONSE: UnoLeaderboardResponse = {
@@ -144,34 +151,115 @@ export function UnoLeaderboardPanel({
     },
   ];
 
-  const podiumItems: PodiumItem[] =
-    offset === 0
-      ? data.entries.slice(0, 3).map((entry) => ({
-          key: `${entry.playerType}-${entry.playerId}`,
-          rank: entry.rank,
-          displayName: entry.displayName,
-          playerType: entry.playerType,
-          avatarUrl: entry.avatarUrl,
-          rankTier: entry.rankTier ?? computeRankTier(entry.eloRating),
-          stats: [
-            {
-              label: 'ELO',
-              value: String(entry.eloRating),
-              toneClass: 'text-rose-700 dark:text-rose-300',
-            },
-            {
-              label: 'Bắt UNO',
-              value: String(entry.unoCatches),
-              toneClass: 'text-amber-700 dark:text-amber-300',
-            },
-            {
-              label: 'Mercy KO',
-              value: String(entry.mercyKos),
-              toneClass: 'text-rose-700 dark:text-rose-300',
-            },
-          ],
-        }))
-      : [];
+  const showPodium = offset === 0 && !searchQuery && data.entries.length > 0;
+  const podiumItems: PodiumItem[] = showPodium
+    ? data.entries.slice(0, 3).map((entry) => ({
+        key: `${entry.playerType}-${entry.playerId}`,
+        rank: entry.rank,
+        displayName: entry.displayName,
+        playerType: entry.playerType,
+        avatarUrl: entry.avatarUrl,
+        rankTier: entry.rankTier ?? computeRankTier(entry.eloRating),
+        stats: [
+          {
+            label: 'ELO',
+            value: String(entry.eloRating),
+            toneClass: 'text-rose-700 dark:text-rose-300',
+          },
+          {
+            label: 'Bắt UNO',
+            value: String(entry.unoCatches),
+            toneClass: 'text-amber-700 dark:text-amber-300',
+          },
+          {
+            label: 'Mercy KO',
+            value: String(entry.mercyKos),
+            toneClass: 'text-rose-700 dark:text-rose-300',
+          },
+        ],
+      }))
+    : [];
+
+  const listEntries = showPodium ? data.entries.slice(3) : data.entries;
+  const rankedRows: LeaderboardRankedRowItem[] = listEntries.map((entry) => {
+    const isMe = Boolean(
+      data.myEntry &&
+        data.myEntry.playerId === entry.playerId &&
+        data.myEntry.playerType === entry.playerType,
+    );
+    const winRate =
+      entry.winRate ?? computeWinRate(entry.wins, entry.matchesPlayed);
+    return {
+      key: `${entry.playerType}-${entry.playerId}`,
+      rank: entry.rank,
+      displayName: entry.displayName,
+      playerType: entry.playerType,
+      avatarUrl: entry.avatarUrl,
+      rankTier: entry.rankTier ?? computeRankTier(entry.eloRating),
+      isMe,
+      primaryMetric: {
+        label: 'ELO',
+        value: String(entry.eloRating),
+        toneClass: 'text-rose-700 dark:text-rose-300',
+      },
+      mobileMetrics: [
+        {
+          label: 'Thắng / Trận',
+          value: `${entry.wins}/${entry.matchesPlayed}`,
+        },
+        {
+          label: 'Bắt UNO',
+          value: String(entry.unoCatches),
+          toneClass: 'text-sky-700 dark:text-sky-300',
+        },
+        {
+          label: 'Mercy KO',
+          value: String(entry.mercyKos),
+          toneClass: 'text-rose-700 dark:text-rose-300',
+        },
+      ],
+      cells: {
+        elo: (
+          <span className="font-extrabold text-rose-700 dark:text-rose-300">
+            {entry.eloRating}
+          </span>
+        ),
+        record: (
+          <span className="text-[var(--ink-secondary)]">
+            {entry.wins}/{entry.matchesPlayed}
+          </span>
+        ),
+        winRate: (
+          <span className="font-bold text-[var(--ink-primary)]">
+            {winRate.toFixed(1)}%
+          </span>
+        ),
+        streak: (
+          <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
+            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+            {entry.currentStreak}
+          </span>
+        ),
+        unoCatches: (
+          <span className="inline-flex items-center gap-1 font-bold text-sky-700 dark:text-sky-300">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            {entry.unoCatches}
+          </span>
+        ),
+        mercyKos: (
+          <span className="inline-flex items-center gap-1 font-bold text-rose-700 dark:text-rose-300">
+            <Skull className="h-3.5 w-3.5" aria-hidden="true" />
+            {entry.mercyKos}
+          </span>
+        ),
+        bestRound: (
+          <span className="font-semibold text-[var(--ink-primary)]">
+            {entry.bestRoundScore.toLocaleString('vi-VN')}
+          </span>
+        ),
+      },
+    };
+  });
 
   const historyItems: HistoryRowDisplay[] = history.map((item) => {
     const modeSpec = UNO_MODES[item.mode] ?? UNO_MODES.classic;
@@ -301,121 +389,24 @@ export function UnoLeaderboardPanel({
             onStartQuickPlay={onStartQuickPlay}
           />
         ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                    <th className="px-4 py-3">Hạng</th>
-                    <th className="px-4 py-3">Bài Thủ</th>
-                    <th className="px-3 py-3 text-right">ELO</th>
-                    <th className="px-3 py-3 text-right">Thắng / Trận</th>
-                    <th className="px-3 py-3 text-right">Tỷ Lệ</th>
-                    <th className="px-3 py-3 text-right">Chuỗi</th>
-                    <th className="px-3 py-3 text-right">Bắt UNO</th>
-                    <th className="hidden px-3 py-3 text-right md:table-cell">
-                      Mercy KO
-                    </th>
-                    <th className="hidden px-4 py-3 text-right lg:table-cell">
-                      Ván Đỉnh
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {data.entries.map((entry) => {
-                    const isMe =
-                      data.myEntry &&
-                      data.myEntry.playerId === entry.playerId &&
-                      data.myEntry.playerType === entry.playerType;
-                    const tier =
-                      entry.rankTier ?? computeRankTier(entry.eloRating);
-                    const winRate =
-                      entry.winRate ??
-                      computeWinRate(entry.wins, entry.matchesPlayed);
-                    return (
-                      <tr
-                        key={`${entry.playerType}-${entry.playerId}`}
-                        className={cn(
-                          'hover:bg-[var(--surface-elevated)]/70 transition',
-                          isMe && 'bg-rose-500/10',
-                        )}
-                      >
-                        <td className="px-4 py-3">
-                          <RankNumberBadge rank={entry.rank} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <LeaderboardAvatar
-                              displayName={entry.displayName}
-                              playerType={entry.playerType}
-                              avatarUrl={entry.avatarUrl}
-                              accent="rose"
-                              size="sm"
-                            />
-                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                              <span className="max-w-[160px] truncate font-bold text-[var(--ink-primary)]">
-                                {entry.displayName}
-                              </span>
-                              <LeaderboardTypePill
-                                playerType={entry.playerType}
-                                accent="rose"
-                              />
-                              <RankTierBadge tier={tier} size="xs" />
-                              {isMe ? (
-                                <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                  Bạn
-                                </span>
-                              ) : null}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-extrabold text-rose-700 dark:text-rose-300">
-                          {entry.eloRating}
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right text-[var(--ink-secondary)]">
-                          {entry.wins}/{entry.matchesPlayed}
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-bold text-[var(--ink-primary)]">
-                          {winRate.toFixed(1)}%
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-bold text-amber-700 dark:text-amber-300">
-                          <span className="inline-flex items-center gap-1">
-                            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                            {entry.currentStreak}
-                          </span>
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-bold text-sky-700 dark:text-sky-300">
-                          <span className="inline-flex items-center gap-1">
-                            <Sparkles
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                            {entry.unoCatches}
-                          </span>
-                        </td>
-                        <td className="font-mono hidden px-3 py-3 text-right font-bold text-rose-700 dark:text-rose-300 md:table-cell">
-                          <span className="inline-flex items-center gap-1">
-                            <Skull className="h-3.5 w-3.5" aria-hidden="true" />
-                            {entry.mercyKos}
-                          </span>
-                        </td>
-                        <td className="font-mono hidden px-4 py-3 text-right font-semibold text-[var(--ink-primary)] lg:table-cell">
-                          {entry.bestRoundScore.toLocaleString('vi-VN')}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <LeaderboardPagination
-              total={data.total}
-              limit={data.limit}
-              offset={data.offset}
-              loading={loading}
-              onOffsetChange={setOffset}
-            />
-          </>
+          <LeaderboardRankedList
+            accent="rose"
+            playerColumnLabel="Bài Thủ"
+            columns={UNO_COLUMNS}
+            rows={rankedRows}
+            sectionBadge={
+              searchQuery
+                ? `Kết quả tìm kiếm "${searchQuery}"`
+                : showPodium
+                  ? 'Hạng #4 trở đi'
+                  : undefined
+            }
+            total={data.total}
+            limit={data.limit}
+            offset={data.offset}
+            loading={loading}
+            onOffsetChange={setOffset}
+          />
         )}
       </section>
 

@@ -112,8 +112,8 @@
     "triggerTitle": "Giao diện: {{name}}",
     "closeAria": "Đóng bảng chọn giao diện",
     "snowfallTitle": "Hiệu ứng tuyết rơi",
-    "snowfallDesc": "Tuyết rơi nhẹ dịu hằng năm (10/12 - 06/01)",
-    "snowfallToggleAria": "Bật hoặc tắt hiệu ứng tuyết rơi mùa đông",
+    "snowfallDesc": "Tuyết rơi nhẹ dịu toàn sảnh (tự tạm dừng khi vào bàn đấu)",
+    "snowfallToggleAria": "Bật hoặc tắt hiệu ứng tuyết rơi",
     "categories": {
       "signature": "Signature",
       "iconic": "Nổi tiếng"

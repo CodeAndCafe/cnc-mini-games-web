@@ -8,6 +8,7 @@ import {
   LogOut,
   Moon,
   Smartphone,
+  Snowflake,
   Sun,
 } from 'lucide-react';
 import React, { startTransition, useEffect, useRef, useState } from 'react';
@@ -53,7 +54,13 @@ function getInitials(label: string): string {
 
 export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
-  const { resolvedTheme, setTheme } = useTheme();
+  const {
+    resolvedTheme,
+    setTheme,
+    isWinterSeason,
+    snowfallEnabled,
+    setSnowfallEnabled,
+  } = useTheme();
   const viewer = useAuthViewer();
   const dispatch = useDispatch();
   const authUser = useSelector((state: IUserState) => state.user);
@@ -188,6 +195,30 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
                 {t('header.mobileApp', 'Ứng dụng')}
               </span>
             </Link>
+
+            {isWinterSeason ? (
+              <button
+                type="button"
+                aria-pressed={snowfallEnabled}
+                onClick={() => setSnowfallEnabled(!snowfallEnabled)}
+                aria-label={t(
+                  'theme.snowfallToggleAria',
+                  'Bật hoặc tắt hiệu ứng tuyết rơi',
+                )}
+                title={
+                  snowfallEnabled
+                    ? t('theme.snowfallTitle', 'Hiệu ứng tuyết rơi') + ' (Đang bật)'
+                    : t('theme.snowfallTitle', 'Hiệu ứng tuyết rơi') + ' (Đang tắt)'
+                }
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                  snowfallEnabled
+                    ? 'border-sky-500/60 bg-sky-500/15 text-sky-700 hover:bg-sky-500/25 dark:border-sky-400/50 dark:bg-sky-400/15 dark:text-sky-300'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-muted)] hover:border-sky-500/50 hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Snowflake className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
 
             <button
               type="button"

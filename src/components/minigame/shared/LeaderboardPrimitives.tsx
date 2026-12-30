@@ -29,6 +29,13 @@ export {
   RankNumberBadge,
   RankTierBadge,
 } from '@/components/minigame/shared/LeaderboardBadges';
+export {
+  type LeaderboardMobileMetric,
+  type LeaderboardRankedListProps,
+  type LeaderboardRankedRowItem,
+  type LeaderboardTableColumn,
+  LeaderboardRankedList,
+} from '@/components/minigame/shared/LeaderboardRankedList';
 
 export interface LeaderboardFilterOption {
   id: string;
@@ -89,40 +96,42 @@ export function LeaderboardToolbar({
   const pal = getLeaderboardAccent(accent);
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 shadow-sm sm:p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           {trophyUrl ? (
             <img
               src={trophyUrl}
               alt={trophyAlt}
-              width={52}
-              height={52}
+              width={48}
+              height={48}
               className={cn(
-                'h-[52px] w-[52px] shrink-0 rounded-xl border bg-gradient-to-br object-contain p-1.5 shadow-sm',
+                'h-12 w-12 shrink-0 rounded-xl border bg-gradient-to-br object-contain p-1.5 shadow-sm',
                 pal.trophyBg,
               )}
             />
           ) : (
             <div
               className={cn(
-                'flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm',
+                'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm',
                 pal.myIconBg,
               )}
             >
-              <Trophy className="h-6 w-6" aria-hidden="true" />
+              <Trophy className="h-5 w-5" aria-hidden="true" />
             </div>
           )}
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-black tracking-tight text-[var(--ink-primary)] sm:text-xl">
+              <h2 className="text-base font-black tracking-tight text-[var(--ink-primary)] sm:text-xl">
                 {title}
               </h2>
               <span className="font-mono rounded-full border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink-secondary)]">
                 {totalPlayers.toLocaleString('vi-VN')} người chơi
               </span>
             </div>
-            <p className="text-xs text-[var(--ink-secondary)]">{subtitle}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs text-[var(--ink-secondary)]">
+              {subtitle}
+            </p>
           </div>
         </div>
 
@@ -131,12 +140,12 @@ export function LeaderboardToolbar({
           onClick={onRefresh}
           disabled={loading}
           className={cn(
-            'inline-flex min-h-[44px] items-center justify-center gap-2 self-start rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 text-xs font-bold text-[var(--ink-primary)] transition lg:self-auto',
+            'inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3.5 text-xs font-bold text-[var(--ink-primary)] transition sm:self-auto',
             pal.hoverBorder,
           )}
         >
           <RefreshCw
-            className={cn('h-4 w-4', loading && 'animate-spin')}
+            className={cn('h-3.5 w-3.5', loading && 'animate-spin')}
             aria-hidden="true"
           />
           <span>Làm mới</span>
@@ -147,7 +156,7 @@ export function LeaderboardToolbar({
         <div
           role="group"
           aria-label="Lọc theo chế độ chơi"
-          className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-4"
+          className="arcade-scroll-rail mt-3 flex snap-x snap-mandatory flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-[var(--border-subtle)] pt-3 md:flex-wrap md:overflow-visible"
         >
           {modeOptions.map((opt) => (
             <button
@@ -156,7 +165,7 @@ export function LeaderboardToolbar({
               aria-pressed={activeMode === opt.id}
               onClick={() => onModeChange(opt.id)}
               className={cn(
-                'min-h-[40px] rounded-xl px-3 text-xs font-extrabold transition',
+                'min-h-[38px] shrink-0 snap-start whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition',
                 activeMode === opt.id
                   ? pal.activeBtn
                   : 'border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
@@ -168,12 +177,12 @@ export function LeaderboardToolbar({
         </div>
       ) : null}
 
-      <div className="mt-3 flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-3 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
+      <div className="mt-3 flex flex-col gap-2.5 border-t border-[var(--border-subtle)] pt-3 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
             aria-label="Lọc loại tài khoản"
-            className="flex flex-wrap items-center gap-1.5"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-1"
           >
             {filterOptions.map((opt) => (
               <button
@@ -182,10 +191,10 @@ export function LeaderboardToolbar({
                 aria-pressed={activeFilter === opt.id}
                 onClick={() => onFilterChange(opt.id)}
                 className={cn(
-                  'min-h-[40px] rounded-xl px-3 text-xs font-bold transition',
+                  'min-h-[34px] rounded-lg px-2.5 text-xs font-bold transition',
                   activeFilter === opt.id
                     ? 'bg-amber-500 text-slate-950 shadow-sm'
-                    : 'border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
                 )}
               >
                 {opt.label}
@@ -225,7 +234,7 @@ export function LeaderboardToolbar({
               onChange={(e) => onSearchInputChange(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="min-h-[40px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] pl-3 pr-8 text-xs font-semibold text-[var(--ink-primary)] focus:outline-none"
+              className="min-h-[40px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] pl-3 pr-8 text-xs font-semibold text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
             />
             {searchInput && onSearchClear ? (
               <button
@@ -375,34 +384,44 @@ export function LeaderboardPodium({
   trophyUrl?: string;
 }) {
   if (items.length === 0) return null;
-  const podiumDisplay = [items[1] ?? null, items[0] ?? null, items[2] ?? null];
+  // Ordered #1 -> #2 -> #3 in DOM for mobile (Champion full-width top, #2 & #3 2-col below),
+  // rearranged into Olympic order (#2 left, #1 raised center, #3 right) on md+ desktop!
+  const ordered: PodiumItem[] = [items[0], items[1], items[2]].filter(
+    (item): item is PodiumItem => Boolean(item),
+  );
 
   return (
-    <section className="grid grid-cols-1 items-end gap-4 md:grid-cols-3">
-      {podiumDisplay.map((entry, idx) => {
-        if (!entry) {
-          return <div key={`empty-${idx}`} className="hidden md:block" />;
-        }
+    <section
+      aria-label="Bục Vinh Quang Top 3"
+      className="grid grid-cols-2 items-stretch gap-2.5 md:grid-cols-3 md:items-end md:gap-4"
+    >
+      {ordered.map((entry) => {
         const isGold = entry.rank === 1;
         const isSilver = entry.rank === 2;
         const medalClasses = isGold
-          ? 'border-amber-400/80 bg-gradient-to-b from-amber-500/20 via-[var(--surface-card)] to-[var(--surface-card)] md:-mt-4 shadow-xl'
+          ? 'border-amber-400/85 bg-gradient-to-b from-amber-500/20 via-[var(--surface-card)] to-[var(--surface-card)] shadow-lg md:-mt-3'
           : isSilver
-            ? 'border-slate-400/60 bg-gradient-to-b from-slate-400/15 via-[var(--surface-card)] to-[var(--surface-card)] shadow-md'
-            : 'border-orange-500/60 bg-gradient-to-b from-orange-500/15 via-[var(--surface-card)] to-[var(--surface-card)] shadow-md';
+            ? 'border-slate-400/70 bg-gradient-to-b from-slate-400/15 via-[var(--surface-card)] to-[var(--surface-card)] shadow-sm'
+            : 'border-orange-500/65 bg-gradient-to-b from-orange-500/15 via-[var(--surface-card)] to-[var(--surface-card)] shadow-sm';
+        const placementClasses = isGold
+          ? 'col-span-2 md:col-span-1 md:order-2'
+          : isSilver
+            ? 'col-span-1 md:order-1'
+            : 'col-span-1 md:order-3';
 
         return (
           <article
             key={entry.key}
             className={cn(
-              'relative flex flex-col items-center rounded-2xl border-2 p-5 text-center transition',
+              'relative flex flex-col items-center justify-between rounded-2xl border-2 text-center transition',
+              isGold ? 'p-4 sm:p-5' : 'p-3 sm:p-4',
               medalClasses,
-              isGold && 'order-first md:order-none',
+              placementClasses,
             )}
           >
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black shadow-sm',
+                'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black shadow-sm sm:px-3 sm:py-1 sm:text-xs',
                 isGold
                   ? 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950'
                   : isSilver
@@ -418,7 +437,7 @@ export function LeaderboardPodium({
               Hạng #{entry.rank}
             </span>
 
-            <div className="mt-3 flex flex-col items-center gap-2">
+            <div className="mt-2.5 flex w-full flex-col items-center gap-1.5">
               <div className="relative">
                 <LeaderboardAvatar
                   displayName={entry.displayName}
@@ -438,27 +457,48 @@ export function LeaderboardPodium({
                   />
                 ) : null}
               </div>
-              <h3 className="max-w-[200px] truncate text-base font-extrabold text-[var(--ink-primary)]">
+              <h3
+                className={cn(
+                  'max-w-full truncate font-extrabold text-[var(--ink-primary)]',
+                  isGold ? 'text-base' : 'text-xs sm:text-sm',
+                )}
+              >
                 {entry.displayName}
               </h3>
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
-                <LeaderboardTypePill
-                  playerType={entry.playerType}
-                  accent={accent}
-                />
+              <div className="flex flex-wrap items-center justify-center gap-1">
                 <RankTierBadge tier={entry.rankTier} size="xs" />
+                {isGold ? (
+                  <LeaderboardTypePill
+                    playerType={entry.playerType}
+                    accent={accent}
+                  />
+                ) : null}
               </div>
             </div>
 
-            <div className="mt-4 grid w-full grid-cols-3 gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2.5 text-center">
-              {entry.stats.slice(0, 3).map((st) => (
-                <div key={st.label}>
-                  <p className="text-[10px] font-semibold text-[var(--ink-muted)]">
+            <div
+              className={cn(
+                'mt-3 grid w-full gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-center',
+                isGold
+                  ? 'grid-cols-3 p-2.5'
+                  : 'grid-cols-2 p-2 sm:grid-cols-3',
+              )}
+            >
+              {entry.stats.slice(0, 3).map((st, sIdx) => (
+                <div
+                  key={st.label}
+                  className={cn(
+                    'min-w-0',
+                    !isGold && sIdx === 2 && 'hidden sm:block',
+                  )}
+                >
+                  <p className="truncate text-[10px] font-semibold text-[var(--ink-muted)]">
                     {st.label}
                   </p>
                   <p
                     className={cn(
-                      'font-mono text-sm font-black text-[var(--ink-primary)]',
+                      'font-mono truncate font-black text-[var(--ink-primary)]',
+                      isGold ? 'text-sm' : 'text-xs sm:text-sm',
                       st.toneClass,
                     )}
                   >

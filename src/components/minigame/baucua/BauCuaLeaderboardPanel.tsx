@@ -22,21 +22,18 @@ import {
   computeRankTier,
   computeWinRate,
 } from '@/lib/minigame/shared/rankTier';
-import { cn } from '@/lib/utils';
 
 import {
   type HistoryRowDisplay,
+  type LeaderboardRankedRowItem,
+  type LeaderboardTableColumn,
   type PodiumItem,
-  LeaderboardAvatar,
   LeaderboardEmptyOrSkeleton,
   LeaderboardHistorySection,
   LeaderboardMyRankCard,
-  LeaderboardPagination,
   LeaderboardPodium,
+  LeaderboardRankedList,
   LeaderboardToolbar,
-  LeaderboardTypePill,
-  RankNumberBadge,
-  RankTierBadge,
 } from '@/components/minigame/shared/LeaderboardPrimitives';
 
 export interface BauCuaLeaderboardPanelProps {
@@ -79,6 +76,15 @@ const SORT_OPTIONS: ReadonlyArray<{
   { id: 'triple_hits', label: 'Tam Bảo' },
   { id: 'jackpots_won', label: 'Nổ Hũ' },
   { id: 'best_streak', label: 'Chuỗi thắng' },
+];
+
+const BAUCUA_COLUMNS: readonly LeaderboardTableColumn[] = [
+  { key: 'elo', label: 'ELO' },
+  { key: 'record', label: 'Thắng / Trận' },
+  { key: 'bestCoins', label: 'Xu Đỉnh' },
+  { key: 'triples', label: 'Tam Bảo' },
+  { key: 'jackpots', label: 'Nổ Hũ' },
+  { key: 'streak', label: 'Chuỗi Đỉnh', responsiveClass: 'hidden md:table-cell' },
 ];
 
 export function BauCuaLeaderboardPanel({
@@ -146,33 +152,107 @@ export function BauCuaLeaderboardPanel({
     computeWinRate(myEntry?.wins ?? 0, myEntry?.gamesPlayed ?? 0);
   const trophyUrl = BAU_CUA_ASSETS.jackpotPouch;
 
-  const podiumItems: PodiumItem[] =
-    offset === 0
-      ? entries.slice(0, 3).map((row) => ({
-          key: `${row.playerType}-${row.playerId}`,
-          rank: row.rank,
-          displayName: row.displayName,
-          playerType: row.playerType,
-          rankTier: row.rankTier ?? computeRankTier(row.eloRating),
-          stats: [
-            {
-              label: 'ELO',
-              value: String(row.eloRating),
-              toneClass: 'text-rose-700 dark:text-rose-300',
-            },
-            {
-              label: 'Xu Đỉnh',
-              value: row.bestCoins.toLocaleString('vi-VN'),
-              toneClass: 'text-amber-700 dark:text-amber-300',
-            },
-            {
-              label: 'Tam Bảo / Hũ',
-              value: `${row.tripleHits} / ${row.jackpotsWon}`,
-              toneClass: 'text-emerald-700 dark:text-emerald-300',
-            },
-          ],
-        }))
-      : [];
+  const showPodium = offset === 0 && !searchQuery && entries.length > 0;
+  const podiumItems: PodiumItem[] = showPodium
+    ? entries.slice(0, 3).map((row) => ({
+        key: `${row.playerType}-${row.playerId}`,
+        rank: row.rank,
+        displayName: row.displayName,
+        playerType: row.playerType,
+        rankTier: row.rankTier ?? computeRankTier(row.eloRating),
+        stats: [
+          {
+            label: 'ELO',
+            value: String(row.eloRating),
+            toneClass: 'text-rose-700 dark:text-rose-300',
+          },
+          {
+            label: 'Xu Đỉnh',
+            value: row.bestCoins.toLocaleString('vi-VN'),
+            toneClass: 'text-amber-700 dark:text-amber-300',
+          },
+          {
+            label: 'Tam Bảo / Hũ',
+            value: `${row.tripleHits} / ${row.jackpotsWon}`,
+            toneClass: 'text-emerald-700 dark:text-emerald-300',
+          },
+        ],
+      }))
+    : [];
+
+  const listEntries = showPodium ? entries.slice(3) : entries;
+  const rankedRows: LeaderboardRankedRowItem[] = listEntries.map((row) => {
+    const isMe = Boolean(
+      myEntry &&
+        myEntry.playerId === row.playerId &&
+        myEntry.playerType === row.playerType,
+    );
+    return {
+      key: `${row.playerType}-${row.playerId}`,
+      rank: row.rank,
+      displayName: row.displayName,
+      playerType: row.playerType,
+      rankTier: row.rankTier ?? computeRankTier(row.eloRating),
+      isMe,
+      primaryMetric: {
+        label: 'ELO',
+        value: String(row.eloRating),
+        toneClass: 'text-rose-700 dark:text-rose-300',
+      },
+      mobileMetrics: [
+        {
+          label: 'Thắng / Trận',
+          value: `${row.wins}/${row.gamesPlayed}`,
+        },
+        {
+          label: 'Xu Đỉnh',
+          value: row.bestCoins.toLocaleString('vi-VN'),
+          toneClass: 'text-amber-700 dark:text-amber-300',
+        },
+        {
+          label: 'Tam Bảo / Hũ',
+          value: `${row.tripleHits}/${row.jackpotsWon}`,
+          toneClass: 'text-emerald-700 dark:text-emerald-300',
+        },
+      ],
+      cells: {
+        elo: (
+          <span className="font-extrabold text-rose-700 dark:text-rose-300">
+            {row.eloRating}
+          </span>
+        ),
+        record: (
+          <span className="text-[var(--ink-secondary)]">
+            {row.wins}/{row.gamesPlayed}
+          </span>
+        ),
+        bestCoins: (
+          <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
+            <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+            {row.bestCoins.toLocaleString('vi-VN')}
+          </span>
+        ),
+        triples: (
+          <span className="inline-flex items-center gap-1 font-bold text-rose-700 dark:text-rose-300">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            {row.tripleHits}
+          </span>
+        ),
+        jackpots: (
+          <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300">
+            <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+            {row.jackpotsWon}
+          </span>
+        ),
+        streak: (
+          <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
+            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+            {row.bestStreak}
+          </span>
+        ),
+      },
+    };
+  });
 
   const historyItems: HistoryRowDisplay[] = history.map((item) => ({
     id: item.id,
@@ -278,117 +358,24 @@ export function BauCuaLeaderboardPanel({
             onStartQuickPlay={onStartQuickPlay}
           />
         ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                    <th className="px-4 py-3">Hạng</th>
-                    <th className="px-4 py-3">Đại Gia</th>
-                    <th className="px-3 py-3 text-right">ELO</th>
-                    <th className="px-3 py-3 text-right">Thắng / Trận</th>
-                    <th className="px-3 py-3 text-right">Xu Đỉnh</th>
-                    <th className="px-3 py-3 text-right">Tam Bảo</th>
-                    <th className="px-3 py-3 text-right">Nổ Hũ</th>
-                    <th className="hidden px-4 py-3 text-right md:table-cell">
-                      Chuỗi Đỉnh
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {entries.map((row) => {
-                    const isMe =
-                      myEntry &&
-                      myEntry.playerId === row.playerId &&
-                      myEntry.playerType === row.playerType;
-                    const tier =
-                      row.rankTier ?? computeRankTier(row.eloRating);
-                    return (
-                      <tr
-                        key={`${row.playerType}-${row.playerId}`}
-                        className={cn(
-                          'hover:bg-[var(--surface-elevated)]/70 transition',
-                          isMe && 'bg-rose-500/10',
-                        )}
-                      >
-                        <td className="px-4 py-3">
-                          <RankNumberBadge rank={row.rank} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <LeaderboardAvatar
-                              displayName={row.displayName}
-                              playerType={row.playerType}
-                              accent="rose"
-                              size="sm"
-                            />
-                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                              <span className="max-w-[160px] truncate font-bold text-[var(--ink-primary)]">
-                                {row.displayName}
-                              </span>
-                              <LeaderboardTypePill
-                                playerType={row.playerType}
-                                accent="rose"
-                              />
-                              <RankTierBadge tier={tier} size="xs" />
-                              {isMe ? (
-                                <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                  Bạn
-                                </span>
-                              ) : null}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-extrabold text-rose-700 dark:text-rose-300">
-                          {row.eloRating}
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right text-[var(--ink-secondary)]">
-                          {row.wins}/{row.gamesPlayed}
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-bold text-amber-700 dark:text-amber-300">
-                          <span className="inline-flex items-center gap-1">
-                            <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-                            {row.bestCoins.toLocaleString('vi-VN')}
-                          </span>
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-bold text-rose-700 dark:text-rose-300">
-                          <span className="inline-flex items-center gap-1">
-                            <Sparkles
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                            {row.tripleHits}
-                          </span>
-                        </td>
-                        <td className="font-mono px-3 py-3 text-right font-bold text-emerald-700 dark:text-emerald-300">
-                          <span className="inline-flex items-center gap-1">
-                            <Trophy
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                            {row.jackpotsWon}
-                          </span>
-                        </td>
-                        <td className="font-mono hidden px-4 py-3 text-right font-bold text-amber-700 dark:text-amber-300 md:table-cell">
-                          <span className="inline-flex items-center gap-1">
-                            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                            {row.bestStreak}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <LeaderboardPagination
-              total={total}
-              limit={PAGE_LIMIT}
-              offset={offset}
-              loading={loading}
-              onOffsetChange={setOffset}
-            />
-          </>
+          <LeaderboardRankedList
+            accent="rose"
+            playerColumnLabel="Đại Gia"
+            columns={BAUCUA_COLUMNS}
+            rows={rankedRows}
+            sectionBadge={
+              searchQuery
+                ? `Kết quả tìm kiếm "${searchQuery}"`
+                : showPodium
+                  ? 'Hạng #4 trở đi'
+                  : undefined
+            }
+            total={total}
+            limit={PAGE_LIMIT}
+            offset={offset}
+            loading={loading}
+            onOffsetChange={setOffset}
+          />
         )}
       </section>
 

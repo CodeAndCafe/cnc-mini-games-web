@@ -35,6 +35,7 @@ export interface AccentPalette {
   userPill: string;
   eloText: string;
   rowHighlight: string;
+  rowBorderAccent: string;
   youChip: string;
   ctaBtn: string;
   historyIcon: string;
@@ -53,6 +54,7 @@ const ACCENT_MAP: Record<LeaderboardAccent, AccentPalette> = {
       'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
     eloText: 'text-emerald-700 dark:text-emerald-300',
     rowHighlight: 'bg-emerald-500/10',
+    rowBorderAccent: 'border-l-emerald-500',
     youChip: 'bg-emerald-600 text-white',
     ctaBtn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
     historyIcon: 'text-emerald-500',
@@ -68,6 +70,7 @@ const ACCENT_MAP: Record<LeaderboardAccent, AccentPalette> = {
     userPill: 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300',
     eloText: 'text-sky-700 dark:text-sky-300',
     rowHighlight: 'bg-sky-500/10',
+    rowBorderAccent: 'border-l-sky-500',
     youChip: 'bg-sky-600 text-white',
     ctaBtn: 'bg-sky-600 hover:bg-sky-700 text-white',
     historyIcon: 'text-sky-500',
@@ -84,6 +87,7 @@ const ACCENT_MAP: Record<LeaderboardAccent, AccentPalette> = {
       'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300',
     eloText: 'text-rose-700 dark:text-rose-300',
     rowHighlight: 'bg-rose-500/10',
+    rowBorderAccent: 'border-l-rose-500',
     youChip: 'bg-rose-600 text-white',
     ctaBtn: 'bg-rose-600 hover:bg-rose-700 text-white',
     historyIcon: 'text-rose-500',
@@ -100,6 +104,7 @@ const ACCENT_MAP: Record<LeaderboardAccent, AccentPalette> = {
       'border-orange-500/40 bg-orange-500/15 text-orange-700 dark:text-orange-300',
     eloText: 'text-orange-700 dark:text-orange-300',
     rowHighlight: 'bg-orange-500/10',
+    rowBorderAccent: 'border-l-orange-500',
     youChip: 'bg-orange-600 text-white',
     ctaBtn: 'bg-orange-600 hover:bg-orange-700 text-white',
     historyIcon: 'text-orange-500',
@@ -117,6 +122,7 @@ const ACCENT_MAP: Record<LeaderboardAccent, AccentPalette> = {
       'border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-200',
     eloText: 'text-amber-700 dark:text-amber-300',
     rowHighlight: 'bg-amber-500/10',
+    rowBorderAccent: 'border-l-amber-500',
     youChip: 'bg-amber-500 text-slate-950',
     ctaBtn: 'bg-amber-500 hover:bg-amber-400 text-slate-950',
     historyIcon: 'text-amber-500',
@@ -134,6 +140,7 @@ const ACCENT_MAP: Record<LeaderboardAccent, AccentPalette> = {
       'border-violet-500/40 bg-violet-500/15 text-violet-700 dark:text-violet-300',
     eloText: 'text-violet-700 dark:text-violet-300',
     rowHighlight: 'bg-violet-500/10',
+    rowBorderAccent: 'border-l-violet-500',
     youChip: 'bg-violet-600 text-white',
     ctaBtn: 'bg-violet-600 hover:bg-violet-700 text-white',
     historyIcon: 'text-violet-500',
@@ -189,7 +196,7 @@ export function RankTierBadge({
       </span>
       {showProgress ? (
         <div className="space-y-0.5">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-elevated)]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/90 dark:bg-white/10">
             <div
               className={cn('h-full rounded-full transition-all', vis.barClass)}
               style={{ width: `${tier.progressPct}%` }}
@@ -335,12 +342,26 @@ export function LeaderboardEmptyOrSkeleton({
 
   if (loading) {
     return (
-      <div className="space-y-3 p-5">
+      <div
+        role="status"
+        aria-label="Đang tải bảng xếp hạng"
+        className="space-y-2.5 p-4"
+      >
         {[1, 2, 3, 4, 5].map((slot) => (
           <div
             key={slot}
-            className="h-14 animate-pulse rounded-xl bg-[var(--surface-elevated)]"
-          />
+            className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3"
+          >
+            <div className="flex items-center gap-3">
+              <div className="h-7 w-7 animate-pulse rounded-lg bg-slate-200/80 dark:bg-white/10" />
+              <div className="h-9 w-9 animate-pulse rounded-full bg-slate-200/80 dark:bg-white/10" />
+              <div className="space-y-1.5">
+                <div className="h-3.5 w-32 animate-pulse rounded bg-slate-200/80 dark:bg-white/10" />
+                <div className="h-2.5 w-20 animate-pulse rounded bg-slate-200/80 dark:bg-white/10" />
+              </div>
+            </div>
+            <div className="h-5 w-16 animate-pulse rounded-md bg-slate-200/80 dark:bg-white/10" />
+          </div>
         ))}
       </div>
     );

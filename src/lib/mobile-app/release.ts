@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.7-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.8-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.7',
-  versionCode: 8,
+  versionName: '1.0.8',
+  versionCode: 9,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T11:29:20Z',
-  fileName: 'cnc-mini-games-v1.0.7-release.apk',
+  publishedAt: '2026-12-30T13:06:45Z',
+  fileName: 'cnc-mini-games-v1.0.8-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 6_368_587,
-  sha256: 'dd5c5232a5e3df23f9ac5f7d46d687692801b87ba18744d87a253afc80b1cdbc',
+  sizeBytes: 6_370_457,
+  sha256: 'b4077eee1c8dca8fa6529233435e5dad141614331252c06dec7ee2157777b1fb',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Cờ Cá Ngựa chuẩn luật Việt Nam: đá ngựa bằng đúng 1 viên xúc xắc kèm cản ngựa, dừng đúng ô cửa chuồng trước khi vào bậc, leo bậc chuồng từ từ 1-6 và chỉ đổ tiếp khi ra Đôi hoặc 1-6.',
-      'Cờ Tỷ Phú thêm tùy chọn Nâng cấp khi quay lại ô (lần 2 nâng +1 cấp, lần 3 nâng tiếp...) cho cả Solo AI, tạo phòng Online và phòng chờ Host.',
-      'Cân đối tăng tỷ lệ tiền thuê đất, thuế, phí bảo lãnh và thẻ phạt Cờ Tỷ Phú giúp nhịp trận gọn và kịch tính hơn.',
+      'Sửa triệt để lỗi mất tương phản ở chế độ sáng (Light Mode): bổ sung màu chủ đạo và tách nền nổi giúp mọi tab, chip đang chọn và thẻ nổi bật rõ nét.',
+      'Tổ chức lại bố cục Bảng Xếp Hạng (Đại Sảnh và 7 mini-game): thanh chọn game cuộn ngang gọn gàng, bục Top 3 tối ưu dọc/ngang và đưa thứ hạng lên ngay đầu màn hình.',
+      'Khôi phục hiệu ứng tuyết rơi quanh năm kèm công tắc bật/tắt trong Cài đặt Giao diện, hiển thị rõ trên cả nền sáng và nền tối, tự tạm dừng khi vào bàn đấu để giữ 60 FPS.',
     ],
   },
 };
@@ -90,7 +90,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '6.07 MB';
+    return '6.08 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;
