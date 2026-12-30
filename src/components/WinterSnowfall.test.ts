@@ -25,16 +25,40 @@ import {
   SNOWFALL_TARGET_FPS,
 } from '@/components/winter-snowfall-throttle';
 
-import { SNOWFALL_STORAGE_KEY } from '@/providers/theme-provider';
+import {
+  SNOWFALL_STORAGE_KEY,
+  ThemeProvider,
+  useTheme,
+} from '@/providers/theme-provider';
 
-describe('WinterSnowfall year-round default, 30fps throttling, arena guard, and Light Mode tokens', () => {
-  it('enables snowfall year-round across all months and rejects invalid dates', () => {
-    assert.equal(isWinterSnowSeason(new Date(2026, 0, 15)), true);
-    assert.equal(isWinterSnowSeason(new Date(2026, 5, 20)), true);
-    assert.equal(isWinterSnowSeason(new Date(2026, 11, 30)), true);
+function ThemeProbe() {
+  const { isWinterSeason, snowfallEnabled } = useTheme();
+  return React.createElement(
+    'span',
+    { 'data-winter': String(isWinterSeason), 'data-snow': String(snowfallEnabled) },
+    isWinterSeason ? 'snow-on' : 'snow-hidden',
+  );
+}
+
+describe('WinterSnowfall hidden on Web, 30fps throttling, arena guard, and Light Mode tokens', () => {
+  it('hides snowfall on Web across all months and defaults ThemeProvider snowfall off', () => {
+    assert.equal(isWinterSnowSeason(new Date(2026, 0, 15)), false);
+    assert.equal(isWinterSnowSeason(new Date(2026, 5, 20)), false);
+    assert.equal(isWinterSnowSeason(new Date(2026, 11, 30)), false);
     assert.equal(isWinterSnowSeason(new Date('invalid')), false);
     assert.ok(msUntilNextLocalMidnight(new Date(2026, 11, 30, 12, 0, 0)) > 0);
     assert.equal(SNOWFALL_STORAGE_KEY, 'snowfallEnabled');
+
+    const probeHtml = renderToStaticMarkup(
+      React.createElement(
+        ThemeProvider,
+        null,
+        React.createElement(ThemeProbe),
+      ),
+    );
+    assert.ok(probeHtml.includes('data-winter="false"'));
+    assert.ok(probeHtml.includes('data-snow="false"'));
+    assert.ok(probeHtml.includes('snow-hidden'));
   });
 
   it('throttles frames to ~30fps and pauses drawing during active scroll', () => {
@@ -106,13 +130,22 @@ describe('WinterSnowfall year-round default, 30fps throttling, arena guard, and 
       path.join(root, 'src/providers/providers.tsx'),
       'utf8',
     );
-    assert.equal(providersSrc.includes('WinterSnowfallGate'), true);
-    assert.equal(providersSrc.includes("@/components/WinterSnowfall"), true);
+    assert.equal(
+      providersSrc.includes('{isWinterSnowSeason() ? <WinterSnowfallGate /> : null}'),
+      true,
+    );
+
+    const themeSrc = fs.readFileSync(
+      path.join(root, 'src/providers/theme-provider.tsx'),
+      'utf8',
+    );
+    assert.equal(themeSrc.includes('defaultSnowfallEnabled = false'), true);
 
     const shellSrc = fs.readFileSync(
       path.join(root, 'src/components/ArcadeShellLayout.tsx'),
       'utf8',
     );
+    assert.equal(shellSrc.includes('{isWinterSeason ? ('), true);
     assert.equal(shellSrc.includes('Snowflake'), true);
     assert.equal(shellSrc.includes('setSnowfallEnabled'), true);
 

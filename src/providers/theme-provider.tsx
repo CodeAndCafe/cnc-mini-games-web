@@ -105,7 +105,7 @@ function applyDocumentTheme(resolved: ResolvedTheme): void {
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
-  defaultSnowfallEnabled = true,
+  defaultSnowfallEnabled = false,
   enableSystem = true,
   storageKey = DEFAULT_STORAGE_KEY,
   snowfallStorageKey = SNOWFALL_STORAGE_KEY,
@@ -114,18 +114,23 @@ export function ThemeProvider({
   const [snowfallEnabled, setSnowfallEnabledState] = useState<boolean>(
     defaultSnowfallEnabled,
   );
-  const [isWinterSeason, setIsWinterSeason] = useState<boolean>(true);
+  const [isWinterSeason, setIsWinterSeason] = useState<boolean>(() =>
+    isWinterSnowSeason(),
+  );
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>('light');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    const seasonActive = isWinterSnowSeason();
     startTransition(() => {
       setMounted(true);
       setThemeState(readStoredTheme(storageKey, defaultTheme));
+      setIsWinterSeason(seasonActive);
       setSnowfallEnabledState(
-        readStoredSnowfall(snowfallStorageKey, defaultSnowfallEnabled),
+        seasonActive
+          ? readStoredSnowfall(snowfallStorageKey, defaultSnowfallEnabled)
+          : false,
       );
-      setIsWinterSeason(isWinterSnowSeason());
       setSystemTheme(getSystemTheme());
     });
 
@@ -148,7 +153,9 @@ export function ThemeProvider({
       } else if (event.key === snowfallStorageKey) {
         startTransition(() => {
           setSnowfallEnabledState(
-            parseStoredBoolean(event.newValue, defaultSnowfallEnabled),
+            seasonActive
+              ? parseStoredBoolean(event.newValue, defaultSnowfallEnabled)
+              : false,
           );
         });
       }
@@ -255,8 +262,8 @@ export function useTheme(): UseThemeResult {
       resolvedTheme: undefined,
       systemTheme: 'light',
       themes: ['light', 'dark', 'system'],
-      isWinterSeason: true,
-      snowfallEnabled: true,
+      isWinterSeason: false,
+      snowfallEnabled: false,
       setSnowfallEnabled: () => {},
     };
   }

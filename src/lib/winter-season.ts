@@ -7,14 +7,12 @@ const MAX_MIDNIGHT_DELAY_MS = 24 * 60 * 60 * 1000;
 const MIN_MIDNIGHT_DELAY_MS = 1_000;
 
 /**
- * Snowfall is enabled year-round by default in Code & Cafe Mini-Games so users
- * can enjoy or toggle the ambient snowfall effect anytime without calendar locks.
+ * Snowfall is currently disabled on Web. Kept as a central feature flag so
+ * existing localStorage snowfall preferences never mount the Web canvas or
+ * header toggle while disabled.
  */
-export function isWinterSnowSeason(date: Date = new Date()): boolean {
-  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
-    return false;
-  }
-  return true;
+export function isWinterSnowSeason(_date: Date = new Date()): boolean {
+  return false;
 }
 
 /**

@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 
 import { CookiesProvider, getBrowserCookies } from '@/lib/cookies';
+import { isWinterSnowSeason } from '@/lib/winter-season';
 import { InitialAuthProvider } from '@/hooks/useAuthViewer';
 
 import { persistor, StoreProvider } from '@/store/auth.store';
@@ -86,7 +87,7 @@ export function AppProviders({
       <CookiesProvider cookies={getBrowserCookies()}>
         <InitialAuthProvider value={initialAuth}>
           <ThemeProvider defaultTheme="system" enableSystem>
-            <WinterSnowfallGate />
+            {isWinterSnowSeason() ? <WinterSnowfallGate /> : null}
             <I18nProviders>{children}</I18nProviders>
           </ThemeProvider>
         </InitialAuthProvider>
