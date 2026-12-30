@@ -280,3 +280,36 @@ describe('Gunny turn rules', () => {
     match.stop();
   });
 });
+
+describe('Gunny stranded Bomblings', () => {
+  it('never spends a turn on a Bombling that cannot move or explode', () => {
+    let state = createGunnyMatch({
+      mode: 'boss_raid',
+      bossId: 'mathias',
+      mapId: 'volcano',
+      playerName: 'Tester',
+      playerId: 'me',
+      weaponId: 'luudan',
+      avatarId: 'knight',
+      botDifficulty: 'easy',
+    });
+    const me = state.actors.find((a) => a.id === 'me');
+    assert.ok(me);
+    me.hp = 50000;
+    me.maxHp = 50000;
+    let marches = 0;
+    for (let i = 0; i < 150 && state.phase !== 'finished'; i += 1) {
+      const before = active(state);
+      if (!before.isBot) {
+        state = act(state, { type: 'skip' });
+        continue;
+      }
+      state = stepGunnyBotOrBoss(state).state;
+      const after = state.actors.find((a) => a.id === before.id);
+      if (before.playerType !== 'minion' || !after?.alive) continue;
+      marches += 1;
+      assert.notEqual(after.x, before.x, `${before.id} idled at x=${before.x}`);
+    }
+    assert.ok(marches > 0);
+  });
+});

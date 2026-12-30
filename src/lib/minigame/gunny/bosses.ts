@@ -152,6 +152,48 @@ export function executeBossTurn(
   };
 }
 
+const BOMBLING_TRIGGER_RANGE = 110;
+const MINION_STOP_RANGE = 62;
+export const MINION_TURN_DELAY = 1320;
+
+const nearestTo = (
+  minion: GunnyActorState,
+  players: readonly GunnyActorState[],
+): GunnyActorState =>
+  [...players].sort(
+    (a, b) => Math.abs(a.x - minion.x) - Math.abs(b.x - minion.x),
+  )[0];
+
+/**
+ * A Bombling that can neither explode nor take a step towards its target, for
+ * example at the edge of a chasm. Such turns would only make players wait.
+ */
+export function bomblingIsStranded(
+  state: GunnyGameState,
+  terrain: GunnyTerrain,
+  actor: GunnyActorState,
+): boolean {
+  if (actor.playerType !== 'minion' || actor.minionKind !== 'bombling') {
+    return false;
+  }
+  const players = state.actors.filter((a) => a.team === 1 && a.alive);
+  if (players.length === 0) return false;
+  const nearest = nearestTo(actor, players);
+  if (
+    Math.hypot(nearest.x - actor.x, nearest.y - actor.y) <=
+    BOMBLING_TRIGGER_RANGE
+  ) {
+    return false;
+  }
+  if (Math.abs(nearest.x - actor.x) < MINION_STOP_RANGE) return true;
+  const step = terrain.stepWalk(
+    actor.x,
+    actor.y,
+    nearest.x >= actor.x ? 1 : -1,
+  );
+  return !step.moved || step.fellIntoAbyss;
+}
+
 export function executeMinionTurn(
   state: GunnyGameState,
   terrain: GunnyTerrain,
@@ -164,15 +206,13 @@ export function executeMinionTurn(
   let projectiles: GunnyProjectileReplay[] = [];
 
   if (players.length > 0) {
-    const nearest = [...players].sort(
-      (a, b) => Math.abs(a.x - minion.x) - Math.abs(b.x - minion.x),
-    )[0];
+    const nearest = nearestTo(minion, players);
     const dir: -1 | 1 = nearest.x >= minion.x ? 1 : -1;
     minion.facing = dir;
 
     const walkSteps = minion.minionKind === 'bombling' ? 54 : 28;
     for (let s = 0; s < walkSteps; s += 1) {
-      if (Math.abs(nearest.x - minion.x) < 62) break;
+      if (Math.abs(nearest.x - minion.x) < MINION_STOP_RANGE) break;
       const step = terrain.stepWalk(minion.x, minion.y, dir);
       if (!step.moved || step.fellIntoAbyss) break;
       minion.x = step.x;
@@ -180,7 +220,7 @@ export function executeMinionTurn(
     }
 
     const dist = Math.hypot(nearest.x - minion.x, nearest.y - minion.y);
-    if (minion.minionKind === 'bombling' && dist <= 110) {
+    if (minion.minionKind === 'bombling' && dist <= BOMBLING_TRIGGER_RANGE) {
       const hit = dealDirectBossDamage(state, minion, nearest, minion.baseDamage, {
         burnTurns: 1,
         burnDamage: 85,
@@ -270,7 +310,7 @@ export function executeMinionTurn(
     }
   }
 
-  minion.delay += 1320;
+  minion.delay += MINION_TURN_DELAY;
   return {
     seq: nextReplaySeq,
     shooterId: minion.id,

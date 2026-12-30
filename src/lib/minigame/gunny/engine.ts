@@ -1,8 +1,10 @@
 import { planBotTurn } from '@/lib/minigame/gunny/aiBot';
 import { GUNNY_BOSSES } from '@/lib/minigame/gunny/bossCatalog';
 import {
+  bomblingIsStranded,
   executeBossTurn,
   executeMinionTurn,
+  MINION_TURN_DELAY,
   spawnNextBossRushWave,
   triggerTimedRaidWipe,
 } from '@/lib/minigame/gunny/bosses';
@@ -140,6 +142,7 @@ function maybeRotateChaosMutators(
 
 function advanceTurnQueue(
   state: GunnyGameState,
+  terrain: GunnyTerrain,
   rng: DeterministicRng,
   stepWind: boolean,
   extraBossEvents: GunnyBossEvent[],
@@ -168,7 +171,7 @@ function advanceTurnQueue(
     state.wind = state.windTenths / 10;
   }
 
-  for (let safety = 0; safety < 16; safety += 1) {
+  for (let safety = 0; safety < 64; safety += 1) {
     const living = state.actors.filter((a) => a.alive);
     if (living.length === 0 || checkMatchWinner(state)) return;
 
@@ -177,6 +180,12 @@ function advanceTurnQueue(
     const minDelay = nextActor.delay;
     for (const actor of living) {
       actor.delay = Math.max(0, actor.delay - minDelay);
+    }
+
+    // A Bombling with nowhere to go sits out instead of taking an empty turn.
+    if (bomblingIsStranded(state, terrain, nextActor)) {
+      nextActor.delay += MINION_TURN_DELAY;
+      continue;
     }
 
     const prevRound = state.roundNumber;
@@ -332,7 +341,7 @@ export function applyGunnyAction(
           actor.id,
         );
         if (!checkMatchWinner(state)) {
-          advanceTurnQueue(state, rng, true, extraBossEvents, statusTicks);
+          advanceTurnQueue(state, terrain, rng, true, extraBossEvents, statusTicks);
         }
         state.statusTicks = statusTicks;
         state.rngState = rng.state;
@@ -369,7 +378,7 @@ export function applyGunnyAction(
       actor.id,
     );
     if (!recordTimedRaidTurn(state, actor.team, extraBossEvents)) {
-      advanceTurnQueue(state, rng, true, extraBossEvents, statusTicks);
+      advanceTurnQueue(state, terrain, rng, true, extraBossEvents, statusTicks);
     }
     state.statusTicks = statusTicks;
     state.rngState = rng.state;
@@ -637,7 +646,7 @@ export function applyGunnyAction(
     recordTimedRaidTurn(state, actor.team, extraBossEvents);
 
   if (!finishedAfterShot && !finishedAfterTimer && !checkMatchWinner(state)) {
-    advanceTurnQueue(state, rng, true, extraBossEvents, statusTicks);
+    advanceTurnQueue(state, terrain, rng, true, extraBossEvents, statusTicks);
   }
 
   const replay: GunnyShotReplay = {
@@ -693,6 +702,7 @@ export function stepGunnyBotOrBoss(prevState: GunnyGameState): {
     if (!checkMatchWinner(state)) {
       advanceTurnQueue(
         state,
+        terrain,
         rng,
         actor.playerType === 'boss',
         extraBossEvents,

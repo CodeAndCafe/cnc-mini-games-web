@@ -493,6 +493,8 @@ export class GunnyMatchController {
       if (isTurnEnding(action)) {
         this.endingTurn = false;
         this.dropPredictedShot();
+        // A shot that arrived meanwhile was waiting behind the predicted one.
+        this.showQueuedShot();
       }
       if (reply.error) this.toast(reply.error);
       this.releaseHeldSnapshot();
@@ -632,6 +634,8 @@ export class GunnyMatchController {
       current.post = post;
       return;
     }
+    // The server moved on without confirming my shot: its flight can never end.
+    this.dropPredictedShot();
     const byBot =
       post.actors.find((a) => a.id === replay.shooterId)?.isBot ?? true;
     this.queuedShot = {

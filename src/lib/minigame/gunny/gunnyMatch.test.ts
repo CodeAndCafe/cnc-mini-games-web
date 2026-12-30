@@ -553,3 +553,38 @@ describe('Gunny Layered Hand-Painted Terrain Surface & Themes (#273)', () => {
     }
   });
 });
+
+describe('Gunny shots that arrive out of step', () => {
+  /** The room as it looks once a bot has fired after my turn ended. */
+  function roomAfterBotShot(state: GunnyGameState, version: number) {
+    let next = applyGunnyAction(state, { type: 'skip' }, 'me').state;
+    const seq = next.lastShotReplay?.seq ?? 0;
+    for (let i = 0; i < 5 && (next.lastShotReplay?.seq ?? 0) === seq; i += 1) {
+      next = stepGunnyBotOrBoss(next).state;
+    }
+    assert.notEqual(next.lastShotReplay?.shooterId, 'me');
+    return { id: 'room', version, gameState: next } as unknown as GunnyRoomSnapshot;
+  }
+
+  it('drops my unconfirmed shot when the server has moved on to another shooter', () => {
+    const { server, match, shoot } = setup();
+    shoot();
+    assert.equal(match.playback?.post, null);
+    server.stream(roomAfterBotShot(server.state, 9));
+    assert.notEqual(match.playback?.replay.shooterId, 'me');
+    match.stop();
+  });
+
+  it('shows the waiting shot after my own was refused', async () => {
+    const { server, match, shoot, clock } = setup();
+    server.override = { room: null, offline: false, error: 'late' };
+    shoot();
+    clock.now += 5000;
+    server.stream(roomAfterBotShot(server.state, 9));
+    await server.answer();
+    clock.now += 5000;
+    await wait(1100);
+    assert.ok(match.playback?.post, 'the bot shot must be on screen');
+    match.stop();
+  });
+});
