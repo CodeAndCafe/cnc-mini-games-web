@@ -85,7 +85,10 @@ export function renderBomberFrame(
 
   if (fx.shakeTime > 0 && fx.shakeIntensity > 0) {
     const mag = fx.shakeIntensity * (fx.shakeTime > 0.1 ? 1 : fx.shakeTime * 10);
-    ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    ctx.translate(
+      Math.sin(nowSec * 90) * mag * 0.5,
+      Math.cos(nowSec * 110) * mag * 0.5,
+    );
   }
   ctx.translate(offsetX, offsetY);
 

@@ -191,6 +191,39 @@ export function findPairedPortal(
   return best;
 }
 
+const ACTOR_RADIUS = 0.34;
+/** How far past the tile center an actor stands when a wall stops it. */
+const WALL_REST_OFFSET = 0.5 - ACTOR_RADIUS - 0.001;
+
+/** Stops at the wall face. Never pulls the actor back, which would jitter. */
+function restAgainstWall(
+  current: number,
+  next: number,
+  center: number,
+  sign: number,
+): number {
+  const limit = center + sign * WALL_REST_OFFSET;
+  return sign > 0
+    ? Math.max(current, Math.min(next, limit))
+    : Math.min(current, Math.max(next, limit));
+}
+
+/**
+ * Bots choose again every frame from the tile they stand on. Walking on to the
+ * center of that tile first keeps them from flipping back and forth on its edge.
+ */
+export function commitBotDirection(
+  bot: { x: number; y: number; col: number; row: number },
+  facing: BomberDirection,
+  wanted: BomberDirection | null,
+): BomberDirection | null {
+  if (!wanted) return null;
+  const { dx, dy } = directionDelta(facing);
+  const remaining =
+    (bot.col + 0.5 - bot.x) * dx + (bot.row + 0.5 - bot.y) * dy;
+  return remaining > 0.02 ? facing : wanted;
+}
+
 /**
  * Arcade Bomber sub-tile movement with corner-assist sliding.
  * Prevents snagging on pillar corners when slightly misaligned on the perpendicular axis.
@@ -212,7 +245,7 @@ export function moveEntityWithCornerAssist(
   const curRow = Math.floor(entity.y);
   const centerX = curCol + 0.5;
   const centerY = curRow + 0.5;
-  const radius = 0.34;
+  const radius = ACTOR_RADIUS;
 
   let nextX = entity.x + dx * step;
   let nextY = entity.y + dy * step;
@@ -242,6 +275,12 @@ export function moveEntityWithCornerAssist(
       if (Math.abs(offY) > 0.08 && Math.abs(offY) < 0.46) {
         const shiftRow = offY > 0 ? curRow - 1 : curRow + 1;
         if (
+          !isTileSolidForEntity(state, curCol, shiftRow, {
+            ghostPhase: options?.ghostPhase,
+            entityId: entity.id,
+            currentCol: curCol,
+            currentRow: curRow,
+          }) &&
           !isTileSolidForEntity(state, probeCol, shiftRow, {
             moveDir: dir,
             ghostPhase: options?.ghostPhase,
@@ -256,7 +295,7 @@ export function moveEntityWithCornerAssist(
           return true;
         }
       }
-      nextX = dx > 0 ? Math.min(entity.x, centerX) : Math.max(entity.x, centerX);
+      nextX = restAgainstWall(entity.x, nextX, centerX, dx);
     } else if (Math.abs(offY) > 0.01) {
       nextY = entity.y + Math.sign(offY) * alignStep;
     }
@@ -282,6 +321,12 @@ export function moveEntityWithCornerAssist(
       if (Math.abs(offX) > 0.08 && Math.abs(offX) < 0.46) {
         const shiftCol = offX > 0 ? curCol - 1 : curCol + 1;
         if (
+          !isTileSolidForEntity(state, shiftCol, curRow, {
+            ghostPhase: options?.ghostPhase,
+            entityId: entity.id,
+            currentCol: curCol,
+            currentRow: curRow,
+          }) &&
           !isTileSolidForEntity(state, shiftCol, probeRow, {
             moveDir: dir,
             ghostPhase: options?.ghostPhase,
@@ -296,7 +341,7 @@ export function moveEntityWithCornerAssist(
           return true;
         }
       }
-      nextY = dy > 0 ? Math.min(entity.y, centerY) : Math.max(entity.y, centerY);
+      nextY = restAgainstWall(entity.y, nextY, centerY, dy);
     } else if (Math.abs(offX) > 0.01) {
       nextX = entity.x + Math.sign(offX) * alignStep;
     }

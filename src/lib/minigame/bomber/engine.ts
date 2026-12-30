@@ -17,6 +17,7 @@ import {
 } from '@/lib/minigame/bomber/engineDamage';
 import {
   allocEntityId,
+  commitBotDirection,
   emitBomberEvent,
   getTileAt,
   moveEntityWithCornerAssist,
@@ -537,6 +538,9 @@ export function stepBomberTick(
     if (effectiveDir && player.skullCurse === 'reverse') {
       effectiveDir = invertDirection(effectiveDir);
     }
+    if (player.isBot) {
+      effectiveDir = commitBotDirection(player, player.facing, effectiveDir);
+    }
 
     // Ice tile gliding continues in slideDir when no direction pressed
     const onIce = getTileAt(state, player.col, player.row) === 'ice';
@@ -573,7 +577,11 @@ export function stepBomberTick(
     }
 
     const acted =
-      moved || input.plantBomb || input.detonateRemote || input.throwBomb;
+      moved ||
+      input.moveDir !== null ||
+      input.plantBomb ||
+      input.detonateRemote ||
+      input.throwBomb;
     if (!player.isBot) {
       if (acted) {
         player.afkTimer = 0;

@@ -17,6 +17,7 @@ import {
   createBomberMatch,
   stepBomberTick,
 } from '@/lib/minigame/bomber/engine';
+import { BomberSnapshotSmoother } from '@/lib/minigame/bomber/snapshotSmoother';
 import {
   type BomberSfxName,
   playBomberSfx,
@@ -100,6 +101,7 @@ export class BomberMatchController {
   private lastHudSyncMs = 0;
   private lastOnlineMoveSentMs = 0;
   private lastOnlineMoveDir: BomberDirection | null = null;
+  private readonly smoother = new BomberSnapshotSmoother();
 
   private moveDir: BomberDirection | null = null;
   private pendingPlant = false;
@@ -142,6 +144,9 @@ export class BomberMatchController {
         ? options.myActorId
         : (this.state.players[0]?.id ?? 'p1');
     this.lastProcessedEventSeq = this.state.eventSeq;
+    if (!this.isOffline) {
+      this.smoother.accept(this.state, performance.now());
+    }
     this.hudSnapshot = this.buildHudSnapshot();
   }
 
@@ -330,8 +335,13 @@ export class BomberMatchController {
 
       this.state = stepBomberTick(this.state, dtSec, inputs);
       this.drainNewEvents();
-    } else if (this.moveDir && this.roomId) {
-      if (nowMs - this.lastOnlineMoveSentMs >= 130) {
+    } else {
+      this.smoother.advance(this.state, nowMs);
+      if (
+        this.moveDir &&
+        this.roomId &&
+        nowMs - this.lastOnlineMoveSentMs >= 130
+      ) {
         this.lastOnlineMoveSentMs = nowMs;
         void submitBomberAction(
           this.roomId,
@@ -366,6 +376,7 @@ export class BomberMatchController {
     }
     if (room.gameState) {
       this.state = room.gameState;
+      this.smoother.accept(this.state, performance.now());
       this.drainNewEvents();
       if (
         (this.state.phase === 'finished' ||
@@ -374,8 +385,11 @@ export class BomberMatchController {
       ) {
         this.finishedNotified = true;
         this.handleMatchCompletion();
+        this.publish(true);
+        return;
       }
-      this.publish(true);
+      // Snapshots arrive 12 times a second: only re-render when the HUD changes.
+      this.publish(false);
     }
   }
 
@@ -549,6 +563,20 @@ export class BomberMatchController {
       next.myPlayer?.flameRange === this.hudSnapshot.myPlayer?.flameRange &&
       next.myPlayer?.hasShield === this.hudSnapshot.myPlayer?.hasShield &&
       next.myPlayer?.duckFamiliar === this.hudSnapshot.myPlayer?.duckFamiliar &&
+      next.myPlayer?.bombsPlaced === this.hudSnapshot.myPlayer?.bombsPlaced &&
+      next.myPlayer?.hasKick === this.hudSnapshot.myPlayer?.hasKick &&
+      next.myPlayer?.hasThrow === this.hudSnapshot.myPlayer?.hasThrow &&
+      next.myPlayer?.hasRemote === this.hudSnapshot.myPlayer?.hasRemote &&
+      next.myPlayer?.hasPierce === this.hudSnapshot.myPlayer?.hasPierce &&
+      next.myPlayer?.hasIceBomb === this.hudSnapshot.myPlayer?.hasIceBomb &&
+      next.myPlayer?.skullCurse === this.hudSnapshot.myPlayer?.skullCurse &&
+      next.matchId === this.hudSnapshot.matchId &&
+      next.myActorId === this.hudSnapshot.myActorId &&
+      next.verifiedResult === this.hudSnapshot.verifiedResult &&
+      next.maxChain === this.hudSnapshot.maxChain &&
+      next.bugShardsFound === this.hudSnapshot.bugShardsFound &&
+      next.bossNameVi === this.hudSnapshot.bossNameVi &&
+      next.bossPhase === this.hudSnapshot.bossPhase &&
       next.bossHp === this.hudSnapshot.bossHp
     ) {
       return;
