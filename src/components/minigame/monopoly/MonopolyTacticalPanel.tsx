@@ -55,7 +55,9 @@ function getTacticalPhaseLabelVi(phase: GamePhase): string {
     case 'tax_choice':
       return 'Chọn cách nộp Thuế';
     case 'utility_card_roll':
-      return 'Tung xúc xắc Tiện Ích (x10)';
+      return 'Tung xúc xắc Tiện Ích (120K x điểm)';
+    case 'upgrade_decision':
+      return 'Nâng cấp nhà (+1 cấp)';
     default:
       return getPhaseLabelVi(phase);
   }
@@ -207,7 +209,9 @@ export const MonopolyPrimaryCta = memo(function MonopolyPrimaryCta({
         )}
       >
         <Zap className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="truncate">Tung Xúc Xắc Công Ty Tiện Ích (x10)</span>
+        <span className="truncate">
+          Tung Xúc Xắc Công Ty Tiện Ích (120K x điểm)
+        </span>
       </button>
     );
   }
@@ -278,6 +282,61 @@ export const MonopolyPrimaryCta = memo(function MonopolyPrimaryCta({
           <span className="truncate">
             {skipAuction ? 'Bỏ Qua (Không Đấu Giá)' : 'Đấu Giá Bắt Buộc'}
           </span>
+        </button>
+      </div>
+    );
+  }
+
+  if (
+    gameState.phase === 'upgrade_decision' &&
+    isMyExpectedAction &&
+    typeof gameState.pendingUpgradeTileIndex === 'number'
+  ) {
+    const upgradeTile = getTileSpec(gameState.pendingUpgradeTileIndex);
+    const upgradeProp = gameState.properties[upgradeTile.index];
+    const currentLevel = upgradeProp
+      ? upgradeProp.hotel
+        ? 5
+        : upgradeProp.houses
+      : 0;
+    const nextLevel = Math.min(5, currentLevel + 1);
+    const cost = upgradeTile.houseCost ?? 0;
+    const canAfford = (localPlayer?.cash ?? 0) >= cost;
+    const nextLabel = nextLevel === 5 ? 'Khách Sạn' : `Nhà #${nextLevel}`;
+    return (
+      <div
+        className={cn('grid gap-2', compact ? 'grid-cols-2' : 'grid-cols-1')}
+      >
+        <button
+          type="button"
+          disabled={submitting || !canAfford}
+          onClick={() =>
+            onAction({
+              type: 'upgrade_property',
+              tileIndex: upgradeTile.index,
+            })
+          }
+          className={cn(
+            'inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/25 hover:brightness-110 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm',
+            TACTILE_CTA_MOTION,
+          )}
+        >
+          <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            Nâng {nextLabel} (-{formatVndK(cost)})
+          </span>
+        </button>
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={() => onAction({ type: 'skip_upgrade' })}
+          className={cn(
+            'inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-extrabold text-[var(--ink-primary)] hover:border-amber-500/50 disabled:pointer-events-none disabled:opacity-50 sm:text-sm',
+            TACTILE_CTA_MOTION,
+          )}
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Bỏ Qua Nâng Cấp</span>
         </button>
       </div>
     );
@@ -531,6 +590,14 @@ export const MonopolyTacticalPanel = memo(function MonopolyTacticalPanel({
     isChoreographyBusy && gameState.phase === 'card_reveal'
       ? (logEvents.find((e) => e.type === 'card_drawn')?.seq ?? null)
       : null;
+  const upgradeTile =
+    gameState.phase === 'upgrade_decision' &&
+    typeof gameState.pendingUpgradeTileIndex === 'number'
+      ? getTileSpec(gameState.pendingUpgradeTileIndex)
+      : null;
+  const upgradeProp = upgradeTile
+    ? gameState.properties[upgradeTile.index]
+    : undefined;
 
   return (
     <aside
@@ -578,6 +645,47 @@ export const MonopolyTacticalPanel = memo(function MonopolyTacticalPanel({
             <button
               type="button"
               onClick={() => onSelectTile(buyTile.index)}
+              className="mt-2 inline-flex min-h-[32px] items-center text-[11px] font-bold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+            >
+              Xem chi tiết bảng giá Sổ Đỏ
+            </button>
+          </div>
+        ) : null}
+
+        {/* Upgrade-tile mini summary */}
+        {upgradeTile &&
+        upgradeProp &&
+        isMyExpectedAction &&
+        !isChoreographyBusy ? (
+          <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-bold text-[var(--ink-primary)]">
+                {upgradeTile.nameVi}
+              </p>
+              <span className="rounded-md bg-emerald-600/15 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
+                Lần ghé #{upgradeProp.ownerVisits ?? 2}
+              </span>
+            </div>
+            {upgradeTile.rents ? (
+              <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
+                {upgradeProp.houses === 0
+                  ? 'Đất trống'
+                  : `${upgradeProp.houses} Nhà`}{' '}
+                -&gt;{' '}
+                {upgradeProp.houses >= 4
+                  ? 'Khách Sạn'
+                  : `${upgradeProp.houses + 1} Nhà`}{' '}
+                · Tiền thuê mới{' '}
+                <strong className="text-emerald-700 dark:text-emerald-300">
+                  {formatVndK(
+                    upgradeTile.rents[Math.min(5, upgradeProp.houses + 1)],
+                  )}
+                </strong>
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => onSelectTile(upgradeTile.index)}
               className="mt-2 inline-flex min-h-[32px] items-center text-[11px] font-bold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
             >
               Xem chi tiết bảng giá Sổ Đỏ

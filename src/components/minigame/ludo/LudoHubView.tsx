@@ -198,8 +198,9 @@ export function LudoHubView({
             </h1>
             <p className="text-sm leading-relaxed text-violet-100/90">
               Bàn cờ chuẩn Việt Nam chạy ngược chiều kim đồng hồ, quân ngựa điêu
-              khắc 3D bóng sơn mài, đi ngang đá thẳng đối thủ trên đường chạy và
-              khóa trọn 4 vương miện bậc 6-5-4-3!
+              khắc 3D bóng sơn mài, cản ngựa & đá chính xác bằng 1 viên xúc xắc,
+              dừng đúng cửa chuồng và leo từng bậc khóa trọn 4 vương miện
+              6-5-4-3!
             </p>
           </div>
 

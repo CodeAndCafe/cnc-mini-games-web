@@ -33,6 +33,7 @@ import {
 } from '@/lib/minigame/monopoly/engineMovement';
 import { applyAssetOrTradeAction } from '@/lib/minigame/monopoly/engineTradeAndAssets';
 import {
+  canUpgradeOnVisit,
   getActivePlayers,
   getPlayerById,
   getRuleMode,
@@ -187,6 +188,7 @@ export function createMonopolyGame(
       houses: 0,
       hotel: false,
       mortgaged: false,
+      ownerVisits: 0,
     };
   }
 
@@ -214,6 +216,7 @@ export function createMonopolyGame(
     canRollAgain: false,
     hasRolledThisTurn: false,
     pendingBuyTileIndex: null,
+    pendingUpgradeTileIndex: null,
     activeAuction: null,
     activeTrade: null,
     pendingDebt: null,
@@ -307,6 +310,7 @@ export function applyMonopolyAction(
       state.lastDice = dice;
       state.lastDiceWasDoubles = isDoubles;
       state.hasRolledThisTurn = true;
+      state.pendingUpgradeTileIndex = null;
       state.activeTrade = null;
       state.lastDrawnCard = null;
       state.pendingJailEntry = null;
@@ -351,7 +355,7 @@ export function applyMonopolyAction(
         throw new Error('Player is not in Jail');
       }
       if (actor.cash < MONOPOLY_CONSTANTS.JAIL_BAIL) {
-        throw new Error('Insufficient cash to pay 500K jail bail');
+        throw new Error('Insufficient cash to pay 750K jail bail');
       }
       actor.cash -= MONOPOLY_CONSTANTS.JAIL_BAIL;
       if (state.rules.freeParkingPot) {
@@ -493,6 +497,7 @@ export function applyMonopolyAction(
       actor.cash -= tile.price;
       prop.ownerId = actor.id;
       prop.mortgaged = false;
+      prop.ownerVisits = 1;
       state.pendingBuyTileIndex = null;
 
       emitEvent(state, {
@@ -510,6 +515,11 @@ export function applyMonopolyAction(
     }
 
     case 'decline_property': {
+      if (state.phase === 'upgrade_decision' && currentPlayer.id === actorId) {
+        state.pendingUpgradeTileIndex = null;
+        resumeAfterPostAction(state);
+        break;
+      }
       if (
         state.phase !== 'buy_decision' ||
         currentPlayer.id !== actorId ||
@@ -531,6 +541,59 @@ export function applyMonopolyAction(
         break;
       }
       startAuctionForTile(state, state.pendingBuyTileIndex, 'declined_purchase');
+      break;
+    }
+
+    case 'upgrade_property':
+    case 'build_house': {
+      if (
+        state.phase !== 'upgrade_decision' ||
+        currentPlayer.id !== actorId ||
+        state.pendingUpgradeTileIndex === null ||
+        state.pendingUpgradeTileIndex === undefined
+      ) {
+        throw new Error('No property upgrade decision active');
+      }
+      const tileIndex = state.pendingUpgradeTileIndex;
+      if (action.tileIndex !== undefined && action.tileIndex !== tileIndex) {
+        throw new Error('Cannot build: visit_upgrade_only');
+      }
+      const check = canUpgradeOnVisit(state, actorId, tileIndex);
+      if (!check.allowed) {
+        throw new Error(`Cannot upgrade property: ${check.reason ?? 'invalid'}`);
+      }
+      const prop = state.properties[tileIndex];
+      const tile = getTileSpec(tileIndex);
+      actor.cash -= check.cost;
+      if (check.isHotelUpgrade) {
+        prop.houses = 0;
+        prop.hotel = true;
+        state.bankHotelsRemaining -= 1;
+        state.bankHousesRemaining += MONOPOLY_CONSTANTS.MAX_HOUSES_PER_TILE;
+      } else {
+        prop.houses += 1;
+        state.bankHousesRemaining -= 1;
+      }
+      state.pendingUpgradeTileIndex = null;
+      const visitNo = prop.ownerVisits ?? 2;
+      emitEvent(state, {
+        type: 'house_built',
+        actorId,
+        tileIndex,
+        amount: check.cost,
+        messageVi: `${actor.displayName} nâng cấp ${check.isHotelUpgrade ? 'Khách Sạn' : `Nhà #${prop.houses}`} tại ${tile.nameVi} (lần ghé #${visitNo}, ${formatVndK(check.cost)}).`,
+        messageEn: `${actor.displayName} upgraded to ${check.isHotelUpgrade ? 'a Hotel' : `House #${prop.houses}`} on ${tile.nameEn} (visit #${visitNo}, ${formatVndK(check.cost, { locale: 'en' })}).`,
+      });
+      resumeAfterPostAction(state);
+      break;
+    }
+
+    case 'skip_upgrade': {
+      if (state.phase !== 'upgrade_decision' || currentPlayer.id !== actorId) {
+        throw new Error('No property upgrade decision active');
+      }
+      state.pendingUpgradeTileIndex = null;
+      resumeAfterPostAction(state);
       break;
     }
 
@@ -698,7 +761,7 @@ export function applyMonopolyAction(
       const reason =
         choice === 'percent'
           ? 'Thuế Thu Nhập (10% tài sản)'
-          : 'Thuế Thu Nhập (2.000K cố định)';
+          : `Thuế Thu Nhập (${formatVndK(pending.fixedAmount)} cố định)`;
       const paid = chargeBankOrFreeParking(state, actor, amount, reason, {
         goesToFreeParking: true,
         resumePhase: 'turn_end',
@@ -747,6 +810,11 @@ export function applyMonopolyAction(
     }
 
     case 'end_turn': {
+      if (state.phase === 'upgrade_decision' && currentPlayer.id === actorId) {
+        state.pendingUpgradeTileIndex = null;
+        resumeAfterPostAction(state);
+        break;
+      }
       if (state.phase !== 'turn_end' || currentPlayer.id !== actorId) {
         throw new Error('Cannot end turn right now');
       }

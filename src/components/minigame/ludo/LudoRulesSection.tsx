@@ -24,9 +24,10 @@ export function LudoRulesSection() {
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-violet-100/90">
           Nắm vững toàn bộ quy tắc Cờ Cá Ngựa Việt Nam chuẩn ngược chiều kim
-          đồng hồ trên đường đua 56 ô: tung Đôi hoặc 1-6 để xuất chuồng, đi
-          ngang qua đối thủ trên đường chạy đá thẳng về chuồng và khóa trọn 4
-          vương miện bậc 6-5-4-3 để vô địch!
+          đồng hồ trên đường đua 56 ô: chỉ tung Đôi hoặc 1-6 mới xuất chuồng và
+          được đổ tiếp, cản ngựa trên đường chạy, đá chính xác bằng 1 viên xúc
+          xắc, dừng đúng ô Cửa Chuồng rồi leo bậc từ từ khóa trọn 4 vương miện
+          bậc 6-5-4-3!
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -63,13 +64,15 @@ export function LudoRulesSection() {
             </li>
             <li>
               <strong>Di chuyển linh hoạt:</strong> Có thể đi tách từng viên xúc
-              xắc cho 2 quân ngựa khác nhau hoặc cộng gộp 2 viên cho 1 quân ngựa
-              duy nhất.
+              xắc cho 2 quân ngựa khác nhau hoặc cộng gộp 2 viên trên đường đua
+              (khi đường đi thông thoáng và không dùng tổng 2 viên để đá ngựa
+              hay lên chuồng).
             </li>
             <li>
-              <strong>Thêm lượt & Tam Đôi:</strong> Tung Đôi, 1-6, Đá Ngựa hoặc
-              Khóa Vương Miện đều được thưởng <strong>+1 lượt</strong>. Riêng
-              tung <strong>3 lần Đôi liên tiếp</strong> sẽ bị Tam Đôi mất lượt!
+              <strong>Đổ tiếp & Tam Đôi:</strong> <strong>Chỉ có Đôi hoặc 1-6</strong>{' '}
+              mới được đổ tiếp (đá ngựa và khóa vương miện không thưởng thêm
+              lượt). Riêng tung <strong>3 lần Đôi liên tiếp</strong> sẽ bị Tam
+              Đôi mất lượt!
             </li>
           </ul>
         </section>
@@ -82,12 +85,13 @@ export function LudoRulesSection() {
           <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-[var(--ink-secondary)]">
             <li>
               <strong>Xuất chuồng nhanh:</strong> Chỉ cần tung ra <strong>1</strong>{' '}
-              hoặc <strong>6</strong> là được xuất chuồng ngay (tung 6 được
-              thưởng +1 lượt).
+              hoặc <strong>6</strong> là được xuất chuồng ngay (tung 6 được đổ
+              tiếp; đá ngựa và khóa vương miện không tặng thêm lượt).
             </li>
             <li>
               <strong>Ô Tăng Tốc (+3):</strong> Dừng chân trên các ô Boost sẽ
-              tự động phi vọt thêm 3 bước liên tiếp.
+              phi vọt tối đa 3 bước liên tiếp (tự dừng trước quân cản đường và
+              chỉ đá ở ô đáp cuối nếu trống khiên).
             </li>
             <li>
               <strong>Ô Bí Ẩn (?):</strong> Kích hoạt ngẫu nhiên 1 trong 4 hiệu
@@ -100,20 +104,20 @@ export function LudoRulesSection() {
         <section className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
           <h3 className="inline-flex items-center gap-2 text-base font-black text-[var(--ink-primary)]">
             <Swords className="h-4 w-4 text-rose-500" aria-hidden="true" />
-            3. Luật Đá Ngựa Trên Đường Đi & Ô Ngôi Sao An Toàn
+            3. Luật Cản Ngựa, Đá Ngựa Chính Xác & Ô Ngôi Sao
           </h3>
           <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-[var(--ink-secondary)]">
             <li>
-              <strong>Đi ngang qua đá thẳng về chuồng:</strong> Trên vòng đua 56
-              ô ngược chiều kim đồng hồ, khi quân ngựa phi qua hoặc đáp trúng ô
-              có ngựa đối thủ sẽ <strong>đá bay toàn bộ đối thủ trên đường đi</strong>{' '}
-              về lại chuồng gốc và thưởng ngay +1 lượt!
+              <strong>Đá ngựa đúng số 1 viên xúc xắc:</strong> Phải có{' '}
+              <strong>1 viên xúc xắc trùng chính xác số bước tới ngựa đối thủ</strong>{' '}
+              và không có quân cản giữa đường mới được đá đối thủ về chuồng.
+              Không đá quét ngang đường và không cộng gộp 2 viên để đá trực
+              tiếp!
             </li>
             <li>
-              <strong>Quân đồng minh & Cột chuồng 1-6:</strong> Được phép chạy
-              vượt qua quân cùng màu trên đường đua (nhưng không dừng đè lên
-              cùng ô). Riêng trong <strong>cột chuồng 6 bậc</strong> vẫn giữ luật
-              không nhảy vượt quân phía trước.
+              <strong>Luật cản ngựa trên đường chạy:</strong> Quân ngựa không
+              được nhảy vượt qua bất kỳ quân nào (cùng màu hay đối thủ) đang
+              chắn trên các ô giữa đường.
             </li>
             <li>
               <strong>Ô Ngôi Sao An Toàn:</strong> 4 ô Ngôi Sao Vàng ở 4 góc
@@ -125,21 +129,28 @@ export function LudoRulesSection() {
         <section className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
           <h3 className="inline-flex items-center gap-2 text-base font-black text-[var(--ink-primary)]">
             <Crown className="h-4 w-4 text-amber-500" aria-hidden="true" />
-            4. Leo Chuồng Khóa Vương Miện (6 -&gt; 5 -&gt; 4 -&gt; 3)
+            4. Đứng Đúng Cửa Chuồng & Leo Bậc Từ Từ (6 -&gt; 5 -&gt; 4 -&gt; 3)
           </h3>
           <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-[var(--ink-secondary)]">
             <li>
-              Đi hết 56 ô sẽ rẽ vào cột chuồng 6 bậc màu riêng của bạn (bậc 1
-              đến bậc 6).
+              <strong>Dừng đúng ô Cửa Chuồng:</strong> Trước khi lên chuồng,
+              quân ngựa bắt buộc phải đi vừa khít và đứng đúng ô{' '}
+              <strong>Cửa Chuồng</strong> (ô mũi tên trước cột màu của bạn),
+              không được đi lố từ đường đua vào thẳng bậc chuồng.
             </li>
             <li>
-              Quân đầu tiên chạm <strong>bậc 6</strong> sẽ khóa Vương Miện vĩnh
-              viễn; các quân tiếp theo khóa lần lượt <strong>bậc 5</strong>,{' '}
-              <strong>bậc 4</strong> và <strong>bậc 3</strong>.
+              <strong>Vào chuồng & Leo bậc từ từ:</strong> Khi đang đứng ở Cửa
+              Chuồng, đổ đúng <strong>1 viên xúc xắc (1..6)</strong> sẽ lên thẳng
+              bậc tương ứng (ví dụ đổ <strong>6</strong> lên thẳng{' '}
+              <strong>bậc 6</strong>). Nếu chọn vào <strong>bậc 2</strong>, bạn
+              phải lần lượt đổ <strong>3, 4, 5, 6</strong> để leo từng bậc một
+              (không cộng gộp xúc xắc trong chuồng và không nhảy vượt quân cùng
+              màu).
             </li>
             <li>
-              Người đầu tiên khóa đủ <strong>4/4 Vương Miện</strong> sẽ kích
-              hoạt pháo hoa chiến thắng và cộng điểm ELO!
+              <strong>Khóa Vương Miện:</strong> Khóa lần lượt{' '}
+              <strong>bậc 6 -&gt; 5 -&gt; 4 -&gt; 3</strong>; người đầu tiên
+              khóa đủ <strong>4/4 Vương Miện</strong> sẽ vô địch!
             </li>
           </ul>
         </section>

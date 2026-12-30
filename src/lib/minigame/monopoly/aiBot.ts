@@ -20,6 +20,7 @@ import {
   canMortgageTile,
   canTradeTile,
   canUnmortgageTile,
+  canUpgradeOnVisit,
   computeSellBuildingPlan,
   getActivePlayers,
   getPlayerById,
@@ -571,6 +572,26 @@ export function decideBotAction(
         return { type: 'buy_property' };
       }
       return { type: 'decline_property' };
+    }
+
+    case 'upgrade_decision': {
+      if (bot.isBotTakeover) {
+        return { type: 'skip_upgrade' };
+      }
+      const tileIndex = state.pendingUpgradeTileIndex;
+      if (tileIndex === null || tileIndex === undefined) {
+        return { type: 'skip_upgrade' };
+      }
+      const check = canUpgradeOnVisit(state, bot.id, tileIndex);
+      if (!check.allowed) {
+        return { type: 'skip_upgrade' };
+      }
+      const reserve =
+        difficulty === 'hard' ? 400 : difficulty === 'medium' ? 750 : 1_200;
+      if (check.isHotelUpgrade || bot.cash - check.cost >= reserve) {
+        return { type: 'upgrade_property', tileIndex };
+      }
+      return { type: 'skip_upgrade' };
     }
 
     case 'jail_decision': {

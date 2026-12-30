@@ -2,11 +2,13 @@ import {
   LUDO_BOARD_THEMES,
   LUDO_COLOR_PALETTES,
 } from '@/lib/minigame/ludo/themes';
-import type {
-  LudoColor,
-  LudoGameState,
-  LudoHorseState,
-  LudoLegalMove,
+import {
+  type LudoColor,
+  type LudoGameState,
+  type LudoHorseState,
+  type LudoLegalMove,
+  LUDO_ENTRY_TRACK,
+  LUDO_TRACK_LENGTH,
 } from '@/lib/minigame/ludo/types';
 
 import {
@@ -144,7 +146,41 @@ export function renderLudoFrame(
   const centerPt = projectLudoGrid(7.5, 7.5, width, height, mode);
   const centerLift = is25D ? 5 : 0;
 
-  // 6. Interactive Move Preview (Marching-Ants Path + Multi-Sweep Kick Badges + Landing Beacon)
+  // 5b. Highlight active player's doorway tile (stepsFromStart === 55) when a horse approaches/awaits entry
+  if (state.phase !== 'finished') {
+    const curPlayer = state.players[state.currentTurnIndex];
+    const nearDoorway = curPlayer?.horses.some(
+      (h) =>
+        h.location === 'track' &&
+        h.stepsFromStart >= LUDO_TRACK_LENGTH - 13 &&
+        h.stepsFromStart <= LUDO_TRACK_LENGTH - 1,
+    );
+    if (nearDoorway) {
+      const doorTrack = LUDO_ENTRY_TRACK[state.currentColor];
+      const doorPt = stepToGridCenter(
+        { zone: 'track', index: doorTrack },
+        state.currentColor,
+      );
+      const pulse = 0.88 + Math.sin(timeSec * 5.2) * 0.12;
+      ctx.save();
+      traceProjectedCircle(
+        ctx,
+        doorPt.x,
+        doorPt.y,
+        0.52 * pulse,
+        width,
+        height,
+        mode,
+        24,
+      );
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = '#fde047';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 6. Interactive Move Preview (Marching-Ants Path + Landing Capture / Stair Target Beacon)
   if (previewMove && previewMove.path.length > 0 && !timeline.isBusy) {
     const actorPlayer = state.players[state.currentTurnIndex];
     const actorHorse = actorPlayer?.horses[previewMove.horseIndex];
@@ -190,54 +226,6 @@ export function renderLudoFrame(
       const endProj = projectLudoGrid(end.x, end.y, width, height, mode);
       const beaconPulse = 0.84 + Math.sin(timeSec * 7.5) * 0.16;
 
-      // Highlight EVERY opponent along the pass-through sweep path that will be kicked!
-      const sweepTargets = previewMove.captureTargets ?? [];
-      const seenCapTracks = new Set<number>();
-      for (const cap of sweepTargets) {
-        if (cap.trackPos < 0 || seenCapTracks.has(cap.trackPos)) continue;
-        seenCapTracks.add(cap.trackPos);
-        const capPt = stepToGridCenter(
-          { zone: 'track', index: cap.trackPos },
-          cap.seatColor,
-        );
-        const capProj = projectLudoGrid(capPt.x, capPt.y, width, height, mode);
-        traceProjectedCircle(
-          ctx,
-          capPt.x,
-          capPt.y,
-          0.52 * beaconPulse,
-          width,
-          height,
-          mode,
-          24,
-        );
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.38)';
-        ctx.fill();
-        ctx.lineWidth = 2.8;
-        ctx.strokeStyle = '#ef4444';
-        ctx.stroke();
-
-        if (cap.trackPos !== previewMove.targetTrack) {
-          const mw = capProj.scale * 1.05;
-          const mh = capProj.scale * 0.42;
-          ctx.fillStyle = '#dc2626';
-          ctx.beginPath();
-          ctx.roundRect(
-            capProj.x - mw / 2,
-            capProj.y - capProj.scale * 1.02,
-            mw,
-            mh,
-            6,
-          );
-          ctx.fill();
-          ctx.fillStyle = '#fef08a';
-          ctx.font = `900 ${Math.max(8, Math.round(capProj.scale * 0.24))}px system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('ĐÁ!', capProj.x, capProj.y - capProj.scale * 0.81);
-        }
-      }
-
       traceProjectedCircle(
         ctx,
         end.x,
@@ -259,12 +247,12 @@ export function renderLudoFrame(
       ctx.stroke();
 
       const tag = previewMove.willCapture
-        ? sweepTargets.length > 1
-          ? `ĐÁ x${sweepTargets.length}!`
-          : 'ĐÁ!'
+        ? 'ĐÁ!'
         : previewMove.willCrown
           ? 'VỀ ĐÍCH!'
-          : `+${previewMove.dieValue}`;
+          : previewMove.targetHomeRank > 0
+            ? `Bậc ${previewMove.targetHomeRank}`
+            : `+${previewMove.dieValue}`;
       const badgeW = endProj.scale * 1.4;
       const badgeH = endProj.scale * 0.48;
       ctx.fillStyle = pathColor;

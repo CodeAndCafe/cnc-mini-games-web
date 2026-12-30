@@ -142,6 +142,12 @@ export function MonopolyWaitingLobby({
     { label: 'Số ghế', value: `${room.maxPlayers} người` },
     { label: 'Bộ luật', value: activePresetLabel },
     {
+      label: 'Nâng cấp nhà',
+      value: currentRules.visitUpgrade
+        ? 'Lên +1 cấp khi quay lại ô'
+        : 'Chuẩn đủ bộ màu',
+    },
+    {
       label: 'Giới hạn lượt',
       value:
         currentRules.turnLimit > 0

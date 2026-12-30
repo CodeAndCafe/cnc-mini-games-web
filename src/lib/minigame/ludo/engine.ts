@@ -218,7 +218,6 @@ function tryCaptureAtTrack(
     attacker.score += 350;
     victimPlayer.timesCaptured += 1;
     state.totalCaptures += 1;
-    state.pendingBonusTurn = true;
     capturedAny = true;
 
     emitEvent(state, {
@@ -244,24 +243,28 @@ function applyTurboBoostSteps(
 ): void {
   if (horse.location !== 'track' || extraSteps <= 0) return;
 
-  // Match Go advanceHorseBonusSteps: find furthest valid final landing distance
-  // d in 1..extraSteps (steps+d < 56, no own horse or shielded non-safe opponent
-  // on final cell), then sweep & kick all unshielded opponents along 1..d!
+  // Respect strict outer-track blocking (can ngua) and doorway stop (steps <= 55):
+  // never jump over any blocking horse; stop before intermediate horses and only
+  // capture on the final landing cell if unshielded and not a Safe Star.
+  const doorwaySteps = LUDO_TRACK_LENGTH - 1;
   let bestDist = 0;
-  for (let d = extraSteps; d >= 1; d -= 1) {
-    if (horse.stepsFromStart + d >= LUDO_TRACK_LENGTH) continue;
-    const landPos = (horse.trackPos + d) % LUDO_TRACK_LENGTH;
-    if (hasOwnHorseOnTrack(player, landPos)) continue;
-    const opps = findOpponentHorsesOnTrack(state, player.color, landPos);
-    if (
-      opps.length > 0 &&
-      !isSafeTrackTile(landPos) &&
-      opps.some((o) => o.horse.shielded)
-    ) {
-      continue;
+  for (let s = 1; s <= extraSteps; s += 1) {
+    if (horse.stepsFromStart + s > doorwaySteps) break;
+    const pos = (horse.trackPos + s) % LUDO_TRACK_LENGTH;
+    if (hasOwnHorseOnTrack(player, pos)) break;
+    const opps = findOpponentHorsesOnTrack(state, player.color, pos);
+    if (opps.length > 0) {
+      if (s < extraSteps) {
+        // Intermediate horse blocks jumping past it; stop right before it
+        break;
+      }
+      if (!isSafeTrackTile(pos) && opps.some((o) => o.horse.shielded)) {
+        break;
+      }
+      bestDist = s;
+      break;
     }
-    bestDist = d;
-    break;
+    bestDist = s;
   }
   if (bestDist <= 0) return;
 
@@ -286,12 +289,8 @@ function applyTurboBoostSteps(
     text: `TĂNG TỐC +${bestDist}!`,
   });
 
-  // Sweep-kick every unshielded opponent on non-Safe-Star cells traversed during boost!
-  for (const step of path) {
-    if (step.zone === 'track') {
-      tryCaptureAtTrack(state, player, horse.horseIndex, step.index);
-    }
-  }
+  // Landing-only capture on final boosted cell
+  tryCaptureAtTrack(state, player, horse.horseIndex, horse.trackPos);
 }
 
 function maybeTriggerTurboSpecialTiles(
@@ -507,7 +506,8 @@ export function applyLudoMove(
     const fromTrack = horse.location === 'track' ? horse.trackPos : undefined;
     horse.location = 'home';
     horse.trackPos = -1;
-    horse.stepsFromStart = LUDO_TRACK_LENGTH - 1;
+    // Canonical steps bookkeeping: doorway (55) + homeRank (never += dieValue!)
+    horse.stepsFromStart = LUDO_TRACK_LENGTH - 1 + move.targetHomeRank;
     horse.homeRank = move.targetHomeRank;
     horse.shielded = false;
     player.score += move.dieValue * 30;
@@ -522,18 +522,10 @@ export function applyLudoMove(
       path: move.path,
     });
 
-    // Pass-Through Sweep Kick on outer-track steps traversed before entering Home Ladder
-    for (const step of move.path) {
-      if (step.zone === 'track') {
-        tryCaptureAtTrack(state, player, horse.horseIndex, step.index);
-      }
-    }
-
     if (move.targetHomeRank === crownTarget) {
       horse.locked = true;
       player.horsesFinished = countLockedHorses(player);
       player.score += 500;
-      state.pendingBonusTurn = true;
 
       emitEvent(state, {
         type: 'horse_crown',
@@ -561,11 +553,9 @@ export function applyLudoMove(
       path: move.path,
     });
 
-    // Pass-Through Sweep Kick: kick every unshielded opponent on traversed track cells!
-    for (const step of move.path) {
-      if (step.zone === 'track') {
-        tryCaptureAtTrack(state, player, horse.horseIndex, step.index);
-      }
+    // Rule 1: Exact single-die landing capture only (never move_combined or pass-through)
+    if (move.actionType === 'move_die') {
+      tryCaptureAtTrack(state, player, horse.horseIndex, move.targetTrack);
     }
 
     maybeTriggerTurboSpecialTiles(state, player, horse);

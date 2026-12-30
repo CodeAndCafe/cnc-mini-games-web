@@ -5,6 +5,8 @@ import {
   type LudoHorseState,
   type LudoLegalMove,
   LUDO_COLOR_ORDER,
+  LUDO_ENTRY_TRACK,
+  LUDO_TRACK_LENGTH,
 } from '@/lib/minigame/ludo/types';
 
 import {
@@ -347,6 +349,25 @@ export function renderLudoGroundEffects3D(params: {
     }
   }
 
+  if (state.phase !== 'finished') {
+    const curPlayer = state.players[state.currentTurnIndex];
+    const nearDoorway = curPlayer?.horses.some(
+      (h) =>
+        h.location === 'track' &&
+        h.stepsFromStart >= LUDO_TRACK_LENGTH - 13 &&
+        h.stepsFromStart <= LUDO_TRACK_LENGTH - 1,
+    );
+    if (nearDoorway) {
+      const doorPt = stepToGridCenter(
+        { zone: 'track', index: LUDO_ENTRY_TRACK[state.currentColor] },
+        state.currentColor,
+      );
+      const [dx, dz] = gridToWorldXZ(doorPt.x, doorPt.y);
+      const doorPulse = 0.88 + 0.1 * Math.sin(elapsedSec * 5.2);
+      drawFxQuad(dx, 0.015, dz, doorPulse, doorPulse, [0.99, 0.88, 0.28], 0.85, 3);
+    }
+  }
+
   if (canSelectNow) {
     for (const mv of state.legalMoves) {
       const lastStep = mv.path[mv.path.length - 1];
@@ -388,18 +409,13 @@ export function renderLudoGroundEffects3D(params: {
         drawFxQuad(px, py, pz, 0.3 * pulse, 0.3 * pulse, col, 0.88, 4);
       });
 
-      if (previewMove.captureTargets && previewMove.captureTargets.length > 0) {
-        const seenCap = new Set<number>();
-        for (const cap of previewMove.captureTargets) {
-          if (cap.trackPos < 0 || seenCap.has(cap.trackPos)) continue;
-          seenCap.add(cap.trackPos);
-          const pt = stepToGridCenter(
-            { zone: 'track', index: cap.trackPos },
-            cap.seatColor,
-          );
-          const [cx, cz] = gridToWorldXZ(pt.x, pt.y);
-          drawFxQuad(cx, 0.019, cz, 0.94, 0.94, [0.98, 0.22, 0.22], 0.98, 2);
-        }
+      if (previewMove.willCapture && previewMove.targetTrack >= 0) {
+        const pt = stepToGridCenter(
+          { zone: 'track', index: previewMove.targetTrack },
+          state.currentColor,
+        );
+        const [cx, cz] = gridToWorldXZ(pt.x, pt.y);
+        drawFxQuad(cx, 0.019, cz, 0.94, 0.94, [0.98, 0.22, 0.22], 0.98, 2);
       }
     }
   }

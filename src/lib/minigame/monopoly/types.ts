@@ -127,6 +127,7 @@ export interface GameRulesConfig {
   noRentInJail?: boolean;
   skipAuctionOnDecline?: boolean;
   vietnamQuickWin?: boolean;
+  visitUpgrade?: boolean;
 }
 
 export type RuleMode = 'official' | 'house';
@@ -173,6 +174,8 @@ export interface PropertyState {
   houses: number;
   hotel: boolean;
   mortgaged: boolean;
+  /** Number of times the current owner has visited/owned this tile (1 on acquisition, 2+ on revisits). */
+  ownerVisits?: number;
 }
 
 export type AuctionReason = 'declined_purchase' | 'bank_bankruptcy';
@@ -266,6 +269,7 @@ export type GamePhase =
   | 'jail_decision'
   | 'jail_entry_confirm'
   | 'buy_decision'
+  | 'upgrade_decision'
   | 'auction'
   | 'card_reveal'
   | 'utility_card_roll'
@@ -378,6 +382,7 @@ export interface MonopolyGameState {
   canRollAgain: boolean;
   hasRolledThisTurn: boolean;
   pendingBuyTileIndex: number | null;
+  pendingUpgradeTileIndex?: number | null;
   activeAuction: AuctionState | null;
   activeTrade: TradeOffer | null;
   pendingDebt: PendingDebt | null;
@@ -446,6 +451,8 @@ export type ActionPayload =
   | { type: 'roll_dice' }
   | { type: 'buy_property' }
   | { type: 'decline_property' }
+  | { type: 'upgrade_property'; tileIndex?: number }
+  | { type: 'skip_upgrade' }
   | { type: 'auction_bid'; amount: number }
   | { type: 'auction_pass' }
   | { type: 'pay_jail_bail' }

@@ -12,13 +12,17 @@ import {
   calculateRent,
   canBuildOnTile,
   canDeclareBankruptcy,
+  canMortgageTile,
+  canTradeTile,
   CARD_BY_ID,
   CHANCE_CARDS,
   COMMUNITY_CHEST_CARDS,
   computeLiquidationValue,
+  computeSellBuildingPlan,
   createMonopolyGame,
   createSeededRng,
   decideBotAction,
+  DEFAULT_GAME_RULES,
   formatVndK,
   getExpectedActorId,
   getMonopolyRoom,
@@ -38,6 +42,7 @@ import {
   tryBuildSmartTradeProposal,
   VN_RULE_PRESETS,
 } from '@/lib/minigame/monopoly';
+import { verifyMonopolyResult } from '@/lib/minigame/verifier/verifyMonopoly';
 
 function createQueuedDiceRng(rolls: number[]): MonopolyRng {
   let idx = 0;
@@ -98,7 +103,7 @@ describe('Vietnamese Monopoly 40-tile board data, decks, tokens, and assets', ()
     assert.equal(BOARD_TILES[21].nameVi, 'Sa Pa - Fansipan');
     assert.equal(BOARD_TILES[39].nameVi, 'Landmark 81');
     assert.equal(BOARD_TILES[39].price, 4000);
-    assert.deepEqual(BOARD_TILES[39].rents, [500, 2000, 6000, 14000, 17000, 20000]);
+    assert.deepEqual(BOARD_TILES[39].rents, [650, 2500, 7500, 17500, 21250, 25000]);
 
     assert.equal(CHANCE_CARDS.length, 16);
     assert.equal(COMMUNITY_CHEST_CARDS.length, 16);
@@ -215,31 +220,31 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     assert.equal(state.players[1].cash, MONOPOLY_CONSTANTS.STARTING_CASH - 50);
   });
 
-  it('5. computes exact rent: monopoly 2x even with mortgaged sibling, Railroads & Utilities counting mortgaged, CH06/07 2x RR, CH08 new 2d6*100K', () => {
+  it('5. computes exact rent: monopoly 2x even with mortgaged sibling, Railroads & Utilities counting mortgaged, CH06/07 2x RR, CH08 new 2d6*120K', () => {
     let state = createTwoPlayerTestGame();
-    // Monopoly brown (1 & 3) owned by p2, with tile 3 mortgaged -> tile 1 STILL charges 2x base rent (40K)!
+    // Monopoly brown (1 & 3) owned by p2, with tile 3 mortgaged -> tile 1 STILL charges 2x base rent (60K)!
     state.properties[1].ownerId = 'p2';
     state.properties[3].ownerId = 'p2';
     state.properties[3].mortgaged = true;
-    assert.equal(calculateRent(state, 1, 5), 40);
+    assert.equal(calculateRent(state, 1, 5), 60);
     assert.equal(calculateRent(state, 3, 5), 0);
 
-    // Railroads: p2 owns 3 railroads (5, 15, 25) with 25 mortgaged -> landing on 5 pays 3-RR rent (1000K)!
+    // Railroads: p2 owns 3 railroads (5, 15, 25) with 25 mortgaged -> landing on 5 pays 3-RR rent (1400K)!
     state.properties[5].ownerId = 'p2';
     state.properties[15].ownerId = 'p2';
     state.properties[25].ownerId = 'p2';
     state.properties[25].mortgaged = true;
-    assert.equal(calculateRent(state, 5, 6), 1_000);
+    assert.equal(calculateRent(state, 5, 6), 1_400);
     assert.equal(calculateRent(state, 25, 6), 0);
 
-    // Utilities: p2 owns both 12 & 28 with 28 mortgaged -> landing on 12 pays 100x dice!
+    // Utilities: p2 owns both 12 & 28 with 28 mortgaged -> landing on 12 pays 120x dice!
     state.properties[12].ownerId = 'p2';
     state.properties[28].ownerId = 'p2';
     state.properties[28].mortgaged = true;
-    assert.equal(calculateRent(state, 12, 8), 800);
+    assert.equal(calculateRent(state, 12, 8), 960);
 
     // CH06 Nearest Railroad from tile 36 -> pauses in card_reveal first, then on acknowledge_card
-    // passes GO (+2000K) to Ga Ha Noi (tile 5) and pays 2x RR rent (2000K)!
+    // passes GO (+2000K) to Ga Ha Noi (tile 5) and pays 2x RR rent (2800K)!
     state.players[0].position = 34;
     state.chanceDeck = ['CH06'];
     const p1CashBefore = state.players[0].cash;
@@ -251,11 +256,11 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     assert.equal(state.lastDrawnCard?.sentiment, 'negative');
     state = applyMonopolyAction(state, 'p1', { type: 'acknowledge_card' });
     assert.equal(state.players[0].position, 5);
-    assert.equal(state.players[0].cash, p1CashBefore + 2000 - 2000);
-    assert.equal(state.players[1].cash, p2CashBefore + 2000);
+    assert.equal(state.players[0].cash, p1CashBefore + 2000 - 2800);
+    assert.equal(state.players[1].cash, p2CashBefore + 2800);
 
     // CH08 Nearest Utility from tile 36 -> pauses in card_reveal, then on acknowledge_card moves to tile 12 (+2000K),
-    // enters utility_card_roll, rolls fresh dice [5,5]=10 -> pays 1000K,
+    // enters utility_card_roll, rolls fresh dice [5,5]=10 -> pays 1200K,
     // and fresh doubles [5,5] must NOT increment doublesCount or grant extra roll!
     state = createTwoPlayerTestGame();
     state.properties[12].ownerId = 'p2';
@@ -272,8 +277,8 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     assert.equal(state.pendingUtilityRoll, true);
     state = applyMonopolyAction(state, 'p1', { type: 'roll_utility_dice' }, createQueuedDiceRng([5, 5]));
     assert.equal(state.pendingUtilityRoll, false);
-    assert.equal(state.players[0].cash, c1 + 2000 - 1000);
-    assert.equal(state.players[1].cash, c2 + 1000);
+    assert.equal(state.players[0].cash, c1 + 2000 - 1200);
+    assert.equal(state.players[1].cash, c2 + 1200);
     assert.equal(state.canRollAgain, false, 'CH08 utility roll doubles must NOT grant extra turn');
     assert.equal(state.players[0].doublesCount, 0);
   });
@@ -453,7 +458,7 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     assert.equal(s3.players[0].position, 16);
     assert.equal(s3.canRollAgain, false, 'Rolling doubles to exit Jail grants NO extra turn');
 
-    // Path D: 3rd failed roll -> forced 500K bail + move by that exact roll!
+    // Path D: 3rd failed roll -> forced 750K bail + move by that exact roll!
     let s4 = createTwoPlayerTestGame();
     s4.players[0].inJail = true;
     s4.players[0].jailTurns = 2;
@@ -463,7 +468,7 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     s4 = applyMonopolyAction(s4, 'p1', { type: 'roll_jail_doubles' }, createQueuedDiceRng([1, 3]));
     assert.equal(s4.players[0].inJail, false);
     assert.equal(s4.players[0].position, 14);
-    assert.equal(s4.players[0].cash, cashBefore - 500);
+    assert.equal(s4.players[0].cash, cashBefore - 750);
   });
 
   it('9. executes CH11 tile 36 -> 33 Khi Van double card_reveal pause, locked CH13 repairs, and multi-creditor CH15 bankruptcy', () => {
@@ -501,15 +506,15 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     s2.bankHousesRemaining = 24;
     s2.players[0].cash = 100;
     s2.players[0].position = 4;
-    s2.chanceDeck = ['CH13']; // 8 houses * 250K = 2000K locked!
+    s2.chanceDeck = ['CH13']; // 8 houses * 350K = 2800K locked!
     s2 = applyMonopolyAction(s2, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
     assert.equal(s2.phase, 'card_reveal');
     s2 = applyMonopolyAction(s2, 'p1', { type: 'acknowledge_card' });
     assert.equal(s2.phase, 'debt_resolution');
-    assert.equal(s2.pendingDebt?.amount, 2000);
+    assert.equal(s2.pendingDebt?.amount, 2800);
     assert.equal(s2.pendingDebt?.cardLocked, true);
     s2 = applyMonopolyAction(s2, 'p1', { type: 'sell_house', tileIndex: 1 });
-    assert.equal(s2.pendingDebt?.amount, 2000, 'Locked CH13 repair fee must NOT decrease when houses are sold');
+    assert.equal(s2.pendingDebt?.amount, 2800, 'Locked CH13 repair fee must NOT decrease when houses are sold');
 
     // CH15 Chairman multi-creditor bankruptcy: splits cash among opponents and auctions debtor properties!
     let s3 = createThreePlayerTestGame();
@@ -517,7 +522,7 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     s3.players[0].cash = 200;
     s3.properties[1].ownerId = 'p1';
     s3.properties[1].mortgaged = true;
-    s3.chanceDeck = ['CH15']; // 500K * 2 opponents = 1000K debt (> 200K liquidation value)
+    s3.chanceDeck = ['CH15']; // 650K * 2 opponents = 1300K debt (> 200K liquidation value)
     const p2Before = s3.players[1].cash;
     const p3Before = s3.players[2].cash;
     s3 = applyMonopolyAction(s3, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
@@ -602,16 +607,16 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     });
     assert.equal(state.ruleMode, 'house');
 
-    // Land on Income Tax (tile 4) -> 2000K enters Free Parking pot!
+    // Land on Income Tax (tile 4) -> 2500K enters Free Parking pot!
     state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 3]));
-    assert.equal(state.freeParkingPot, 2000);
+    assert.equal(state.freeParkingPot, 2500);
     state = applyMonopolyAction(state, 'p1', { type: 'end_turn' });
 
-    // p2 lands on Free Parking (tile 20) -> collects 2000K pot!
+    // p2 lands on Free Parking (tile 20) -> collects 2500K pot!
     state.players[1].position = 16;
     const p2Before = state.players[1].cash;
     state = applyMonopolyAction(state, 'p2', { type: 'roll_dice' }, createQueuedDiceRng([1, 3]));
-    assert.equal(state.players[1].cash, p2Before + 2000);
+    assert.equal(state.players[1].cash, p2Before + 2500);
     assert.equal(state.freeParkingPot, 0);
 
     // Double GO Salary on exact land (pos 36 + 4 = 0 -> +4000K!)
@@ -659,11 +664,11 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     assert.equal(CARD_BY_ID.CH09.amount, 500);
     assert.equal(CARD_BY_ID.CH12.effect, 'go_to_jail');
     assert.equal(CARD_BY_ID.CC11.effect, 'pay_bank');
-    assert.equal(CARD_BY_ID.CC11.amount, 500);
+    assert.equal(CARD_BY_ID.CC11.amount, 750);
     assert.equal(CARD_BY_ID.CC12.effect, 'collect_bank');
     assert.equal(CARD_BY_ID.CC12.amount, 250);
     assert.equal(CARD_BY_ID.CC13.effect, 'pay_bank');
-    assert.equal(CARD_BY_ID.CC13.amount, 1000);
+    assert.equal(CARD_BY_ID.CC13.amount, 1500);
 
     // 2. Defensive Go event type normalization & room isPrivate field
     const normalizedEventsState = normalizeBackendGameState({
@@ -937,7 +942,7 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     sentState.players[0].position = 36;
     assert.equal(resolveCardSentiment(sentState, CARD_BY_ID.CH11, 'p1'), 'neutral', 'CH11 from tile 36 lands on tile 33 Khi Van -> neutral');
 
-    // C. incomeTaxChoice (Tile 04: 2,000K fixed vs 10% net worth)
+    // C. incomeTaxChoice (Tile 04: 2,500K fixed vs 10% net worth)
     let taxState = createMonopolyGame({
       skipRollOff: true,
       rules: { incomeTaxChoice: true },
@@ -948,7 +953,7 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
     });
     taxState = applyMonopolyAction(taxState, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 3]));
     assert.equal(taxState.phase, 'tax_choice');
-    assert.equal(taxState.pendingTaxChoice?.fixedAmount, 2_000);
+    assert.equal(taxState.pendingTaxChoice?.fixedAmount, 2_500);
     assert.equal(taxState.pendingTaxChoice?.percentAmount, 1_500);
     assert.throws(() => applyMonopolyAction(taxState, 'p1', { type: 'end_turn' }));
     taxState = applyMonopolyAction(taxState, 'p1', { type: 'choose_income_tax', taxChoice: 'percent' });
@@ -1074,6 +1079,239 @@ describe('All 15 Official Monopoly Rules & 15 Edge Cases', () => {
       taxChoice: 'percent',
     });
     assert.deepEqual(serializeActionForBackend({ type: 'roll_utility_dice' }), { type: 'roll_utility_dice' });
+  });
+
+  it('18. implements visitUpgrade ("Nâng cấp khi quay lại ô"): revisit progression, doubles preservation, per-tile sell/mortgage/trade, aliases, adapter, and AI', () => {
+    // Preset & ruleMode checks
+    assert.equal(VN_RULE_PRESETS[0].rules.visitUpgrade, false);
+    assert.equal(VN_RULE_PRESETS[1].rules.visitUpgrade, false);
+    assert.equal(VN_RULE_PRESETS[2].rules.visitUpgrade, true);
+    assert.equal(getRuleMode({ ...DEFAULT_GAME_RULES, visitUpgrade: true }), 'house');
+
+    // Visit #1: Buy tile 3 (no monopoly, tile 1 unowned) -> ownerVisits=1, houses=0, NO remote build allowed
+    let state = createMonopolyGame({
+      skipRollOff: true,
+      rules: { visitUpgrade: true },
+      players: [
+        { id: 'p1', playerType: 'user', displayName: 'An' },
+        { id: 'p2', playerType: 'guest', displayName: 'Bình' },
+      ],
+    });
+    state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
+    assert.equal(state.phase, 'buy_decision');
+    state = applyMonopolyAction(state, 'p1', { type: 'buy_property' });
+    assert.equal(state.properties[3].ownerId, 'p1');
+    assert.equal(state.properties[3].ownerVisits, 1);
+    assert.equal(state.properties[3].houses, 0);
+    assert.equal(canBuildOnTile(state, 'p1', 3).allowed, false);
+    assert.equal(canBuildOnTile(state, 'p1', 3).reason, 'visit_upgrade_only');
+    assert.throws(() => applyMonopolyAction(state, 'p1', { type: 'build_house', tileIndex: 3 }));
+    state = applyMonopolyAction(state, 'p1', { type: 'end_turn' });
+    state = applyMonopolyAction(state, 'p2', { type: 'roll_dice' }, createQueuedDiceRng([2, 4]));
+    state = applyMonopolyAction(state, 'p2', { type: 'buy_property' });
+    state = applyMonopolyAction(state, 'p2', { type: 'end_turn' });
+
+    // Visit #2 with DOUBLES -> lands back on own tile 3 -> ownerVisits=2, phase='upgrade_decision'
+    state.players[0].position = 39; // 39 + 4 (2+2) = 3 (passes GO +2000K)
+    state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([2, 2]));
+    assert.equal(state.players[0].position, 3);
+    assert.equal(state.properties[3].ownerVisits, 2);
+    assert.equal(state.phase, 'upgrade_decision');
+    assert.equal(state.pendingUpgradeTileIndex, 3);
+    assert.equal(canBuildOnTile(state, 'p1', 3).allowed, true);
+    assert.throws(() => applyMonopolyAction(state, 'p1', { type: 'build_house', tileIndex: 1 }));
+
+    // Upgrade +1 level (0->1) -> preserves doubles extra roll (phase='pre_roll')!
+    const cashBeforeUp = state.players[0].cash;
+    state = applyMonopolyAction(state, 'p1', { type: 'upgrade_property', tileIndex: 3 });
+    assert.equal(state.properties[3].houses, 1);
+    assert.equal(state.bankHousesRemaining, 31);
+    assert.equal(state.players[0].cash, cashBeforeUp - 500);
+    assert.equal(state.pendingUpgradeTileIndex, null);
+    assert.equal(state.phase, 'pre_roll', 'Doubles extra roll must resume after upgrade_property');
+    // Remote build still blocked immediately after upgrading!
+    assert.throws(() => applyMonopolyAction(state, 'p1', { type: 'build_house', tileIndex: 3 }));
+
+    // Visit #3 via build_house alias in upgrade_decision -> 1->2
+    state.players[0].position = 0;
+    state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
+    assert.equal(state.phase, 'upgrade_decision');
+    assert.equal(state.properties[3].ownerVisits, 3);
+    state = applyMonopolyAction(state, 'p1', { type: 'build_house', tileIndex: 3 });
+    assert.equal(state.properties[3].houses, 2);
+    assert.equal(state.phase, 'turn_end');
+
+    // Visit #4 with skip_upgrade (and test decline_property / end_turn aliases)
+    state.phase = 'pre_roll';
+    state.players[0].position = 0;
+    state.hasRolledThisTurn = false;
+    state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
+    assert.equal(state.phase, 'upgrade_decision');
+    state = applyMonopolyAction(state, 'p1', { type: 'skip_upgrade' });
+    assert.equal(state.properties[3].houses, 2);
+    assert.equal(state.pendingUpgradeTileIndex, null);
+    assert.equal(state.phase, 'turn_end');
+
+    state.phase = 'pre_roll';
+    state.players[0].position = 0;
+    state.hasRolledThisTurn = false;
+    state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
+    assert.equal(state.phase, 'upgrade_decision');
+    state = applyMonopolyAction(state, 'p1', { type: 'decline_property' });
+    assert.equal(state.phase, 'turn_end');
+
+    // Upgrade 4 houses -> Hotel (returns 4 houses to bank, takes 1 hotel)
+    state.properties[3].houses = 4;
+    state.bankHousesRemaining = 28;
+    state.phase = 'pre_roll';
+    state.players[0].position = 0;
+    state.hasRolledThisTurn = false;
+    state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
+    assert.equal(state.phase, 'upgrade_decision');
+    state = applyMonopolyAction(state, 'p1', { type: 'upgrade_property', tileIndex: 3 });
+    assert.equal(state.properties[3].hotel, true);
+    assert.equal(state.properties[3].houses, 0);
+    assert.equal(state.bankHotelsRemaining, 11);
+    assert.equal(state.bankHousesRemaining, 32);
+
+    // Already Hotel -> revisiting does NOT enter upgrade_decision
+    state.phase = 'pre_roll';
+    state.players[0].position = 0;
+    state.hasRolledThisTurn = false;
+    state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
+    assert.equal(state.phase, 'turn_end');
+
+    // Movement card CH04 -> Landmark 81 (owned by p1) triggers upgrade_decision
+    state.properties[39].ownerId = 'p1';
+    state.properties[39].ownerVisits = 1;
+    state.players[0].position = 4;
+    state.chanceDeck = ['CH04'];
+    state.phase = 'pre_roll';
+    state.hasRolledThisTurn = false;
+    state = applyMonopolyAction(state, 'p1', { type: 'roll_dice' }, createQueuedDiceRng([1, 2]));
+    assert.equal(state.phase, 'card_reveal');
+    state = applyMonopolyAction(state, 'p1', { type: 'acknowledge_card' });
+    assert.equal(state.players[0].position, 39);
+    assert.equal(state.properties[39].ownerVisits, 2);
+    assert.equal(state.phase, 'upgrade_decision');
+    assert.equal(state.pendingUpgradeTileIndex, 39);
+    state = applyMonopolyAction(state, 'p1', { type: 'end_turn' }); // alias for skip_upgrade
+    assert.equal(state.phase, 'turn_end');
+
+    // Per-tile sell (hotel shortage), mortgage, and trade when visitUpgrade=true (sibling untouched!)
+    state.properties[1].ownerId = 'p2';
+    state.properties[1].houses = 0;
+    state.properties[1].ownerVisits = 1;
+    // Tile 3 (p1) has a Hotel, yet p2 can mortgage AND trade sibling tile 1!
+    assert.equal(canMortgageTile(state, 'p2', 1), true);
+    assert.equal(canTradeTile(state, 'p2', 1), true);
+    // p1 cannot mortgage tile 3 while tile 3 has Hotel, CAN sell Hotel per-tile under bank shortage (2 houses left)
+    assert.equal(canMortgageTile(state, 'p1', 3), false);
+    state.properties[6].ownerId = 'p2';
+    state.properties[6].houses = 2;
+    state.bankHousesRemaining = 2; // Shortage: < 4 houses
+    const sellPlan = computeSellBuildingPlan(state, 'p1', 3);
+    assert.equal(sellPlan.allowed, true);
+    assert.deepEqual(sellPlan.changes, [{ tileIndex: 3, fromLevel: 5, toLevel: 2 }]);
+    assert.equal(sellPlan.refundAmount, 3 * 250);
+    assert.equal(sellPlan.bankHousesDelta, -2);
+    assert.equal(sellPlan.bankHotelsDelta, 1);
+    assert.equal(sellPlan.usedShortageLiquidation, true);
+
+    // Adapter & Wire serialization parity
+    const adapted = normalizeBackendGameState({
+      id: 'g_vu',
+      phase: 'upgrade_decision',
+      rules: { visitUpgrade: true },
+      players: [{ id: 'p1', playerType: 'user', displayName: 'An', tokenId: 'nonla', cash: 10000, position: 3 }],
+      properties: { '3': { tileId: 3, ownerId: 'p1', houses: 2, mortgaged: false, ownerVisits: 3 } },
+      pendingUpgradeTileIndex: 3,
+    });
+    assert.ok(adapted);
+    assert.equal(adapted.phase, 'upgrade_decision');
+    assert.equal(adapted.rules.visitUpgrade, true);
+    assert.equal(adapted.pendingUpgradeTileIndex, 3);
+    assert.equal(adapted.properties[3].ownerVisits, 3);
+    assert.deepEqual(serializeActionForBackend({ type: 'upgrade_property', tileIndex: 3 }), {
+      type: 'upgrade_property',
+      tileId: 3,
+    });
+    assert.deepEqual(serializeActionForBackend({ type: 'skip_upgrade' }), { type: 'skip_upgrade' });
+
+    // Bot AI & Verifier full match with visitUpgrade=true
+    const botRng = createSeededRng(4242);
+    let botGame = createMonopolyGame({
+      rng: botRng,
+      mode: 'solo_ai',
+      botDifficulty: 'medium',
+      rules: { ...VN_RULE_PRESETS[2].rules, visitUpgrade: true, turnLimit: 35 },
+      players: [
+        { id: 'b1', playerType: 'bot', displayName: 'Bot 1', botDifficulty: 'medium' },
+        { id: 'b2', playerType: 'bot', displayName: 'Bot 2', botDifficulty: 'hard' },
+      ],
+    });
+    let sawUpgradePhase = false;
+    for (let s = 0; s < 1200 && botGame.phase !== 'game_over'; s += 1) {
+      if (botGame.phase === 'upgrade_decision') sawUpgradePhase = true;
+      const stepped = stepBotOnce(botGame, botRng);
+      assert.ok(stepped);
+      botGame = stepped.state;
+    }
+    assert.equal(botGame.phase, 'game_over');
+    assert.equal(sawUpgradePhase, true, 'Bot match with visitUpgrade=true should trigger upgrade_decision');
+    const verified = verifyMonopolyResult(botGame, { isOffline: true });
+    assert.equal(verified.integrityPassed, true);
+  });
+
+  it('19. verifies verbatim rebalanced economy table across all 22 streets, 4 railroads, 2 utilities, taxes, bail, and 7 penalty cards', () => {
+    assert.equal(MONOPOLY_CONSTANTS.STARTING_CASH, 15_000);
+    assert.equal(MONOPOLY_CONSTANTS.GO_SALARY, 2_000);
+    assert.equal(MONOPOLY_CONSTANTS.DOUBLE_GO_SALARY, 4_000);
+    assert.equal(MONOPOLY_CONSTANTS.JAIL_BAIL, 750);
+    assert.deepEqual(MONOPOLY_CONSTANTS.RAILROAD_RENTS, [350, 700, 1_400, 2_800]);
+    assert.equal(MONOPOLY_CONSTANTS.UTILITY_SINGLE_MULTIPLIER, 50);
+    assert.equal(MONOPOLY_CONSTANTS.UTILITY_BOTH_MULTIPLIER, 120);
+    assert.equal(BOARD_TILES[4].taxAmount, 2_500);
+    assert.equal(BOARD_TILES[38].taxAmount, 1_500);
+
+    const expectedStreetRents: Record<number, number[]> = {
+      1: [30, 130, 400, 1150, 2000, 3150],
+      3: [60, 250, 750, 2250, 4000, 5650],
+      6: [80, 380, 1150, 3400, 5000, 6900],
+      8: [80, 380, 1150, 3400, 5000, 6900],
+      9: [100, 500, 1250, 3750, 5650, 7500],
+      11: [130, 650, 1900, 5650, 7800, 9400],
+      13: [130, 650, 1900, 5650, 7800, 9400],
+      14: [150, 750, 2250, 6250, 8750, 11250],
+      16: [180, 900, 2500, 6900, 9400, 11900],
+      18: [180, 900, 2500, 6900, 9400, 11900],
+      19: [200, 1000, 2750, 7500, 10000, 12500],
+      21: [230, 1150, 3150, 8750, 10950, 13150],
+      23: [230, 1150, 3150, 8750, 10950, 13150],
+      24: [250, 1250, 3750, 9400, 11600, 13750],
+      26: [280, 1400, 4150, 10000, 12200, 14400],
+      27: [280, 1400, 4150, 10000, 12200, 14400],
+      29: [300, 1500, 4500, 10650, 12800, 15000],
+      31: [330, 1650, 4900, 11250, 13750, 16000],
+      32: [330, 1650, 4900, 11250, 13750, 16000],
+      34: [350, 1900, 5650, 12500, 15000, 17500],
+      37: [450, 2200, 6250, 13750, 16250, 18750],
+      39: [650, 2500, 7500, 17500, 21250, 25000],
+    };
+    for (const [idxStr, rents] of Object.entries(expectedStreetRents)) {
+      const idx = Number(idxStr);
+      assert.deepEqual(BOARD_TILES[idx].rents, rents, `Tile ${idx} rents mismatch`);
+    }
+
+    assert.equal(CARD_BY_ID.CH13.perHouse, 350);
+    assert.equal(CARD_BY_ID.CH13.perHotel, 1350);
+    assert.equal(CARD_BY_ID.CH14.amount, 350);
+    assert.equal(CARD_BY_ID.CH15.amount, 650);
+    assert.equal(CARD_BY_ID.CC03.amount, 700);
+    assert.equal(CARD_BY_ID.CC11.amount, 750);
+    assert.equal(CARD_BY_ID.CC13.amount, 1500);
+    assert.equal(CARD_BY_ID.CC14.perHouse, 500);
+    assert.equal(CARD_BY_ID.CC14.perHotel, 1500);
   });
 });
 

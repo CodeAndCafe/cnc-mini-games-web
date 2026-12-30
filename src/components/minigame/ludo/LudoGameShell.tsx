@@ -571,7 +571,11 @@ export default function LudoGameShell({
                           <span>{mv.labelVi}</span>
                         </span>
                         <span className="rounded-md bg-black/30 px-2 py-0.5 font-mono text-[10px]">
-                          +{mv.dieValue}
+                          {mv.targetHomeRank > 0
+                            ? `Bậc ${mv.targetHomeRank}`
+                            : mv.actionType === 'deploy'
+                              ? 'Xuất'
+                              : `+${mv.dieValue}`}
                         </span>
                       </button>
                     );

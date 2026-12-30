@@ -1,5 +1,6 @@
 import {
   getDistanceToThreatBehind,
+  getNextCrownTarget,
   isSafeTrackTile,
 } from '@/lib/minigame/ludo/rules';
 import {
@@ -8,6 +9,7 @@ import {
   type LudoLegalMove,
   LUDO_BOOST_TILES,
   LUDO_LUCKY_TILES,
+  LUDO_TRACK_LENGTH,
 } from '@/lib/minigame/ludo/types';
 
 export function chooseLudoBotMove(
@@ -23,12 +25,13 @@ export function chooseLudoBotMove(
   if (!player) return moves[0];
 
   if (difficulty === 'easy') {
-    // Easy bot still prefers captures/crowns occasionally, otherwise picks lightly
     const crownOrCapture = moves.find((m) => m.willCrown || m.willCapture);
     if (crownOrCapture && Math.random() < 0.55) return crownOrCapture;
     return moves[Math.floor(Math.random() * moves.length)] ?? moves[0];
   }
 
+  const doorwaySteps = LUDO_TRACK_LENGTH - 1;
+  const nextCrown = getNextCrownTarget(player);
   let bestMove = moves[0];
   let bestScore = -Infinity;
 
@@ -38,52 +41,51 @@ export function chooseLudoBotMove(
 
     // 1. Locking a crown (6 -> 5 -> 4 -> 3) is highest priority
     if (mv.willCrown) {
-      score += 360 + (player.horsesFinished === 3 ? 600 : 0);
+      score += 400 + (player.horsesFinished === 3 ? 650 : 0);
     }
 
-    // 2. Capturing opponent horse(s) along the sweep path (scales linearly with multi-kicks!)
+    // 2. Exact single-die landing capture
     if (mv.willCapture) {
-      const targets =
-        mv.captureTargets && mv.captureTargets.length > 0
-          ? mv.captureTargets
-          : mv.captureColor !== undefined && mv.captureHorseIndex !== undefined
-            ? [
-                {
-                  trackPos: mv.targetTrack,
-                  seatColor: mv.captureColor,
-                  horseIndex: mv.captureHorseIndex,
-                },
-              ]
-            : [];
-      for (const tgt of targets) {
-        let victimProgress = 25;
-        const vp = state.players.find((p) => p.color === tgt.seatColor);
-        const vh = vp?.horses[tgt.horseIndex];
+      let victimProgress = 25;
+      if (mv.captureColor !== undefined && mv.captureHorseIndex !== undefined) {
+        const vp = state.players.find((p) => p.color === mv.captureColor);
+        const vh = vp?.horses[mv.captureHorseIndex];
         if (vh && vh.stepsFromStart >= 0) {
           victimProgress = vh.stepsFromStart;
         }
-        score += 220 + victimProgress * 2.5;
       }
-      if (targets.length > 1) {
-        score += (targets.length - 1) * 110;
-      }
+      score += 230 + victimProgress * 2.5;
     }
 
-    // 3. Deploying a horse from stable to increase tactical options
+    // 3. Deploying a horse from stable to expand tactical options
     if (mv.actionType === 'deploy') {
       const activeCount = player.horses.filter(
         (h) => h.location === 'track',
       ).length;
-      score += activeCount === 0 ? 210 : activeCount === 1 ? 155 : 110;
+      score += activeCount === 0 ? 215 : activeCount === 1 ? 160 : 115;
     }
 
-    // 4. Entering or climbing the home stairway safely
+    // 4. Home-stair moves: prefer high doorway entry & exact-rung climbs
     if (mv.targetHomeRank > 0) {
-      score += 130 + mv.targetHomeRank * 18;
+      if (horse?.location === 'home') {
+        // Exact-rung step-by-step climb (k -> k+1) is high value
+        score += 180 + mv.targetHomeRank * 26;
+      } else {
+        // Entering from doorway (steps === 55): strongly prefer high ranks near nextCrown
+        const gapFromCrown = Math.max(0, nextCrown - mv.targetHomeRank);
+        score += 155 + mv.targetHomeRank * 22 - gapFromCrown * 24;
+      }
     }
 
-    // 5. Track positioning: safe stars, turbo boost/lucky tiles, threat avoidance
+    // 5. Outer-track positioning: doorway arrival, safe stars, turbo tiles, exact-die threats
     if (mv.targetTrack >= 0) {
+      const nextSteps =
+        horse && horse.location === 'track'
+          ? horse.stepsFromStart + mv.dieValue
+          : 0;
+      if (nextSteps === doorwaySteps) {
+        score += 170;
+      }
       if (isSafeTrackTile(mv.targetTrack)) {
         score += 75;
       }
@@ -102,27 +104,22 @@ export function chooseLudoBotMove(
         mv.targetTrack,
       );
 
-      // Escaping imminent capture behind us
       if (oldThreat <= 6 && newThreat > 6) {
         score += 95;
       }
-      // Stepping directly in front of an opponent
       if (newThreat <= 6 && !isSafeTrackTile(mv.targetTrack)) {
         score -= 75 + (7 - newThreat) * 8;
       }
 
-      // Advance the furthest horse toward home gate
       if (horse && horse.stepsFromStart >= 0) {
-        score += (horse.stepsFromStart + mv.dieValue) * 1.4;
+        score += nextSteps * 1.45;
       }
     }
 
-    // Combined move bonus when safe and advancing far
     if (mv.actionType === 'move_combined') {
-      score += 12;
+      score += 10;
     }
 
-    // Medium bot adds subtle human-like variance
     if (difficulty === 'medium') {
       score += (Math.random() - 0.5) * 40;
     }

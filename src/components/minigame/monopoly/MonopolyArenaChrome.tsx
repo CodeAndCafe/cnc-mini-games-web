@@ -48,6 +48,7 @@ export function isTradeBlockedPhase(phase: GamePhase): boolean {
     phase === 'trade_pending' ||
     phase === 'debt_resolution' ||
     phase === 'mortgage_transfer' ||
+    phase === 'upgrade_decision' ||
     phase === 'game_over'
   );
 }
@@ -237,8 +238,9 @@ export const MonopolyArenaHeader = memo(function MonopolyArenaHeader({
       gameState.rules.skipAuctionOnDecline,
   );
   const hasVnQuickWin = Boolean(gameState.rules.vietnamQuickWin);
+  const hasVisitUpgrade = Boolean(gameState.rules.visitUpgrade);
   const vnClassicTitle = [
-    gameState.rules.incomeTaxChoice ? 'Thuế 2.000K / 10%' : null,
+    gameState.rules.incomeTaxChoice ? 'Thuế 2.500K / 10%' : null,
     gameState.rules.noRentInJail ? 'Ở Tù không thu thuê' : null,
     gameState.rules.skipAuctionOnDecline ? 'Bỏ qua đấu giá' : null,
   ]
@@ -278,6 +280,14 @@ export const MonopolyArenaHeader = memo(function MonopolyArenaHeader({
             className="hidden rounded-lg border border-violet-500/40 bg-violet-500/15 px-2 py-1 text-[11px] font-bold text-violet-800 dark:text-violet-200 lg:inline-flex"
           >
             Thắng Nhanh
+          </span>
+        ) : null}
+        {hasVisitUpgrade ? (
+          <span
+            title="Nâng cấp khi quay lại ô: từ lần ghé thứ 2 được nâng +1 cấp nhà"
+            className="hidden rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-200 lg:inline-flex"
+          >
+            Nâng +1 khi ghé
           </span>
         ) : null}
         {isOfflineMode ? (

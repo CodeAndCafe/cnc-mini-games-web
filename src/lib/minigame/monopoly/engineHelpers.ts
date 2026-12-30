@@ -163,6 +163,7 @@ export function sendPlayerToJail(
   state.canRollAgain = false;
   state.hasRolledThisTurn = true;
   state.pendingBuyTileIndex = null;
+  state.pendingUpgradeTileIndex = null;
   state.pendingUtilityRoll = false;
   state.pendingTaxChoice = null;
 
@@ -219,6 +220,7 @@ export function finishGame(
   state.pendingDebtQueue = [];
   state.pendingMortgageTransfers = [];
   state.pendingBuyTileIndex = null;
+  state.pendingUpgradeTileIndex = null;
   state.activeTrade = null;
   state.pendingJailEntry = null;
   state.pendingTaxChoice = null;
@@ -316,6 +318,7 @@ export function startAuctionForTile(
   const tile = getTileSpec(tileIndex);
   state.phase = 'auction';
   state.pendingBuyTileIndex = null;
+  state.pendingUpgradeTileIndex = null;
   state.activeAuction = {
     id: `auc_${state.version}_${tileIndex}_${state.nextEventSeq}`,
     tileIndex,
@@ -390,6 +393,7 @@ export function advanceToNextTurn(state: MonopolyGameState): void {
   state.canRollAgain = false;
   state.hasRolledThisTurn = false;
   state.pendingBuyTileIndex = null;
+  state.pendingUpgradeTileIndex = null;
   state.activeTrade = null;
   state.pendingJailEntry = null;
   state.pendingTaxChoice = null;
@@ -456,7 +460,8 @@ export function resumeAfterPostAction(state: MonopolyGameState): void {
       saved === 'card_reveal' ||
       saved === 'utility_card_roll' ||
       saved === 'jail_entry_confirm' ||
-      saved === 'tax_choice'
+      saved === 'tax_choice' ||
+      saved === 'upgrade_decision'
     ) {
       // Never restore subphases without their backing state object.
     } else if (saved === 'pre_roll' && currentPlayer.inJail) {
@@ -614,6 +619,7 @@ export function executeBankruptcy(
       const prop = state.properties[idx];
       if (!prop) continue;
       prop.ownerId = creditor.id;
+      prop.ownerVisits = 1;
       if (prop.mortgaged) {
         inheritedMortgaged.push(idx);
       }
@@ -691,6 +697,7 @@ export function executeBankruptcy(
     prop.mortgaged = false;
     prop.houses = 0;
     prop.hotel = false;
+    prop.ownerVisits = 0;
   }
 
   emitEvent(state, {

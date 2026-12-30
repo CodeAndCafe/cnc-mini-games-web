@@ -106,8 +106,8 @@ const OFFICIAL_RULES: readonly OfficialRuleItem[] = [
       'Sở hữu trọn bộ một nhóm màu giúp nhân đôi tiền thuê đất trống dù chưa xây nhà.',
     details: [
       'Độc quyền màu (chưa có nhà): tiền thuê x2 trên mọi ô đất chưa thế chấp trong nhóm, kể cả khi một ô anh em khác trong nhóm đang thế chấp.',
-      '4 Nhà Ga (Ga Hà Nội, Ga Huế, Ga Đà Nẵng, Ga Sài Gòn): sở hữu 1/2/3/4 ga thu lần lượt 250K / 500K / 1.000K / 2.000K.',
-      '2 Công Ty Tiện Ích (Điện Lực & Cấp Nước): sở hữu 1 công ty thu 40K x tổng điểm xúc xắc; đủ 2 công ty thu 100K x tổng điểm xúc xắc.',
+      '4 Nhà Ga (Ga Hà Nội, Ga Huế, Ga Đà Nẵng, Ga Sài Gòn): sở hữu 1/2/3/4 ga thu lần lượt 350K / 700K / 1.400K / 2.800K.',
+      '2 Công Ty Tiện Ích (Điện Lực & Cấp Nước): sở hữu 1 công ty thu 50K x tổng điểm xúc xắc; đủ 2 công ty thu 120K x tổng điểm xúc xắc.',
       'Ô đang thế chấp luôn thu 0K tiền thuê.',
     ],
   },
@@ -166,8 +166,8 @@ const OFFICIAL_RULES: readonly OfficialRuleItem[] = [
       'Ở Tù tối đa 3 lượt, luôn hỏi xác nhận trước khi dùng Thẻ Ra Tù Miễn Phí (không bao giờ tự động tiêu thụ).',
     details: [
       'Khi bị đưa vào Tù (ô 30, thẻ CH12/CC06 hoặc 3 lần đôi) mà đang giữ Thẻ Ra Tù Miễn Phí, hệ thống luôn mở hộp thoại để bạn chủ động chọn Dùng Ngay hoặc Giữ Lại.',
-      'Cách 1: Nộp bảo lãnh 500K trước khi tung xúc xắc. Cách 2: Dùng Thẻ Ra Tù Miễn Phí (trả thẻ về cuối bộ bài gốc).',
-      'Cách 3: Tung xúc xắc tìm đôi. Nếu hết lượt thứ 3 vẫn không ra đôi, bắt buộc nộp 500K bảo lãnh rồi di chuyển theo số điểm vừa tung.',
+      'Cách 1: Nộp bảo lãnh 750K trước khi tung xúc xắc. Cách 2: Dùng Thẻ Ra Tù Miễn Phí (trả thẻ về cuối bộ bài gốc).',
+      'Cách 3: Tung xúc xắc tìm đôi. Nếu hết lượt thứ 3 vẫn không ra đôi, bắt buộc nộp 750K bảo lãnh rồi di chuyển theo số điểm vừa tung.',
       'Khi ở Tù theo luật chuẩn, bạn vẫn được thu tiền thuê đất, xây/bán nhà, thế chấp/chuộc đất, tham gia đấu giá và giao dịch!',
     ],
   },
@@ -179,8 +179,8 @@ const OFFICIAL_RULES: readonly OfficialRuleItem[] = [
       'Hai bộ bài được xáo chuẩn từ đầu ván, xoay vòng hợp lệ và giữ nguyên 2 thẻ Ra Tù Miễn Phí.',
     details: [
       'Thẻ "Tiến tới Nhà Ga gần nhất" yêu cầu trả gấp đôi tiền thuê nếu ga đã có chủ.',
-      'Thẻ "Tiến tới Công Ty Điện/Nước gần nhất" tung xúc xắc mới và trả 100K x tổng điểm nếu đã có chủ.',
-      'Thẻ sửa chữa công trình (CH13: 250K/Nhà & 1.000K/KS; CC14: 400K/Nhà & 1.150K/KS) chốt số tiền phải trả tại thời điểm rút bài.',
+      'Thẻ "Tiến tới Công Ty Điện/Nước gần nhất" tung xúc xắc mới và trả 120K x tổng điểm nếu đã có chủ.',
+      'Thẻ sửa chữa công trình (CH13: 350K/Nhà & 1.350K/KS; CC14: 500K/Nhà & 1.500K/KS) chốt số tiền phải trả tại thời điểm rút bài.',
     ],
   },
   {
@@ -202,7 +202,7 @@ const OFFICIAL_RULES: readonly OfficialRuleItem[] = [
     summary:
       'Theo luật chuẩn quốc tế, Đỗ Xe Miễn Phí chỉ là ô nghỉ an toàn, không tích tiền phạt.',
     details: [
-      'Thuế Thu Nhập (ô 04) nộp 2.000K và Thuế Đặc Biệt (ô 38) nộp 1.000K vào Ngân Hàng.',
+      'Thuế Thu Nhập (ô 04) nộp 2.500K và Thuế Đặc Biệt (ô 38) nộp 1.500K vào Ngân Hàng.',
       'Bạn có thể bật Luật Nhà "Quỹ Đỗ Xe Miễn Phí" ở sảnh nếu muốn trải nghiệm gom tiền thuế/phạt vào ô 20 (trận sẽ gắn nhãn Giao Hữu).',
     ],
   },
@@ -451,9 +451,14 @@ export function RulesEncyclopedia({
           {(
             [
               {
-                title: 'Thuế Thu Nhập 2.000K hoặc 10% (Ô 04)',
+                title: 'Thuế Thu Nhập 2.500K hoặc 10% (Ô 04)',
                 tag: 'Cổ Điển Sato',
-                body: 'Khi dừng vào ô 04 Thuế Thu Nhập, hệ thống dừng lại để bạn chọn nộp cố định 2.000K hoặc 10% tổng tài sản ròng. Rất có lợi ở đầu ván khi tài sản còn thấp!',
+                body: 'Khi dừng vào ô 04 Thuế Thu Nhập, hệ thống dừng lại để bạn chọn nộp cố định 2.500K hoặc 10% tổng tài sản ròng. Rất có lợi ở đầu ván khi tài sản còn thấp!',
+              },
+              {
+                title: 'Nâng Cấp Khi Quay Lại Ô',
+                tag: 'Chuẩn ZingPlay',
+                body: 'Lần 1 mua đất (0 nhà). Từ lần ghé thứ 2 trở đi khi quay lại chính ô đất của mình, được quyền nâng +1 cấp nhà (tối đa 4 Nhà -> Khách Sạn) mà không cần đủ bộ màu; bán/thế chấp/giao dịch áp dụng độc lập theo từng ô.',
               },
               {
                 title: 'Ở Tù Không Thu Tiền Thuê Đất',
@@ -592,7 +597,7 @@ export function RulesEncyclopedia({
                         className="h-3.5 w-3.5 text-emerald-600"
                         aria-hidden="true"
                       />
-                      <span>250K / 500K / 1.000K / 2.000K theo số Ga</span>
+                      <span>350K / 700K / 1.400K / 2.800K theo số Ga</span>
                     </div>
                   ) : tile.type === 'utility' ? (
                     <div className="flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--ink-secondary)]">
@@ -600,7 +605,7 @@ export function RulesEncyclopedia({
                         className="h-3.5 w-3.5 text-amber-600"
                         aria-hidden="true"
                       />
-                      <span>40K x xúc xắc (100K nếu sở hữu cả 2)</span>
+                      <span>50K x xúc xắc (120K nếu sở hữu cả 2)</span>
                     </div>
                   ) : null}
                 </div>

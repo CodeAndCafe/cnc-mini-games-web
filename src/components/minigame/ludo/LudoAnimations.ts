@@ -414,7 +414,10 @@ export class LudoAnimationTimeline {
           rotations: [0, 0],
           offsetsX: evt.dice.length === 1 ? [0] : [-0.65, 0.65],
           offsetsY: [0, 0],
-          goldenAura: isDoubleOrOneSix(evt.dice) || evt.dice[0] === 6,
+          goldenAura:
+            evt.dice.length >= 2
+              ? isDoubleOrOneSix(evt.dice)
+              : evt.dice[0] === 6,
           bustFlash: false,
         };
         playLudoSfx('dice_clatter', 0);
@@ -714,7 +717,10 @@ export class LudoAnimationTimeline {
         offsetsX: spread.map((s, i) => s + launchBias * (i === 0 ? -1.4 : 1.4)),
         offsetsY: task.dice.map((_, i) => launchBias * (i === 0 ? 1.1 : -0.9)),
         goldenAura:
-          p >= 0.82 && (isDoubleOrOneSix(task.dice) || task.dice[0] === 6),
+          p >= 0.82 &&
+          (task.dice.length >= 2
+            ? isDoubleOrOneSix(task.dice)
+            : task.dice[0] === 6),
         bustFlash: task.isBust,
       };
 

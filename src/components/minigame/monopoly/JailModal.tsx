@@ -124,7 +124,8 @@ export function JailModal({
           ) : (
             <p className="mt-2 text-xs text-orange-900/80 dark:text-orange-200/85">
               Bạn còn {MONOPOLY_CONSTANTS.MAX_JAIL_TURNS - currentJailTurn + 1}{' '}
-              cơ hội tung đôi trước khi bắt buộc nộp bảo lãnh 500K.
+              cơ hội tung đôi trước khi bắt buộc nộp bảo lãnh{' '}
+              {formatVndK(MONOPOLY_CONSTANTS.JAIL_BAIL)}.
             </p>
           )}
         </div>

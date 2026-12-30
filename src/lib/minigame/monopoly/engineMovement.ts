@@ -19,6 +19,7 @@ import {
 import {
   type RentCalculationOverrides,
   calculateRent,
+  canUpgradeOnVisit,
   computePlayerNetWorth,
   countPlayerBuildings,
   findNearestTileForward,
@@ -442,7 +443,7 @@ export function resolveUtilityCardRoll(
     messageEn: `${player.displayName} rolled utility dice: ${freshDice[0]} + ${freshDice[1]} = ${freshSum}.`,
   });
   resolveTileLanding(state, player, freshSum, rng, {
-    utilityOverrideMultiplier: 100,
+    utilityOverrideMultiplier: MONOPOLY_CONSTANTS.UTILITY_BOTH_MULTIPLIER,
   });
 }
 
@@ -499,7 +500,7 @@ export function resolveTileLanding(
 
     case 'tax': {
       if (tile.index === 4 && state.rules.incomeTaxChoice) {
-        const fixedAmount = tile.taxAmount ?? 2_000;
+        const fixedAmount = tile.taxAmount ?? 2_500;
         const netWorth = computePlayerNetWorth(state, player.id);
         const percentAmount = Math.max(0, Math.round(netWorth * 0.1));
         state.pendingTaxChoice = {
@@ -555,7 +556,22 @@ export function resolveTileLanding(
         state.pendingBuyTileIndex = tile.index;
         return;
       }
-      if (prop.ownerId === player.id || prop.mortgaged) {
+      if (prop.ownerId === player.id) {
+        if (tile.type === 'property') {
+          prop.ownerVisits = Math.max(2, (prop.ownerVisits ?? 1) + 1);
+          if (state.rules.visitUpgrade) {
+            const upgradeCheck = canUpgradeOnVisit(state, player.id, tile.index);
+            if (upgradeCheck.allowed) {
+              state.phase = 'upgrade_decision';
+              state.pendingUpgradeTileIndex = tile.index;
+              return;
+            }
+          }
+        }
+        resumeAfterPostAction(state);
+        return;
+      }
+      if (prop.mortgaged) {
         resumeAfterPostAction(state);
         return;
       }
@@ -638,6 +654,7 @@ export function finalizeAuction(state: MonopolyGameState): void {
       winner.cash -= auc.currentBid;
       prop.ownerId = winner.id;
       prop.mortgaged = false;
+      prop.ownerVisits = 1;
       emitEvent(state, {
         type: 'auction_won',
         actorId: winner.id,

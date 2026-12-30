@@ -212,14 +212,14 @@ export const LUDO_MODE_LIST: readonly LudoModeSpec[] = [
     nameVi: 'Cổ Điển Việt Nam (2 Xúc Xắc)',
     badgeVi: '2 Xúc Xắc',
     descVi:
-      'Ra chuồng khi tung Đôi hoặc 1-6, đi lẻ hoặc cộng gộp 2 viên, đi ngang đá thẳng đối thủ trên đường chạy và leo chuồng khóa vương miện 6 -> 5 -> 4 -> 3.',
+      'Ra chuồng & đổ tiếp chỉ khi tung Đôi hoặc 1-6, cản ngựa trên đường chạy, đá chính xác bằng 1 viên xúc xắc, dừng đúng cửa chuồng và leo từng bậc 1..6 khóa vương miện 6 -> 5 -> 4 -> 3.',
   },
   {
     id: 'turbo_arcade',
     nameVi: 'Siêu Tốc Arcade (1 Xúc Xắc)',
     badgeVi: 'Boost & Bí Ẩn',
     descVi:
-      'Ra chuồng nhanh bằng 1 hoặc 6, kích hoạt Ô Tăng Tốc (+3 bước) và Ô Bí Ẩn (Khiên bảo vệ, +1 Lượt, +2 bước, Jackpot)!',
+      'Ra chuồng nhanh bằng 1 hoặc 6, kích hoạt Ô Tăng Tốc (+3 bước) và Ô Bí Ẩn (Khiên bảo vệ, +1 Lượt, +2 bước, Jackpot), giữ chuẩn luật cản ngựa và leo chuồng từng bậc!',
   },
 ];
 

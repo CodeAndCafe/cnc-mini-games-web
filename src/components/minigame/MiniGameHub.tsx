@@ -680,6 +680,34 @@ export function MiniGameHub({
                       );
                     })}
                   </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {VN_RULE_TOGGLE_SPECS.map((spec) => {
+                      const active = Boolean(onlineRules[spec.key]);
+                      return (
+                        <button
+                          key={spec.key}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setOnlineRules((prev) => ({
+                              ...prev,
+                              [spec.key]: !prev[spec.key],
+                            }))
+                          }
+                          className={cn(
+                            'min-h-[32px] rounded-lg border px-2 text-[11px] font-bold transition',
+                            active
+                              ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                              : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-secondary)]',
+                          )}
+                        >
+                          {active ? '✓ ' : ''}
+                          {spec.titleVi}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               }
               onCreateRoom={() =>

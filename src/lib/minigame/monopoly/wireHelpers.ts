@@ -71,6 +71,15 @@ export function serializeActionForBackend(
       return { type: 'roll_dice' };
     case 'build_house':
       return { type: 'build_house', tileId: action.tileIndex };
+    case 'upgrade_property':
+      return {
+        type: 'upgrade_property',
+        ...(action.tileIndex !== undefined
+          ? { tileId: action.tileIndex }
+          : {}),
+      };
+    case 'skip_upgrade':
+      return { type: 'skip_upgrade' };
     case 'sell_house':
       return {
         type: 'sell_house',

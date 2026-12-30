@@ -129,7 +129,7 @@ function normalizeHorse(
       location === 'track'
         ? asNum(rawSteps, 0)
         : location === 'home'
-          ? 55
+          ? asNum(rawSteps, 55 + homeRank)
           : -1,
     homeRank: location === 'home' ? homeRank : 0,
     locked: Boolean(r.locked ?? r.crowned),
@@ -176,14 +176,20 @@ function normalizeLegalMove(
     r.captureColor ?? r.captureSeat ?? captureTargets[0]?.seatColor;
   const capHorseRaw =
     r.captureHorseIndex ?? r.captureHorse ?? captureTargets[0]?.horseIndex;
-  const captureCount = captureTargets.length;
+  const normalizedPath = normalizePath(r.path, activeColor, horseIndex);
+  const isDoorwayEntry =
+    targetHomeRank > 0 &&
+    normalizedPath.length > 0 &&
+    normalizedPath[0].zone === 'home' &&
+    normalizedPath[0].index === 1 &&
+    (targetHomeRank === 1 ? normalizedPath.length === 1 : normalizedPath.length === targetHomeRank);
   return {
     id: asStr(r.id, `${actionType}:h${horseIndex}:d${dieIndex}:${idx}`),
     actionType,
     horseIndex,
     dieIndex,
     dieValue,
-    path: normalizePath(r.path, activeColor, horseIndex),
+    path: normalizedPath,
     willCapture,
     ...(isValidLudoColor(capColorRaw) ? { captureColor: capColorRaw } : {}),
     ...(typeof capHorseRaw === 'number' ? { captureHorseIndex: capHorseRaw } : {}),
@@ -194,20 +200,18 @@ function normalizeLegalMove(
     labelVi: asStr(
       r.labelVi ?? r.label,
       actionType === 'deploy'
-        ? captureCount > 1
-          ? `Xuất chuồng Ngựa #${horseIndex + 1} & ĐÁ x${captureCount}!`
-          : willCapture
-            ? `Xuất chuồng Ngựa #${horseIndex + 1} & ĐÁ NGỰA!`
-            : `Xuất chuồng Ngựa #${horseIndex + 1}`
-        : captureCount > 1
-          ? `Ngựa #${horseIndex + 1} ĐÁ LIÊN HOÀN x${captureCount} (+${dieValue})`
-          : willCapture
-            ? `Ngựa #${horseIndex + 1} ĐÁ NGỰA (+${dieValue})`
-            : willCrown
-              ? `Ngựa #${horseIndex + 1} VỀ ĐÍCH BẬC ${targetHomeRank}!`
-              : targetHomeRank > 0
-                ? `Ngựa #${horseIndex + 1} leo lên bậc ${targetHomeRank}`
-                : `Ngựa #${horseIndex + 1} tiến ${dieValue} ô`,
+        ? willCapture
+          ? `Xuất chuồng Ngựa #${horseIndex + 1} & ĐÁ NGỰA!`
+          : `Xuất chuồng Ngựa #${horseIndex + 1}`
+        : willCapture
+          ? `Ngựa #${horseIndex + 1} ĐÁ NGỰA (+${dieValue})`
+          : willCrown
+            ? `Ngựa #${horseIndex + 1} VỀ ĐÍCH BẬC ${targetHomeRank} (XX ${dieValue})!`
+            : targetHomeRank > 0
+              ? isDoorwayEntry
+                ? `Ngựa #${horseIndex + 1} vào bậc ${targetHomeRank} (XX ${dieValue})`
+                : `Ngựa #${horseIndex + 1} lên bậc ${targetHomeRank} (XX ${dieValue})`
+              : `Ngựa #${horseIndex + 1} tiến ${dieValue} ô`,
     ),
   };
 }

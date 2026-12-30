@@ -100,6 +100,11 @@ export function TitleDeedModal({
     gameState.phase === 'buy_decision' &&
     gameState.pendingBuyTileIndex === tileIndex &&
     Boolean(localPlayerId && currentPlayer?.id === localPlayerId);
+  const canUpgradeHere =
+    gameState.phase === 'upgrade_decision' &&
+    gameState.pendingUpgradeTileIndex === tileIndex &&
+    isOwner &&
+    Boolean(localPlayerId && currentPlayer?.id === localPlayerId);
 
   const siblingIndices: readonly number[] = tile.colorGroup
     ? getGroupTileIndices(tile.colorGroup)
@@ -324,11 +329,20 @@ export function TitleDeedModal({
               </div>
             )}
 
-            {ownerHasMonopoly ? (
-              <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                Đủ Bộ Độc Quyền (x2 Thuê Gốc)
-              </span>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {gameState.rules.visitUpgrade &&
+              owner &&
+              tile.type === 'property' ? (
+                <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-200">
+                  Lần ghé: #{prop.ownerVisits ?? 1}
+                </span>
+              ) : null}
+              {ownerHasMonopoly ? (
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  Đủ Bộ Độc Quyền (x2 Thuê Gốc)
+                </span>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -429,12 +443,12 @@ export function TitleDeedModal({
                 {
                   count: 1,
                   label: 'Sở hữu 1 Công Ty (Điện hoặc Nước)',
-                  formula: '40K x tổng 2 xúc xắc',
+                  formula: '50K x tổng 2 xúc xắc',
                 },
                 {
                   count: 2,
                   label: 'Sở hữu cả 2 Công Ty (Điện & Nước)',
-                  formula: '100K x tổng 2 xúc xắc',
+                  formula: '120K x tổng 2 xúc xắc',
                 },
               ].map((row) => {
                 const isActive =
@@ -544,6 +558,47 @@ export function TitleDeedModal({
           </div>
         ) : null}
 
+        {/* Visit-to-upgrade quick CTA when revisiting own street */}
+        {canUpgradeHere && buildCheck && buildCheck.allowed ? (
+          <div className="rounded-xl border border-emerald-500/45 bg-emerald-500/10 p-3.5">
+            <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+              Bạn vừa quay lại ô đất này (lần ghé #{prop?.ownerVisits ?? 2}).
+              Nâng cấp +1 cấp nhà ngay hoặc bỏ qua:
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  onAction({ type: 'upgrade_property', tileIndex });
+                  onClose();
+                }}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {buildCheck.isHotelUpgrade ? (
+                  <Hotel className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Home className="h-4 w-4" aria-hidden="true" />
+                )}
+                {buildCheck.isHotelUpgrade
+                  ? `Nâng Khách Sạn (-${formatVndK(buildCheck.cost)})`
+                  : `Nâng +1 Nhà (-${formatVndK(buildCheck.cost)})`}
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  onAction({ type: 'skip_upgrade' });
+                  onClose();
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 text-sm font-bold text-[var(--ink-primary)] transition hover:border-amber-500/50"
+              >
+                Bỏ Qua
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         {/* Owner Management Panel */}
         {isOwner && prop ? (
           <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5">
@@ -569,9 +624,18 @@ export function TitleDeedModal({
                   <button
                     type="button"
                     disabled={
-                      submitting || !canManageAssets || !buildCheck.allowed
+                      submitting ||
+                      (!canManageAssets && !canUpgradeHere) ||
+                      !buildCheck.allowed
                     }
-                    onClick={() => onAction({ type: 'build_house', tileIndex })}
+                    onClick={() => {
+                      if (canUpgradeHere) {
+                        onAction({ type: 'upgrade_property', tileIndex });
+                        onClose();
+                      } else {
+                        onAction({ type: 'build_house', tileIndex });
+                      }
+                    }}
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {buildCheck.isHotelUpgrade ? (
@@ -669,8 +733,9 @@ export function TitleDeedModal({
             </div>
             {!prop.mortgaged && !canMortgage ? (
               <p className="text-[11px] text-[var(--ink-secondary)]">
-                Cần bán hết Nhà và Khách Sạn trong toàn bộ nhóm màu trước khi
-                thế chấp ô này.
+                {gameState.rules.visitUpgrade
+                  ? 'Cần bán hết Nhà và Khách Sạn trên ô này trước khi thế chấp.'
+                  : 'Cần bán hết Nhà và Khách Sạn trong toàn bộ nhóm màu trước khi thế chấp ô này.'}
               </p>
             ) : null}
           </div>

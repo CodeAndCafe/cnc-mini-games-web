@@ -23,7 +23,7 @@ export const MONOPOLY_CONSTANTS = {
   JAIL_TILE: 10,
   GO_TO_JAIL_TILE: 30,
   FREE_PARKING_TILE: 20,
-  JAIL_BAIL: 500,
+  JAIL_BAIL: 750,
   MAX_JAIL_TURNS: 3,
   MAX_CONSECUTIVE_DOUBLES: 3,
   AUCTION_MIN_BID: 10,
@@ -31,9 +31,9 @@ export const MONOPOLY_CONSTANTS = {
   MAX_BANK_HOUSES: 32,
   MAX_BANK_HOTELS: 12,
   MAX_HOUSES_PER_TILE: 4,
-  RAILROAD_RENTS: [250, 500, 1_000, 2_000] as const,
-  UTILITY_SINGLE_MULTIPLIER: 40,
-  UTILITY_BOTH_MULTIPLIER: 100,
+  RAILROAD_RENTS: [350, 700, 1_400, 2_800] as const,
+  UTILITY_SINGLE_MULTIPLIER: 50,
+  UTILITY_BOTH_MULTIPLIER: 120,
   RAILROAD_TILES: [5, 15, 25, 35] as const,
   UTILITY_TILES: [12, 28] as const,
   EVENT_LOG_LIMIT: 120,
@@ -47,6 +47,7 @@ export const DEFAULT_GAME_RULES: GameRulesConfig = {
   noRentInJail: false,
   skipAuctionOnDecline: false,
   vietnamQuickWin: false,
+  visitUpgrade: false,
 };
 
 export const BOARD_ARTWORK = {

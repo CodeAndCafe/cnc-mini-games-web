@@ -33,7 +33,8 @@ export function getRuleMode(rules: GameRulesConfig): RuleMode {
     !rules.incomeTaxChoice &&
     !rules.noRentInJail &&
     !rules.skipAuctionOnDecline &&
-    !rules.vietnamQuickWin
+    !rules.vietnamQuickWin &&
+    !rules.visitUpgrade
   ) {
     return 'official';
   }
@@ -76,6 +77,7 @@ export const VN_RULE_PRESETS: readonly VnRulePresetSpec[] = [
       noRentInJail: false,
       skipAuctionOnDecline: false,
       vietnamQuickWin: false,
+      visitUpgrade: false,
     },
   },
   {
@@ -86,8 +88,8 @@ export const VN_RULE_PRESETS: readonly VnRulePresetSpec[] = [
     badgeVi: 'Giao Hữu',
     badgeEn: 'Casual',
     badgeJa: 'カジュアル',
-    descVi: 'Quỹ Đỗ Xe + Bắt Đầu x2 + Thuế 2.000K/10% + Ở Tù không thu thuê.',
-    descEn: 'Free Parking pot, 2x GO, 2,000K/10% tax choice, no rent in Jail.',
+    descVi: 'Quỹ Đỗ Xe + Bắt Đầu x2 + Thuế 2.500K/10% + Ở Tù không thu thuê.',
+    descEn: 'Free Parking pot, 2x GO, 2,500K/10% tax choice, no rent in Jail.',
     descJa: 'フリーパーキング積立・GO2倍・所得税選択・収監中通行料免除。',
     rules: {
       freeParkingPot: true,
@@ -97,6 +99,7 @@ export const VN_RULE_PRESETS: readonly VnRulePresetSpec[] = [
       noRentInJail: true,
       skipAuctionOnDecline: false,
       vietnamQuickWin: false,
+      visitUpgrade: false,
     },
   },
   {
@@ -107,9 +110,9 @@ export const VN_RULE_PRESETS: readonly VnRulePresetSpec[] = [
     badgeVi: '35 Lượt',
     badgeEn: '35 Turns',
     badgeJa: '35ターン',
-    descVi: 'Thắng ngay 3 Bộ Màu / 4 Nhà Ga + Bắt Đầu x2 + Giới hạn 35 lượt.',
-    descEn: 'Instant win on 3 Monopolies or 4 Stations, 2x GO, 35-turn cap.',
-    descJa: '3独占または4駅で即勝利・GO2倍・35ターン上限。',
+    descVi: 'Nâng cấp khi quay lại ô + Thắng nhanh 3 Bộ Màu / 4 Nhà Ga + Bắt Đầu x2 + 35 lượt.',
+    descEn: 'Visit-to-upgrade (+1 level per revisit), instant win on 3 Monopolies or 4 Stations, 2x GO, 35-turn cap.',
+    descJa: '再訪問で1段階アップグレード・3独占/4駅即勝利・GO2倍・35ターン上限。',
     rules: {
       freeParkingPot: false,
       doubleGoSalary: true,
@@ -118,6 +121,7 @@ export const VN_RULE_PRESETS: readonly VnRulePresetSpec[] = [
       noRentInJail: false,
       skipAuctionOnDecline: false,
       vietnamQuickWin: true,
+      visitUpgrade: true,
     },
   },
 ] as const;
@@ -128,7 +132,8 @@ export type BooleanRuleKey =
   | 'incomeTaxChoice'
   | 'noRentInJail'
   | 'skipAuctionOnDecline'
-  | 'vietnamQuickWin';
+  | 'vietnamQuickWin'
+  | 'visitUpgrade';
 
 export interface RuleToggleSpec {
   key: BooleanRuleKey;
@@ -149,8 +154,8 @@ export const VN_RULE_TOGGLE_SPECS: readonly RuleToggleSpec[] = [
   },
   {
     key: 'incomeTaxChoice',
-    titleVi: 'Thuế Thu Nhập 2.000K hoặc 10%',
-    descVi: 'Ô 04 cho phép chọn nộp 2.000K cố định hoặc 10% tổng tài sản',
+    titleVi: 'Thuế Thu Nhập 2.500K hoặc 10%',
+    descVi: 'Ô 04 cho phép chọn nộp 2.500K cố định hoặc 10% tổng tài sản',
   },
   {
     key: 'noRentInJail',
@@ -167,6 +172,11 @@ export const VN_RULE_TOGGLE_SPECS: readonly RuleToggleSpec[] = [
     titleVi: 'Thắng Nhanh 3 Bộ Màu / 4 Nhà Ga',
     descVi: 'Thắng ngay khi đủ 3 nhóm màu độc quyền hoặc sở hữu cả 4 Nhà Ga',
   },
+  {
+    key: 'visitUpgrade',
+    titleVi: 'Nâng cấp khi quay lại ô',
+    descVi: 'Lần 1 mua đất, từ lần ghé thứ 2 trở đi được nâng +1 cấp nhà mỗi lần quay lại (không cần đủ bộ màu)',
+  },
 ] as const;
 
 export function matchesRulePreset(
@@ -181,6 +191,7 @@ export function matchesRulePreset(
     Boolean(rules.noRentInJail) === Boolean(p.noRentInJail) &&
     Boolean(rules.skipAuctionOnDecline) === Boolean(p.skipAuctionOnDecline) &&
     Boolean(rules.vietnamQuickWin) === Boolean(p.vietnamQuickWin) &&
+    Boolean(rules.visitUpgrade) === Boolean(p.visitUpgrade) &&
     rules.turnLimit === p.turnLimit
   );
 }
@@ -329,6 +340,43 @@ export interface BuildCheckResult {
   isHotelUpgrade: boolean;
 }
 
+function checkBuildSupplyAndCash(
+  state: MonopolyGameState,
+  player: PlayerState,
+  houseCost: number,
+  level: number,
+): BuildCheckResult {
+  const isHotelUpgrade = level === 4;
+  if (isHotelUpgrade && state.bankHotelsRemaining < 1) {
+    return { allowed: false, reason: 'bank_no_hotels', cost: houseCost, isHotelUpgrade: true };
+  }
+  if (!isHotelUpgrade && state.bankHousesRemaining < 1) {
+    return { allowed: false, reason: 'bank_no_houses', cost: houseCost, isHotelUpgrade: false };
+  }
+  if (player.cash < houseCost) {
+    return { allowed: false, reason: 'insufficient_cash', cost: houseCost, isHotelUpgrade };
+  }
+  return { allowed: true, cost: houseCost, isHotelUpgrade };
+}
+
+export function canUpgradeOnVisit(
+  state: MonopolyGameState,
+  playerId: string,
+  tileIndex: number,
+): BuildCheckResult {
+  const tile = getTileSpec(tileIndex);
+  const prop = state.properties[tileIndex];
+  const player = getPlayerById(state, playerId);
+  if (!player || player.bankrupt) return { allowed: false, reason: 'player_inactive', cost: 0, isHotelUpgrade: false };
+  if (tile.type !== 'property' || !tile.colorGroup || !tile.houseCost || !prop) {
+    return { allowed: false, reason: 'not_buildable', cost: 0, isHotelUpgrade: false };
+  }
+  if (prop.ownerId !== playerId) return { allowed: false, reason: 'not_owner', cost: tile.houseCost, isHotelUpgrade: false };
+  if (prop.mortgaged) return { allowed: false, reason: 'property_mortgaged', cost: tile.houseCost, isHotelUpgrade: false };
+  if (prop.hotel) return { allowed: false, reason: 'already_hotel', cost: tile.houseCost, isHotelUpgrade: false };
+  return checkBuildSupplyAndCash(state, player, tile.houseCost, getTileBuildingLevel(prop));
+}
+
 export function canBuildOnTile(
   state: MonopolyGameState,
   playerId: string,
@@ -337,55 +385,29 @@ export function canBuildOnTile(
   const tile = getTileSpec(tileIndex);
   const prop = state.properties[tileIndex];
   const player = getPlayerById(state, playerId);
-
-  if (!player || player.bankrupt) {
-    return { allowed: false, reason: 'player_inactive', cost: 0, isHotelUpgrade: false };
-  }
+  if (!player || player.bankrupt) return { allowed: false, reason: 'player_inactive', cost: 0, isHotelUpgrade: false };
   if (tile.type !== 'property' || !tile.colorGroup || !tile.houseCost || !prop) {
     return { allowed: false, reason: 'not_buildable', cost: 0, isHotelUpgrade: false };
   }
-  if (prop.ownerId !== playerId) {
-    return { allowed: false, reason: 'not_owner', cost: tile.houseCost, isHotelUpgrade: false };
+  if (prop.ownerId !== playerId) return { allowed: false, reason: 'not_owner', cost: tile.houseCost, isHotelUpgrade: false };
+  if (state.rules.visitUpgrade) {
+    if (state.phase === 'upgrade_decision' && state.pendingUpgradeTileIndex === tileIndex) {
+      return canUpgradeOnVisit(state, playerId, tileIndex);
+    }
+    return { allowed: false, reason: 'visit_upgrade_only', cost: tile.houseCost, isHotelUpgrade: getTileBuildingLevel(prop) === 4 };
   }
-  if (!hasMonopoly(state, playerId, tile.colorGroup)) {
-    return { allowed: false, reason: 'no_monopoly', cost: tile.houseCost, isHotelUpgrade: false };
-  }
-  if (groupHasAnyMortgaged(state, tile.colorGroup)) {
-    return { allowed: false, reason: 'group_mortgaged', cost: tile.houseCost, isHotelUpgrade: false };
-  }
-  if (prop.hotel) {
-    return { allowed: false, reason: 'already_hotel', cost: tile.houseCost, isHotelUpgrade: false };
-  }
+  if (!hasMonopoly(state, playerId, tile.colorGroup)) return { allowed: false, reason: 'no_monopoly', cost: tile.houseCost, isHotelUpgrade: false };
+  if (groupHasAnyMortgaged(state, tile.colorGroup)) return { allowed: false, reason: 'group_mortgaged', cost: tile.houseCost, isHotelUpgrade: false };
+  if (prop.hotel) return { allowed: false, reason: 'already_hotel', cost: tile.houseCost, isHotelUpgrade: false };
 
   const level = getTileBuildingLevel(prop);
-  const groupIndices = getGroupTileIndices(tile.colorGroup);
-  let minLevel = 5;
-  for (const idx of groupIndices) {
-    minLevel = Math.min(minLevel, getTileBuildingLevel(state.properties[idx]));
-  }
+  const minLevel = Math.min(
+    ...getGroupTileIndices(tile.colorGroup).map((idx) => getTileBuildingLevel(state.properties[idx])),
+  );
   if (level > minLevel) {
-    return {
-      allowed: false,
-      reason: 'even_build_required',
-      cost: tile.houseCost,
-      isHotelUpgrade: level === 4,
-    };
+    return { allowed: false, reason: 'even_build_required', cost: tile.houseCost, isHotelUpgrade: level === 4 };
   }
-
-  const isHotelUpgrade = level === 4;
-  if (isHotelUpgrade) {
-    if (state.bankHotelsRemaining < 1) {
-      return { allowed: false, reason: 'bank_no_hotels', cost: tile.houseCost, isHotelUpgrade: true };
-    }
-  } else if (state.bankHousesRemaining < 1) {
-    return { allowed: false, reason: 'bank_no_houses', cost: tile.houseCost, isHotelUpgrade: false };
-  }
-
-  if (player.cash < tile.houseCost) {
-    return { allowed: false, reason: 'insufficient_cash', cost: tile.houseCost, isHotelUpgrade };
-  }
-
-  return { allowed: true, cost: tile.houseCost, isHotelUpgrade };
+  return checkBuildSupplyAndCash(state, player, tile.houseCost, level);
 }
 
 export interface SellPlanTileChange {
@@ -440,6 +462,42 @@ export function computeSellBuildingPlan(
   const level = getTileBuildingLevel(prop);
   if (level <= 0) return deny('no_buildings');
 
+  const refundPerStep = Math.floor(tile.houseCost / 2);
+
+  if (state.rules.visitUpgrade) {
+    if (level < 5) {
+      return {
+        allowed: true,
+        changes: [{ tileIndex, fromLevel: level, toLevel: level - 1 }],
+        refundAmount: refundPerStep,
+        bankHousesDelta: 1,
+        bankHotelsDelta: 0,
+        usedShortageLiquidation: false,
+      };
+    }
+    const canNormalDowngrade = state.bankHousesRemaining >= 4;
+    if (
+      requestedTargetLevel !== undefined &&
+      (requestedTargetLevel < 0 ||
+        requestedTargetLevel > 4 ||
+        requestedTargetLevel > state.bankHousesRemaining)
+    ) {
+      return deny('bank_shortage_unresolved');
+    }
+    const target =
+      requestedTargetLevel !== undefined
+        ? requestedTargetLevel
+        : Math.min(4, state.bankHousesRemaining);
+    return {
+      allowed: true,
+      changes: [{ tileIndex, fromLevel: 5, toLevel: target }],
+      refundAmount: (5 - target) * refundPerStep,
+      bankHousesDelta: -target,
+      bankHotelsDelta: 1,
+      usedShortageLiquidation: !canNormalDowngrade || target < 4,
+    };
+  }
+
   const groupIndices = getGroupTileIndices(tile.colorGroup);
   const currentLevels = groupIndices.map((idx) =>
     getTileBuildingLevel(state.properties[idx]),
@@ -449,8 +507,6 @@ export function computeSellBuildingPlan(
   if (level < maxLevel) {
     return deny('even_sell_required');
   }
-
-  const refundPerStep = Math.floor(tile.houseCost / 2);
 
   // Selling 1 regular house (1..4 -> level - 1): always returns 1 house to bank.
   if (level < 5) {
@@ -573,6 +629,10 @@ export function canMortgageTile(
     return false;
   }
   if (prop.mortgaged) return false;
+  if (state.rules.visitUpgrade) {
+    if (prop.houses > 0 || prop.hotel) return false;
+    return true;
+  }
   if (tile.colorGroup && groupHasAnyBuildings(state, tile.colorGroup)) {
     return false;
   }
@@ -603,8 +663,8 @@ export interface RentCalculationOverrides {
  * - Mortgaged tiles collect 0 rent.
  * - Complete color group doubles base rent on unimproved unmortgaged tiles even if a sibling tile is mortgaged.
  * - Railroads count ALL owned railroads (including mortgaged ones) for the 1/2/3/4 multiplier, 0 if landed tile itself is mortgaged.
- * - Utilities count ALL owned utilities (including mortgaged ones) for 40x / 100x dice, 0 if landed tile itself is mortgaged.
- * - Chance overrides: nearest RR = 2x rent; nearest Utility = new 2d6 * 100K.
+ * - Utilities count ALL owned utilities (including mortgaged ones) for 50x / 120x dice, 0 if landed tile itself is mortgaged.
+ * - Chance overrides: nearest RR = 2x rent; nearest Utility = new 2d6 * 120K.
  */
 export function calculateRent(
   state: MonopolyGameState,
@@ -757,6 +817,10 @@ export function canTradeTile(
   const tile = getTileSpec(tileIndex);
   const prop = state.properties[tileIndex];
   if (!prop || prop.ownerId !== ownerId) return false;
+  if (state.rules.visitUpgrade) {
+    if (prop.houses > 0 || prop.hotel) return false;
+    return true;
+  }
   // Official rule: no property in a color group may be traded while ANY tile in that group has buildings.
   if (tile.colorGroup && groupHasAnyBuildings(state, tile.colorGroup)) {
     return false;

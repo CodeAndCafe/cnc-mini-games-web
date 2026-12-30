@@ -81,6 +81,7 @@ function normalizeRules(raw: unknown): GameRulesConfig {
     noRentInJail: asBool(rec.noRentInJail, false),
     skipAuctionOnDecline: asBool(rec.skipAuctionOnDecline, false),
     vietnamQuickWin: asBool(rec.vietnamQuickWin, false),
+    visitUpgrade: asBool(rec.visitUpgrade, false),
   };
 }
 
@@ -123,6 +124,9 @@ function normalizePhase(
     case 'buy_or_auction':
     case 'buy_decision':
       return 'buy_decision';
+    case 'upgrade_decision':
+    case 'visit_upgrade':
+      return 'upgrade_decision';
     case 'post_roll':
     case 'turn_end':
       return 'turn_end';
@@ -234,13 +238,16 @@ function normalizeProperties(raw: unknown): Record<number, PropertyState> {
     if (tileIndex < 0) continue;
     const rawHouses = asNum(r.houses, 0);
     const hasHotel = asBool(r.hotel, rawHouses >= 5);
+    const ownerId =
+      typeof r.ownerId === 'string' && r.ownerId.trim() ? r.ownerId : null;
+    const rawVisits = asNum(r.ownerVisits ?? r.owner_visits, ownerId ? 1 : 0);
     out[tileIndex] = {
       tileIndex,
-      ownerId:
-        typeof r.ownerId === 'string' && r.ownerId.trim() ? r.ownerId : null,
+      ownerId,
       houses: hasHotel ? 0 : Math.max(0, Math.min(4, rawHouses)),
       hotel: hasHotel,
       mortgaged: asBool(r.mortgaged, false),
+      ownerVisits: ownerId ? Math.max(1, rawVisits) : 0,
     };
   }
   return out;
@@ -418,7 +425,7 @@ function normalizePendingTaxChoice(raw: unknown): PendingTaxChoice | null {
   return {
     playerId,
     tileIndex: asNum(r.tileIndex ?? r.tileId, 4),
-    fixedAmount: asNum(r.fixedAmount, 2_000),
+    fixedAmount: asNum(r.fixedAmount, 2_500),
     percentAmount: asNum(r.percentAmount, 0),
   };
 }
@@ -445,6 +452,7 @@ function normalizeBackendEventType(raw: unknown): GameEventType {
     case 'free_parking_pot':
       return 'free_parking_won';
     case 'build_house':
+    case 'upgrade_property':
       return 'house_built';
     case 'sell_house':
     case 'sell_house_shortage':
@@ -567,6 +575,13 @@ export function normalizeBackendGameState(raw: unknown): MonopolyGameState | nul
       ? rawPendingBuy
       : null;
 
+  const rawPendingUpgrade =
+    r.pendingUpgradeTileIndex ?? r.pendingUpgradeTileId;
+  const pendingUpgradeTileIndex =
+    typeof rawPendingUpgrade === 'number' && Number.isFinite(rawPendingUpgrade)
+      ? rawPendingUpgrade
+      : null;
+
   let lastDrawnCard: MonopolyGameState['lastDrawnCard'] = null;
   const rawDrawn = asRec(r.lastDrawnCard) ?? asRec(r.pendingCard);
   const rawCard = asRec(r.lastCard);
@@ -645,9 +660,14 @@ export function normalizeBackendGameState(raw: unknown): MonopolyGameState | nul
       asBool(r.lastDiceWasDoubles, false) ||
       Boolean(lastDice && lastDice[0] === lastDice[1]),
     canRollAgain,
-    hasRolledThisTurn:
-      asBool(r.hasRolledThisTurn, phase === 'turn_end' || phase === 'buy_decision'),
+    hasRolledThisTurn: asBool(
+      r.hasRolledThisTurn,
+      phase === 'turn_end' ||
+        phase === 'buy_decision' ||
+        phase === 'upgrade_decision',
+    ),
     pendingBuyTileIndex,
+    pendingUpgradeTileIndex,
     activeAuction: normalizeAuction(r.activeAuction ?? r.auction),
     activeTrade,
     pendingDebt: normalizePendingDebt(r.pendingDebt),

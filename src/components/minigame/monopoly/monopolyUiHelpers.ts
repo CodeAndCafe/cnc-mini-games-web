@@ -78,6 +78,8 @@ export function getPhaseLabelVi(phase: GamePhase): string {
       return 'Đang ở Nhà Tù';
     case 'buy_decision':
       return 'Quyết định mua đất';
+    case 'upgrade_decision':
+      return 'Nâng cấp nhà (ghé lại ô)';
     case 'auction':
       return 'Đấu giá bắt buộc';
     case 'card_reveal':
@@ -130,6 +132,10 @@ export function getBuildDeniedReasonVi(reason?: string): string {
       return 'Ngân hàng đã hết Nhà (tối đa 32 Nhà toàn bàn).';
     case 'insufficient_cash':
       return 'Số dư tiền mặt không đủ chi phí xây dựng.';
+    case 'visit_upgrade_only':
+      return 'Luật lên nhà theo lượt ghé: chỉ được nâng +1 cấp khi quay lại ô đất này từ lần ghé thứ 2 trở đi.';
+    case 'property_mortgaged':
+      return 'Không thể nâng cấp khi ô đất đang thế chấp.';
     case 'not_buildable':
       return 'Ô này không hỗ trợ xây nhà.';
     default:

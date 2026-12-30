@@ -71,6 +71,7 @@ import { LudoHubView } from '@/components/minigame/ludo/LudoHubView';
 import { LudoLeaderboardPanel } from '@/components/minigame/ludo/LudoLeaderboardPanel';
 import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
 import { MiniGameHub } from '@/components/minigame/MiniGameHub';
+import { MonopolyWaitingLobby } from '@/components/minigame/monopoly/MonopolyWaitingLobby';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 import { LeaderboardMyRankCard } from '@/components/minigame/shared/LeaderboardPrimitives';
@@ -1467,6 +1468,9 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     );
     assert.ok(monopolyHtml.includes('15 Điều Luật Chuẩn Xếp Hạng'));
     assert.ok(monopolyHtml.includes('Bản Đồ 40 Ô Danh Thắng Việt Nam'));
+    assert.ok(monopolyHtml.includes('Nâng Cấp Khi Quay Lại Ô'));
+    assert.ok(monopolyHtml.includes('350K / 700K / 1.400K / 2.800K'));
+    assert.ok(monopolyHtml.includes('750K'));
 
     const gunnyHtml = renderToStaticMarkup(
       React.createElement(RulesEncyclopedia, { game: 'gunny' }),
@@ -1539,6 +1543,64 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     assert.ok(html.includes('Ai Là Tỷ Phú?'));
     assert.ok(html.includes('Chơi Ngay với Bot AI'));
     assert.ok(html.includes('Phòng Online (Bạn Bè &amp; Khách)'));
+    assert.ok(html.includes('Nâng cấp khi quay lại ô'));
+
+    const lobbyRoom = {
+      id: 'r-vu',
+      code: 'VU1234',
+      name: 'Phòng ZingPlay',
+      mode: 'online_mixed' as const,
+      ruleMode: 'house' as const,
+      rules: {
+        freeParkingPot: false,
+        doubleGoSalary: true,
+        turnLimit: 35 as const,
+        vietnamQuickWin: true,
+        visitUpgrade: true,
+      },
+      botDifficulty: 'medium' as const,
+      maxPlayers: 4,
+      hostPlayerId: 'p1',
+      isHost: true,
+      status: 'waiting' as const,
+      version: 1,
+      players: [
+        {
+          id: 'p1',
+          playerType: 'user' as const,
+          displayName: 'Host',
+          tokenId: 'nonla' as const,
+          isHost: true,
+          ready: true,
+          connected: true,
+        },
+      ],
+      gameState: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const lobbyHtml = renderToStaticMarkup(
+      React.createElement(MonopolyWaitingLobby, {
+        room: lobbyRoom,
+        localPlayerId: 'p1',
+        starting: false,
+        onUpdateConfig: () => undefined,
+        onStartGame: () => undefined,
+        onLeaveRoom: () => undefined,
+      }),
+    );
+    assert.ok(lobbyHtml.includes('Nâng cấp khi quay lại ô'));
+
+    const guestLobbyHtml = renderToStaticMarkup(
+      React.createElement(MonopolyWaitingLobby, {
+        room: { ...lobbyRoom, isHost: false },
+        localPlayerId: 'p2',
+        starting: false,
+        onStartGame: () => undefined,
+        onLeaveRoom: () => undefined,
+      }),
+    );
+    assert.ok(guestLobbyHtml.includes('Lên +1 cấp khi quay lại ô'));
   });
 });
 

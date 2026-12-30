@@ -89,6 +89,18 @@ export function applyAssetOrTradeAction(
 
   switch (action.type) {
     case 'build_house': {
+      if (
+        state.rules.visitUpgrade &&
+        state.phase === 'upgrade_decision' &&
+        state.pendingUpgradeTileIndex !== null &&
+        state.pendingUpgradeTileIndex !== undefined &&
+        action.tileIndex === state.pendingUpgradeTileIndex
+      ) {
+        return false;
+      }
+      if (state.rules.visitUpgrade) {
+        throw new Error('Cannot build: visit_upgrade_only');
+      }
       if (!canPlayerBuildOrUnmortgageNow(state, actorId)) {
         throw new Error('Cannot build houses right now');
       }
@@ -387,6 +399,7 @@ export function applyAssetOrTradeAction(
         const prop = state.properties[idx];
         if (!prop) continue;
         prop.ownerId = to.id;
+        prop.ownerVisits = 1;
         if (prop.mortgaged) {
           enqueueMortgageTransfer(state, to.id, idx, 'trade');
         }
@@ -395,6 +408,7 @@ export function applyAssetOrTradeAction(
         const prop = state.properties[idx];
         if (!prop) continue;
         prop.ownerId = from.id;
+        prop.ownerVisits = 1;
         if (prop.mortgaged) {
           enqueueMortgageTransfer(state, from.id, idx, 'trade');
         }
