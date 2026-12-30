@@ -4,6 +4,8 @@ import React from 'react';
 
 import { BauCuaWaitingLobby } from '@/components/minigame/baucua/BauCuaWaitingLobby';
 import type { useBauCuaSession } from '@/components/minigame/baucua/useBauCuaSession';
+import { BoardGameWaitingLobby } from '@/components/minigame/board/BoardGameWaitingLobby';
+import type { useBoardGameSession } from '@/components/minigame/board/useBoardGameSession';
 import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
 import type { useBomberSession } from '@/components/minigame/bomber/useBomberSession';
 import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
@@ -28,6 +30,7 @@ export interface ArcadeWaitingLobbySwitchProps {
   ludo: ReturnType<typeof useLudoSession>;
   baucua: ReturnType<typeof useBauCuaSession>;
   skygarden: ReturnType<typeof useSkyGardenSession>;
+  board: ReturnType<typeof useBoardGameSession>;
 }
 
 /**
@@ -46,6 +49,7 @@ export function ArcadeWaitingLobbySwitch({
   ludo,
   baucua,
   skygarden,
+  board,
 }: ArcadeWaitingLobbySwitchProps) {
   if (gunny.inGunnyWaitingLobby && gunny.activeGunnyRoom) {
     return (
@@ -219,6 +223,26 @@ export function ArcadeWaitingLobbySwitch({
         onStartMatch={() => void skygarden.handleStartSkyGardenLobbyMatch()}
         onLeaveRoom={() => void skygarden.handleLeaveSkyGardenLobby()}
         onDeleteRoom={() => void skygarden.handleDeleteSkyGardenLobby()}
+      />
+    );
+  }
+
+  if (board.inBoardWaitingLobby && board.activeBoardRoom) {
+    return (
+      <BoardGameWaitingLobby
+        room={board.activeBoardRoom}
+        myActorId={board.boardMyActorId}
+        starting={busyAction === 'board_start'}
+        deletingRoom={board.deletingBoardRoom}
+        togglingReady={board.togglingBoardReady}
+        kickingActorId={board.kickingBoardActorId}
+        errorMessage={errorMessage}
+        onDismissError={onDismissError}
+        onToggleReady={(ready) => void board.handleToggleBoardReady(ready)}
+        onKickPlayer={(actorId) => void board.handleKickBoardPlayer(actorId)}
+        onStartMatch={(fill) => void board.handleStartBoardLobbyMatch(fill)}
+        onLeaveRoom={() => void board.handleLeaveBoardLobby()}
+        onDeleteRoom={() => void board.handleDeleteBoardLobby()}
       />
     );
   }

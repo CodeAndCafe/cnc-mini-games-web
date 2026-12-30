@@ -156,7 +156,7 @@ describe('#311 Room Formatting & Deep-Link Share URL Helpers', () => {
 describe('#311 Shared Lobby API & Older-Backend Fallbacks', () => {
   it('normalizes lobby summary payloads and rejects non-summary ping frames', () => {
     const empty = createEmptyArcadeLobbySummary();
-    assert.equal(Object.keys(empty.games).length, 8);
+    assert.equal(Object.keys(empty.games).length, 12);
     assert.equal(normalizeArcadeLobbySummary({ ping: true }), null);
 
     const parsed = normalizeArcadeLobbySummary({

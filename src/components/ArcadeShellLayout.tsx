@@ -331,6 +331,7 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
           <span>
             Ai Là Tỷ Phú? · Gunny II HD · UNO Studio-HD · Mèo Nổ Đại Chiến HD ·
             Đặt Boom Đại Chiến HD · Cờ Cá Ngựa HD · Bầu Cua Tôm Cá 3D · Vườn Mây
+            · Cờ Vua · Cờ Tướng · Cờ Domino · Cờ Vây
           </span>
           <span aria-hidden="true" className="hidden sm:inline">
             ·

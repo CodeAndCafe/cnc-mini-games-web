@@ -14,7 +14,7 @@ const LazyMiniGamePage = lazy(
 
 /**
  * Legacy & deep-link compatible `/mini-game` route preserving
- * `?game=monopoly|gunny|uno|kittens|bomber|ludo|baucua|skygarden&room=CODE&tab=lobby|leaderboard|rules`.
+ * `?game=monopoly|gunny|uno|kittens|bomber|ludo|baucua|skygarden|chess|xiangqi|domino|go&room=CODE&tab=lobby|leaderboard|rules`.
  */
 export const Route = createFileRoute('/mini-game')({
   validateSearch: parseMiniGameSearch,

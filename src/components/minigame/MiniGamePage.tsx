@@ -9,6 +9,7 @@ import React, {
   useState,
 } from 'react';
 
+import { isBoardGameSlug } from '@/lib/minigame/board/boardTypes';
 import { initOrFetchGuestSession } from '@/lib/minigame/monopoly/api';
 import { getStoredGuestToken } from '@/lib/minigame/monopoly/guestSession';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
@@ -21,6 +22,7 @@ import { useAuthViewer } from '@/hooks/useAuthViewer';
 
 import {
   BauCuaArenaSkeleton,
+  BoardArenaSkeleton,
   BomberArenaSkeleton,
   GunnyArenaSkeleton,
   KittensArenaSkeleton,
@@ -38,6 +40,7 @@ import {
 } from '@/components/minigame/ArcadeHeaderBar';
 import { ArcadeWaitingLobbySwitch } from '@/components/minigame/ArcadeWaitingLobbySwitch';
 import { useBauCuaSession } from '@/components/minigame/baucua/useBauCuaSession';
+import { useBoardGameSession } from '@/components/minigame/board/useBoardGameSession';
 import { useBomberSession } from '@/components/minigame/bomber/useBomberSession';
 import { useGunnySession } from '@/components/minigame/gunny/useGunnySession';
 import { useKittensSession } from '@/components/minigame/kittens/useKittensSession';
@@ -80,6 +83,10 @@ const LazySkyGardenGameShell = lazy(
   () => import('@/components/minigame/skygarden/SkyGardenGameShell'),
 );
 
+const LazyBoardGameShell = lazy(
+  () => import('@/components/minigame/board/BoardGameShell'),
+);
+
 export interface MiniGamePageProps {
   initialGame?: MiniGameSlug;
   initialTab?: HubTab;
@@ -89,6 +96,8 @@ export interface MiniGamePageProps {
     opts?: { replace?: boolean },
   ) => void;
 }
+
+const GUEST_RETRY_DELAY_MS = 15_000;
 
 export function MiniGamePage({
   initialGame,
@@ -121,6 +130,7 @@ export function MiniGamePage({
     `${initialGame ?? ''}|${initialRoom ?? ''}|${initialTab ?? ''}`,
   );
   const guestInitPromiseRef = useRef<Promise<GuestProfile | null> | null>(null);
+  const guestRetryAtRef = useRef(0);
 
   const bumpLeaderboard = useCallback(
     () => setLeaderboardRefreshKey((k) => k + 1),
@@ -144,6 +154,9 @@ export function MiniGamePage({
       if (!guestInitPromiseRef.current) {
         guestInitPromiseRef.current = initOrFetchGuestSession()
           .then((res) => {
+            guestRetryAtRef.current = res.offline
+              ? Date.now() + GUEST_RETRY_DELAY_MS
+              : 0;
             setGuestProfile(res.profile);
             return res.profile;
           })
@@ -223,6 +236,7 @@ export function MiniGamePage({
   const ludo = useLudoSession(sharedSessionParams);
   const baucua = useBauCuaSession(sharedSessionParams);
   const skygarden = useSkyGardenSession(sharedSessionParams);
+  const board = useBoardGameSession(sharedSessionParams);
 
   // Identity Initialization (shared across all 8 games)
   useEffect(() => {
@@ -232,6 +246,9 @@ export function MiniGamePage({
       return;
     }
     setHasClaimableGuest(false);
+    // A failed try sets a new fallback profile, which runs this effect again.
+    // Without a pause that loops nonstop and drops frames in every game.
+    if (Date.now() < guestRetryAtRef.current) return;
     void ensureGuestReady();
   }, [ensureGuestReady, viewer.isAuthenticated, viewer.mounted]);
 
@@ -242,6 +259,7 @@ export function MiniGamePage({
   const { handleJoinLudoOnlineRoom } = ludo;
   const { handleJoinBauCuaOnlineRoom } = baucua;
   const { handleJoinSkyGardenOnlineRoom } = skygarden;
+  const { handleJoinBoardOnline } = board;
 
   const closeActiveSessionsRef = useRef<() => void>(() => undefined);
   closeActiveSessionsRef.current = () => {
@@ -263,6 +281,8 @@ export function MiniGamePage({
     } else if (skygarden.inSkyGardenArena) {
       skygarden.handleCloseSkyGardenShell();
     }
+    if (board.inBoardWaitingLobby) void board.handleLeaveBoardLobby();
+    else if (board.inBoardArena) board.handleCloseBoardShell();
   };
   const closeActiveSessions = useCallback(() => {
     closeActiveSessionsRef.current();
@@ -285,6 +305,8 @@ export function MiniGamePage({
         await handleJoinBauCuaOnlineRoom(roomCode);
       } else if (targetGame === 'skygarden') {
         await handleJoinSkyGardenOnlineRoom(roomCode);
+      } else if (isBoardGameSlug(targetGame)) {
+        await handleJoinBoardOnline(targetGame, roomCode);
       } else {
         await handleJoinOnlineRoom(roomCode, 'nonla');
       }
@@ -294,6 +316,7 @@ export function MiniGamePage({
       gunnyAvatar,
       gunnyWeapon,
       handleJoinBauCuaOnlineRoom,
+      handleJoinBoardOnline,
       handleJoinBomberOnline,
       handleJoinGunnyOnline,
       handleJoinKittensOnline,
@@ -371,7 +394,8 @@ export function MiniGamePage({
       bomber.inBomberWaitingLobby ||
       ludo.inLudoWaitingLobby ||
       baucua.inBauCuaWaitingLobby ||
-      skygarden.inSkyGardenWaitingLobby,
+      skygarden.inSkyGardenWaitingLobby ||
+      board.inBoardWaitingLobby,
   );
 
   const inAnyActiveArena = Boolean(
@@ -382,7 +406,8 @@ export function MiniGamePage({
       bomber.inBomberArena ||
       ludo.inLudoArena ||
       baucua.inBauCuaArena ||
-      skygarden.inSkyGardenArena,
+      skygarden.inSkyGardenArena ||
+      board.inBoardArena,
   );
 
   useEffect(() => {
@@ -467,6 +492,7 @@ export function MiniGamePage({
           ludo={ludo}
           baucua={baucua}
           skygarden={skygarden}
+          board={board}
         />
       ) : gunny.inGunnyArena ? (
         <Suspense fallback={<GunnyArenaSkeleton />}>
@@ -639,6 +665,21 @@ export function MiniGamePage({
             onMatchFinished={bumpLeaderboard}
           />
         </Suspense>
+      ) : board.inBoardArena ? (
+        <Suspense fallback={<BoardArenaSkeleton />}>
+          <LazyBoardGameShell
+            key={`${board.activeBoardRoom?.id ?? board.activeBoardLocal?.game ?? 'board'}-${board.boardSessionId}`}
+            initialRoom={board.activeBoardRoom}
+            localConfig={board.activeBoardLocal}
+            myActorId={board.boardMyActorId}
+            authToken={viewer.token}
+            replaying={board.replayingBoard}
+            onExit={board.handleCloseBoardShell}
+            onRematch={() => void board.handleRematchBoard()}
+            onRoomClosed={board.handleBoardRoomClosed}
+            onMatchFinished={bumpLeaderboard}
+          />
+        </Suspense>
       ) : (
         <div className="space-y-5">
           <SharedIdentityBar
@@ -702,6 +743,7 @@ export function MiniGamePage({
                 ludo={ludo}
                 baucua={baucua}
                 skygarden={skygarden}
+                board={board}
               />
             </div>
           )}

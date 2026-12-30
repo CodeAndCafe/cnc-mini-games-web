@@ -2,12 +2,15 @@
 
 import React from 'react';
 
+import { isBoardGameSlug } from '@/lib/minigame/board/boardTypes';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import type { MiniGameSlug } from '@/lib/minigame/registry';
 
 import { MonopolyCameraRibbon } from '@/components/minigame/ArcadeHeaderBar';
 import { BauCuaHubView } from '@/components/minigame/baucua/BauCuaHubView';
 import type { useBauCuaSession } from '@/components/minigame/baucua/useBauCuaSession';
+import { BoardGameHubView } from '@/components/minigame/board/BoardGameHubView';
+import type { useBoardGameSession } from '@/components/minigame/board/useBoardGameSession';
 import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
 import type { useBomberSession } from '@/components/minigame/bomber/useBomberSession';
 import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
@@ -52,6 +55,7 @@ export interface ArcadeGameHubSwitchProps {
   ludo: ReturnType<typeof useLudoSession>;
   baucua: ReturnType<typeof useBauCuaSession>;
   skygarden: ReturnType<typeof useSkyGardenSession>;
+  board: ReturnType<typeof useBoardGameSession>;
 }
 
 export function ArcadeGameHubSwitch({
@@ -76,6 +80,7 @@ export function ArcadeGameHubSwitch({
   ludo,
   baucua,
   skygarden,
+  board,
 }: ArcadeGameHubSwitchProps) {
   const sharedProps = {
     activeTab,
@@ -212,6 +217,23 @@ export function ArcadeGameHubSwitch({
           void skygarden.handleJoinSkyGardenOnlineRoom(code, pwd)
         }
         onQuickJoinOnline={() => void skygarden.handleQuickJoinSkyGarden()}
+      />
+    );
+  }
+
+  if (isBoardGameSlug(selectedGame)) {
+    return (
+      <BoardGameHubView
+        {...sharedProps}
+        game={selectedGame}
+        selectedTheme={board.preferredThemes[selectedGame]}
+        onSelectTheme={(themeId) => board.setPreferredTheme(selectedGame, themeId)}
+        onLaunchSolo={(req) => void board.handleLaunchBoardSolo(req)}
+        onCreateOnlineRoom={(req) => void board.handleCreateBoardOnline(req)}
+        onJoinOnlineRoom={(code, pwd) =>
+          void board.handleJoinBoardOnline(selectedGame, code, pwd)
+        }
+        onQuickJoinOnline={() => void board.handleQuickJoinBoard(selectedGame)}
       />
     );
   }

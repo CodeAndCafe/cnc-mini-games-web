@@ -355,11 +355,36 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/skygarden/SkyGardenRulesSection.tsx',
   'src/components/minigame/skygarden/useSkyGardenSession.ts',
   'src/styles/minigame-skygarden.css',
+  'src/lib/minigame/board/boardTypes.ts',
+  'src/lib/minigame/board/boardThemes.ts',
+  'src/lib/minigame/board/boardAudio.ts',
+  'src/lib/minigame/board/boardApi.ts',
+  'src/lib/minigame/board/chessLocal.ts',
+  'src/lib/minigame/board/xiangqiLocal.ts',
+  'src/lib/minigame/board/dominoTypes.ts',
+  'src/lib/minigame/board/dominoLocal.ts',
+  'src/lib/minigame/board/goTypes.ts',
+  'src/lib/minigame/board/goLocal.ts',
+  'src/components/minigame/board/useBoardGameSession.ts',
+  'src/components/minigame/board/BoardGameHubView.tsx',
+  'src/components/minigame/board/BoardGameWaitingLobby.tsx',
+  'src/components/minigame/board/BoardGameLeaderboardPanel.tsx',
+  'src/components/minigame/board/BoardGameSalonBar.tsx',
+  'src/components/minigame/board/BoardGameShell.tsx',
+  'src/components/minigame/board/chess/ChessBoardCanvas.tsx',
+  'src/components/minigame/board/chess/ChessRulesSection.tsx',
+  'src/components/minigame/board/xiangqi/XiangqiBoardCanvas.tsx',
+  'src/components/minigame/board/xiangqi/XiangqiRulesSection.tsx',
+  'src/components/minigame/board/domino/DominoBoardCanvas.tsx',
+  'src/components/minigame/board/domino/DominoRulesSection.tsx',
+  'src/components/minigame/board/go/GoBoardCanvas.tsx',
+  'src/components/minigame/board/go/GoRulesSection.tsx',
+  'src/styles/minigame-board.css',
 ] as const;
 
 describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility', () => {
-  it('registers all 8 games including Sky Garden (Vuon May) with bespoke banner & trophy assets', () => {
-    assert.equal(MINIGAME_CATALOG.length, 8);
+  it('registers all 12 games including Sky Garden and Atelier 2027 Board Suite with bespoke banners', () => {
+    assert.equal(MINIGAME_CATALOG.length, 12);
     assert.equal(
       MINIGAME_BY_SLUG.monopoly.heroBanner,
       '/minigames/monopoly/hero-banner.webp',
@@ -428,6 +453,14 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     assert.equal(MINIGAME_BY_SLUG.ludo.liveBadgeVi, 'Cờ Cá Ngựa HD');
     assert.equal(MINIGAME_BY_SLUG.baucua.liveBadgeVi, 'Bầu Cua 3D');
     assert.equal(MINIGAME_BY_SLUG.skygarden.liveBadgeVi, 'Vườn Mây 60fps');
+    assert.equal(MINIGAME_BY_SLUG.chess.heroBanner, '/minigames/chess/hero-banner.webp');
+    assert.equal(MINIGAME_BY_SLUG.xiangqi.heroBanner, '/minigames/xiangqi/hero-banner.webp');
+    assert.equal(MINIGAME_BY_SLUG.domino.heroBanner, '/minigames/domino/hero-banner.webp');
+    assert.equal(MINIGAME_BY_SLUG.go.heroBanner, '/minigames/go/hero-banner.webp');
+    assert.equal(MINIGAME_BY_SLUG.chess.liveBadgeVi, 'Atelier 2027');
+    assert.equal(MINIGAME_BY_SLUG.xiangqi.liveBadgeVi, 'Hoàng Gia 2027');
+    assert.equal(MINIGAME_BY_SLUG.domino.liveBadgeVi, 'Monte Carlo 2-4P');
+    assert.equal(MINIGAME_BY_SLUG.go.liveBadgeVi, 'Kyoto 9x9-19x19');
   });
 
   it('resolves search params with strict backward compatibility for Monopoly, Gunny, UNO, and Kittens', () => {
@@ -586,7 +619,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     );
   });
 
-  it('renders ArcadeCatalogHome (8 cards, filters, Play CTA) and ArcadeGameTopBar (Back + Quick Switch) cleanly', () => {
+  it('renders ArcadeCatalogHome (12 cards, filters, Play CTA) and ArcadeGameTopBar (Back + Quick Switch) cleanly', () => {
     const catalogHtml = renderToStaticMarkup(
       React.createElement(ArcadeCatalogHome, {
         onSelectGame: () => undefined,
@@ -594,7 +627,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     );
 
     assert.ok(catalogHtml.includes('Chọn Trò Chơi Để Bắt Đầu'));
-    assert.ok(catalogHtml.includes('Khám Phá 8 Game'));
+    assert.ok(catalogHtml.includes('Khám Phá 12 Game'));
     assert.ok(catalogHtml.includes('Bảng Vàng Tổng'));
     assert.ok(catalogHtml.includes('Cờ &amp; Bàn Cờ'));
 
@@ -605,7 +638,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       }),
     );
     assert.ok(globalLbHtml.includes('Bảng Vàng Tổng Code &amp; Cafe Arcade'));
-    assert.ok(globalLbHtml.includes('Hồ Sơ Xếp Hạng 8 Tựa Game Của Bạn'));
+    assert.ok(globalLbHtml.includes('Hồ Sơ Xếp Hạng 12 Tựa Game Của Bạn'));
     assert.ok(globalLbHtml.includes('Sức Mạnh Arcade'));
 
     const searchFilteredRankHtml = renderToStaticMarkup(
@@ -2144,6 +2177,7 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'src/styles/minigame-ludo.css',
       'src/components/minigame/baucua/baucua-responsive.css',
       'src/styles/minigame-skygarden.css',
+      'src/styles/minigame-board.css',
     ];
     for (const rel of responsiveCssFiles) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
@@ -2194,6 +2228,15 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'src/components/minigame/skygarden/SkyGardenSocialAlmanacTab.tsx',
       'src/components/minigame/skygarden/SkyGardenVictoryModal.tsx',
       'src/styles/minigame-skygarden.css',
+      'src/components/minigame/board/BoardGameSalonBar.tsx',
+      'src/components/minigame/board/BoardGameShell.tsx',
+      'src/components/minigame/board/BoardGameHubView.tsx',
+      'src/components/minigame/board/BoardGameWaitingLobby.tsx',
+      'src/components/minigame/board/chess/ChessBoardCanvas.tsx',
+      'src/components/minigame/board/xiangqi/XiangqiBoardCanvas.tsx',
+      'src/components/minigame/board/domino/DominoBoardCanvas.tsx',
+      'src/components/minigame/board/go/GoBoardCanvas.tsx',
+      'src/styles/minigame-board.css',
     ];
     for (const rel of arenaZeroBlurFiles) {
       const src = fs.readFileSync(path.join(root, rel), 'utf8');
@@ -2339,5 +2382,27 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       sgCss.includes('flex-shrink: 0;') && sgCss.includes('min-height: 0;'),
       'minigame-skygarden.css must keep drawer tabs non-shrinking and body min-height: 0 in landscape',
     );
+
+    // 8. Atelier 2027 Board Games Suite hero banners & Rules Encyclopedia SSR parity
+    for (const slug of ['chess', 'xiangqi', 'domino', 'go'] as const) {
+      const bannerPath = path.join(root, 'public', 'minigames', slug, 'hero-banner.webp');
+      assert.equal(fs.existsSync(bannerPath), true, `Missing board hero banner for ${slug}`);
+    }
+    const chessRulesHtml = renderToStaticMarkup(
+      React.createElement(RulesEncyclopedia, { game: 'chess' }),
+    );
+    assert.ok(chessRulesHtml.includes('Luật Chơi Cờ Vua Chuẩn FIDE'));
+    const xqRulesHtml = renderToStaticMarkup(
+      React.createElement(RulesEncyclopedia, { game: 'xiangqi' }),
+    );
+    assert.ok(xqRulesHtml.includes('Luật Chơi Cờ Tướng Chuẩn Quốc Tế'));
+    const domRulesHtml = renderToStaticMarkup(
+      React.createElement(RulesEncyclopedia, { game: 'domino' }),
+    );
+    assert.ok(domRulesHtml.includes('Domino'));
+    const goRulesHtml = renderToStaticMarkup(
+      React.createElement(RulesEncyclopedia, { game: 'go' }),
+    );
+    assert.ok(goRulesHtml.includes('Cờ Vây'));
   });
 });

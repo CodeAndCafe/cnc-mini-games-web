@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.10-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.11-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.10',
-  versionCode: 11,
+  versionName: '1.0.11',
+  versionCode: 12,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T16:54:43Z',
-  fileName: 'cnc-mini-games-v1.0.10-release.apk',
+  publishedAt: '2026-12-30T17:53:39Z',
+  fileName: 'cnc-mini-games-v1.0.11-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 8_119_705,
-  sha256: '83b5c5b7786c0bdb1a452b0a956ed90907a4ab2796b0e4d53cf7d00a569e1f00',
+  sizeBytes: 8_515_253,
+  sha256: 'c5d9f02099c6879b3adc282d917ea335588411584f7047e19d74810004043c4b',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Nâng cấp toàn diện hình ảnh Vườn Mây: bổ sung 5 bộ artwork mới gồm 18 món đặc sản, 4 ngọc nguyên tố, 4 thời tiết, 4 công cụ, 4 chân dung NPC chibi, 3 biểu tượng chế độ, 4 bước hướng dẫn và 2 bầu trời Hoàng Hôn & Tinh Vân cho tầng 3-6.',
-      'Chuyển toàn bộ lựa chọn trong Vườn Mây sang thẻ hình ảnh trực quan (hạt giống, chậu phép, ngọc khảm, lai tạo chọn bằng ô hình, xưởng máy, khí cầu, chợ mây, hàng xóm và linh thú) kèm thanh gợi ý bước tiếp theo 1 chạm.',
-      'Cải thiện luật đếm ngược lượt bắn, xử lý hết giờ và nhịp tấn công Boss trong Gunny HD.',
+      'Ra mắt trọn bộ 4 game cờ Luxury 2027 (Atelier 2027): Cờ Vua chuẩn FIDE, Cờ Tướng 10x9 đổi Chữ Hán / Hán-Việt, Cờ Domino 2-4 người Monte Carlo, và Cờ Vây 9x9 / 13x13 / 19x19 chuẩn Ko/Superko & đếm đất Trung Quốc.',
+      'Mỗi game sở hữu 3 chất liệu bàn cờ cao cấp, âm thanh gỗ/đá/ngà thủ công qua WebAudio singleton, Bot AI 3 cấp ngoại tuyến và chế độ sáng/tối tương phản cao.',
+      'Tối ưu xoay ngang 3 cột trên điện thoại với nút chạm chuẩn 44px, đồng bộ 159 tài nguyên ngoại tuyến (thêm 4 ảnh bìa 2027) và tích hợp trọn vẹn 12 game vào Sảnh chờ trực tuyến, phòng PvP và Bảng Vàng ELO.',
     ],
   },
 };
@@ -72,10 +72,14 @@ export interface IMobileAppSeoMeta {
 export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
   title: 'Tải Ứng Dụng Code & Cafe Mini-Games (Android APK)',
   description:
-    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD, Bầu Cua Tôm Cá 3D và Vườn Mây với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ ELO cùng Web.',
+    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: trọn bộ 12 tựa game gồm Bộ Cờ Atelier 2027 (Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây), Ai Là Tỷ Phú?, Gunny II HD, UNO HD, Mèo Nổ HD, Đặt Boom HD, Cờ Cá Ngựa HD, Bầu Cua 3D và Vườn Mây với Bot AI ngoại tuyến, phòng Online và ELO.',
   keywords: [
     'Code & Cafe Mini-Games',
     'tải Mini-Games APK',
+    'Cờ Vua APK',
+    'Cờ Tướng APK',
+    'Cờ Domino APK',
+    'Cờ Vây APK',
     'Ai Là Tỷ Phú Android',
     'Gunny II HD APK',
     'UNO Đại Chiến HD Android',
@@ -91,7 +95,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '7.74 MB';
+    return '8.12 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

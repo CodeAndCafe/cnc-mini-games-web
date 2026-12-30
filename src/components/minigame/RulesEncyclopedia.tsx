@@ -30,6 +30,10 @@ import type { MiniGameSlug } from '@/lib/minigame/registry';
 import { cn } from '@/lib/utils';
 
 import { BauCuaRulesSection } from '@/components/minigame/baucua/BauCuaRulesSection';
+import { ChessRulesSection } from '@/components/minigame/board/chess/ChessRulesSection';
+import { DominoRulesSection } from '@/components/minigame/board/domino/DominoRulesSection';
+import { GoRulesSection } from '@/components/minigame/board/go/GoRulesSection';
+import { XiangqiRulesSection } from '@/components/minigame/board/xiangqi/XiangqiRulesSection';
 import { BomberRulesSection } from '@/components/minigame/bomber/BomberRulesSection';
 import { GunnyRulesSection } from '@/components/minigame/gunny/GunnyRulesSection';
 import { KittensRulesSection } from '@/components/minigame/kittens/KittensRulesSection';
@@ -292,6 +296,18 @@ export function RulesEncyclopedia({
   }
   if (game === 'skygarden') {
     return <SkyGardenRulesSection />;
+  }
+  if (game === 'chess') {
+    return <ChessRulesSection />;
+  }
+  if (game === 'xiangqi') {
+    return <XiangqiRulesSection />;
+  }
+  if (game === 'domino') {
+    return <DominoRulesSection />;
+  }
+  if (game === 'go') {
+    return <GoRulesSection />;
   }
 
   const activeCards =

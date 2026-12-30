@@ -6,7 +6,11 @@ export type MiniGameSlug =
   | 'bomber'
   | 'ludo'
   | 'baucua'
-  | 'skygarden';
+  | 'skygarden'
+  | 'chess'
+  | 'xiangqi'
+  | 'domino'
+  | 'go';
 
 export type MiniGameHubTab = 'lobby' | 'leaderboard' | 'rules';
 
@@ -263,6 +267,114 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsBossRaid: false,
     supportsLeaderboard: true,
   },
+  {
+    slug: 'chess',
+    category: 'board',
+    titleVi: 'Cờ Vua',
+    titleEn: 'Chess Atelier 2027',
+    titleJa: 'チェス 2027',
+    subtitleVi: 'Atelier 2027 · Chuẩn FIDE · 3 Chất Liệu',
+    subtitleEn: 'Atelier 2027 FIDE Chess',
+    subtitleJa: 'アトリエ2027 国際チェス',
+    taglineVi:
+      'Đấu trí Cờ Vua chuẩn FIDE trên bàn đá cẩm thạch đen & gỗ óc chó điêu khắc, đồng hồ thi đấu, Bot 3 cấp & PvP Online.',
+    taglineEn:
+      'Full FIDE Chess on sculpted obsidian marble & walnut boards with chess clocks, 3-tier AI, and Online PvP.',
+    taglineJa: 'FIDE公式チェスを3段階AIやオンライン対戦で。',
+    heroBanner: '/minigames/chess/hero-banner.webp',
+    trophyIcon: '/minigames/chess/hero-banner.webp',
+    liveBadgeVi: 'Atelier 2027',
+    liveBadgeEn: 'Atelier 2027',
+    liveBadgeJa: 'Atelier 2027',
+    accentTone: 'emerald',
+    playerRangeVi: '2 người',
+    featureChipsVi: ['Chuẩn FIDE 100%', '3 Bàn Cẩm Thạch', 'Bot AI & PvP'],
+    supportsSolo: true,
+    supportsOnline: true,
+    supportsBossRaid: false,
+    supportsLeaderboard: true,
+  },
+  {
+    slug: 'xiangqi',
+    category: 'board',
+    titleVi: 'Cờ Tướng',
+    titleEn: 'Xiangqi Imperial 2027',
+    titleJa: 'シャンチー 2027',
+    subtitleVi: 'Hoàng Gia 2027 · Sở Hà Hán Giới 9x10',
+    subtitleEn: 'Imperial Rosewood 9x10 Xiangqi',
+    subtitleJa: '皇家ローズウッド 9x10 シャンチー',
+    taglineVi:
+      'Bàn gỗ trắc & hắc ngọc phỉ thúy, đổi nhanh Chữ Hán / Hán-Việt, chuẩn luật Cản Mã, Pháo nhảy ngòi, Lộ Mặt Tướng.',
+    taglineEn:
+      'Imperial Rosewood & Obsidian Jade 9x10 Xiangqi with Hanzi/Viet faces, Cannon jump-arc, and 3-tier AI.',
+    taglineJa: '中国将棋9x10を豪華な盤面と3段階AIで。',
+    heroBanner: '/minigames/xiangqi/hero-banner.webp',
+    trophyIcon: '/minigames/xiangqi/hero-banner.webp',
+    liveBadgeVi: 'Hoàng Gia 2027',
+    liveBadgeEn: 'Imperial 2027',
+    liveBadgeJa: '皇家 2027',
+    accentTone: 'rose',
+    playerRangeVi: '2 người',
+    featureChipsVi: ['Chữ Hán / Hán-Việt', 'Luật Chuẩn 9x10', 'Bot AI & PvP'],
+    supportsSolo: true,
+    supportsOnline: true,
+    supportsBossRaid: false,
+    supportsLeaderboard: true,
+  },
+  {
+    slug: 'domino',
+    category: 'board',
+    titleVi: 'Cờ Domino',
+    titleEn: 'Domino Monte Carlo',
+    titleJa: 'ドミノ・モンテカルロ',
+    subtitleVi: 'Monte Carlo 2-4P · Rút Kho & Chặn Bài',
+    subtitleEn: 'Double-6 Draw & Block 2-4P',
+    subtitleJa: 'ダブル6 ドロー＆ブロック 2〜4人',
+    taglineVi:
+      'Bàn nỉ xanh ngọc Monte Carlo, 28 quân Double-6 ngà voi nút vàng, chế độ Rút Kho & Chặn Bài cho 2-4 kỳ thủ.',
+    taglineEn:
+      'Monte Carlo emerald baize table with sculpted ivory Double-6 tiles in Draw & Block modes for 2-4 players.',
+    taglineJa: 'モンテカルロ風テーブルで2〜4人ドミノ対戦。',
+    heroBanner: '/minigames/domino/hero-banner.webp',
+    trophyIcon: '/minigames/domino/hero-banner.webp',
+    liveBadgeVi: 'Monte Carlo 2-4P',
+    liveBadgeEn: 'Monte Carlo 2-4P',
+    liveBadgeJa: 'Monte Carlo',
+    accentTone: 'sky',
+    playerRangeVi: '2-4 người',
+    featureChipsVi: ['28 Quân Double-6', 'Rút Kho & Chặn', '2-4P AI & Online'],
+    supportsSolo: true,
+    supportsOnline: true,
+    supportsBossRaid: false,
+    supportsLeaderboard: true,
+  },
+  {
+    slug: 'go',
+    category: 'board',
+    titleVi: 'Cờ Vây',
+    titleEn: 'Go Kyoto Atelier',
+    titleJa: '囲碁 京都アトリエ',
+    subtitleVi: 'Kyoto 9x9 · 13x13 · 19x19 · Komi Chuẩn',
+    subtitleEn: 'Kyoto Hinoki 9x9, 13x13 & 19x19 Go',
+    subtitleJa: '京都ヒノキ 9路・13路・19路 囲碁',
+    taglineVi:
+      'Bàn gỗ Hinoki Kyoto, đá ngọc trai Hamaguri & Nachi, đầy đủ luật Ko/Superko, bản đồ Lãnh Thổ và tính đất Trung Quốc.',
+    taglineEn:
+      'Kyoto Hinoki Go across 9x9, 13x13, and 19x19 boards with Ko/Superko, Territory overlay, and Chinese Area Scoring.',
+    taglineJa: '京都ヒノキ盤と蛤碁石で9路・13路・19路囲碁。',
+    heroBanner: '/minigames/go/hero-banner.webp',
+    trophyIcon: '/minigames/go/hero-banner.webp',
+    liveBadgeVi: 'Kyoto 9x9-19x19',
+    liveBadgeEn: 'Kyoto 9x9-19x19',
+    liveBadgeJa: '京都 9-19路',
+    accentTone: 'violet',
+    playerRangeVi: '2 người',
+    featureChipsVi: ['9x9 · 13x13 · 19x19', 'Luật Ko & Superko', 'Tính Đất Komi'],
+    supportsSolo: true,
+    supportsOnline: true,
+    supportsBossRaid: false,
+    supportsLeaderboard: true,
+  },
 ] as const;
 
 export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
@@ -274,6 +386,10 @@ export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
   ludo: MINIGAME_CATALOG[5],
   baucua: MINIGAME_CATALOG[6],
   skygarden: MINIGAME_CATALOG[7],
+  chess: MINIGAME_CATALOG[8],
+  xiangqi: MINIGAME_CATALOG[9],
+  domino: MINIGAME_CATALOG[10],
+  go: MINIGAME_CATALOG[11],
 };
 
 export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
@@ -285,7 +401,11 @@ export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
     raw === 'bomber' ||
     raw === 'ludo' ||
     raw === 'baucua' ||
-    raw === 'skygarden'
+    raw === 'skygarden' ||
+    raw === 'chess' ||
+    raw === 'xiangqi' ||
+    raw === 'domino' ||
+    raw === 'go'
   );
 }
 
