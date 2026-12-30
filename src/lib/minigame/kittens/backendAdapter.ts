@@ -557,6 +557,9 @@ export function normalizeKittensRoomSnapshot(
   return {
     id,
     roomCode: asStr(r.roomCode, id.slice(0, 6).toUpperCase()),
+    ...(typeof r.name === 'string' && r.name.trim()
+      ? { name: r.name.trim() }
+      : {}),
     status,
     mode,
     tableTheme: normalizeKittensTheme(r.tableTheme, mode),
@@ -564,6 +567,7 @@ export function normalizeKittensRoomSnapshot(
     aiDifficulty: normalizeKittensDifficulty(r.aiDifficulty),
     turnTimeoutSec: asNum(r.turnTimeoutSec, 20),
     isPrivate: asBool(r.isPrivate, false),
+    hasPassword: asBool(r.hasPassword ?? r.has_password, false),
     hostActorId: asStr(r.hostActorId, players[0]?.id ?? ''),
     ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),
     myActorId,
@@ -616,6 +620,9 @@ export function normalizeKittensRoomSummary(
   return {
     id,
     roomCode: asStr(r.roomCode, id.slice(0, 6).toUpperCase()),
+    ...(typeof r.name === 'string' && r.name.trim()
+      ? { name: r.name.trim() }
+      : {}),
     status,
     mode,
     tableTheme: normalizeKittensTheme(r.tableTheme, mode),
@@ -629,6 +636,7 @@ export function normalizeKittensRoomSummary(
     aiDifficulty: normalizeKittensDifficulty(r.aiDifficulty),
     turnTimeoutSec: asNum(r.turnTimeoutSec, 20),
     isPrivate: asBool(r.isPrivate, false),
+    hasPassword: asBool(r.hasPassword ?? r.has_password, false),
     createdAt: asStr(r.createdAt, new Date().toISOString()),
   };
 }

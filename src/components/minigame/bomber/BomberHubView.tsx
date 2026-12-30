@@ -42,6 +42,7 @@ import type {
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import type { MiniGameHubTab } from '@/lib/minigame/registry';
 import { useHubOpenRooms } from '@/lib/minigame/shared/roomLifecycle';
+import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
 import { BomberEasterEggCodex } from '@/components/minigame/bomber/BomberEasterEggCodex';
 import { BomberHubOnlineSection } from '@/components/minigame/bomber/BomberHubOnlineSection';
@@ -71,11 +72,13 @@ export interface BomberAiBattleLaunchRequest {
 }
 
 export interface BomberOnlineCreateRequest {
+  name?: string;
   mapId: BomberMapId;
   maxPlayers: 2 | 3 | 4;
   characterId: BomberCharacterId;
   botDifficulty: BomberDifficulty;
   isPrivate: boolean;
+  password?: string;
 }
 
 export interface BomberHubViewProps {
@@ -90,12 +93,18 @@ export interface BomberHubViewProps {
   initialModeTab?: 'campaign' | 'ai_battle' | 'online';
   busyAction: string | null;
   leaderboardRefreshKey: number;
+  lobbyRefreshTrigger?: number;
   selectedCharacter: BomberCharacterId;
   onSelectCharacter: (id: BomberCharacterId) => void;
   onLaunchCampaign: (req: BomberCampaignLaunchRequest) => void;
   onLaunchAiBattle: (req: BomberAiBattleLaunchRequest) => void;
   onCreateOnlineRoom: (req: BomberOnlineCreateRequest) => void;
-  onJoinOnlineRoom: (code: string, characterId: BomberCharacterId) => void;
+  onJoinOnlineRoom: (
+    code: string,
+    characterId: BomberCharacterId,
+    password?: string,
+  ) => void;
+  onQuickJoinOnline?: () => void;
 }
 
 export function BomberHubView({
@@ -110,24 +119,31 @@ export function BomberHubView({
   initialModeTab = 'campaign',
   busyAction,
   leaderboardRefreshKey,
+  lobbyRefreshTrigger,
   selectedCharacter,
   onSelectCharacter,
   onLaunchCampaign,
   onLaunchAiBattle,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
+  onQuickJoinOnline,
 }: BomberHubViewProps) {
   const [modeTab, setModeTab] = useState<'campaign' | 'ai_battle' | 'online'>(
     initialModeTab,
   );
   const [selectedStage, setSelectedStage] = useState(1);
   const [selectedMap, setSelectedMap] = useState<BomberMapId>('cafe_plaza');
+  const [onlineMap, setOnlineMap] = useState<BomberMapId>('cafe_plaza');
   const [difficulty, setDifficulty] = useState<BomberDifficulty>('medium');
+  const [onlineDifficulty, setOnlineDifficulty] =
+    useState<BomberDifficulty>('medium');
   const [botCount, setBotCount] = useState<1 | 2 | 3>(3);
   const [maxPlayers, setMaxPlayers] = useState<2 | 3 | 4>(4);
   const [isPrivate, setIsPrivate] = useState(false);
-  const [joinCode, setJoinCode] = useState('');
-  const [copiedRoomCode, setCopiedRoomCode] = useState<string | null>(null);
+  const [onlineRoomName, setOnlineRoomName] = useState('');
+  const [onlinePassword, setOnlinePassword] = useState('');
+
+  const scheduleTimeout = useManagedTimeouts();
 
   const [campaignProgress, setCampaignProgress] = useState(() =>
     readBomberCampaignProgress(),
@@ -193,13 +209,13 @@ export function BomberHubView({
           setHeroShake(true);
           playBomberSfx('barrel_boom');
           setSecretBanner('BOOM!! Sảnh Đặt Boom rung chuyển dữ dội!');
-          setTimeout(() => setHeroShake(false), 500);
+          scheduleTimeout('hero_shake', () => setHeroShake(false), 500);
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, onSelectCharacter]);
+  }, [activeTab, onSelectCharacter, scheduleTimeout]);
 
   const listRoomsCb = useCallback(
     () => listBomberRooms({ authToken }),
@@ -221,6 +237,7 @@ export function BomberHubView({
   } = useHubOpenRooms<BomberRoomSnapshot>({
     enabled: activeTab === 'lobby' && modeTab === 'online',
     initialRooms: initialOpenRooms,
+    refreshTrigger: lobbyRefreshTrigger,
     listRooms: listRoomsCb,
     deleteRoom: deleteRoomCb,
     fallbackDeleteError: 'Không thể xóa phòng Đặt Boom lúc này.',
@@ -234,7 +251,7 @@ export function BomberHubView({
     const nextClicks = bombClicks + 1;
     setBombClicks(nextClicks);
     setHeroShake(true);
-    setTimeout(() => setHeroShake(false), 450);
+    scheduleTimeout('hero_shake', () => setHeroShake(false), 450);
 
     if (nextClicks < 7) {
       playBomberSfx('bomb_tick');
@@ -652,7 +669,7 @@ export function BomberHubView({
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
-                      <span className="absolute bottom-1.5 left-2 rounded-md bg-slate-950/75 px-2 py-0.5 text-[10px] font-black text-amber-300 backdrop-blur-sm">
+                      <span className="absolute bottom-1.5 left-2 rounded-md bg-slate-950/85 px-2 py-0.5 text-[10px] font-black text-amber-300">
                         {m.mechanicTagVi}
                       </span>
                     </div>
@@ -730,8 +747,14 @@ export function BomberHubView({
             </section>
           ) : (
             <BomberHubOnlineSection
-              joinCode={joinCode}
-              onJoinCodeChange={setJoinCode}
+              roomName={onlineRoomName}
+              onRoomNameChange={setOnlineRoomName}
+              password={onlinePassword}
+              onPasswordChange={setOnlinePassword}
+              selectedMap={onlineMap}
+              onSelectMap={setOnlineMap}
+              botDifficulty={onlineDifficulty}
+              onBotDifficultyChange={setOnlineDifficulty}
               maxPlayers={maxPlayers}
               onMaxPlayersChange={setMaxPlayers}
               isPrivate={isPrivate}
@@ -743,26 +766,23 @@ export function BomberHubView({
               roomsOffline={roomsOffline}
               deletingRoomId={deletingRoomId}
               roomActionError={roomActionError}
-              copiedRoomCode={copiedRoomCode}
-              onCopyRoomCode={(code) => {
-                void navigator.clipboard?.writeText(code).catch(() => {});
-                setCopiedRoomCode(code);
-                setTimeout(() => setCopiedRoomCode(null), 1600);
-              }}
               onFetchOpenRooms={() => void fetchOpenRooms()}
               onDeleteRoom={(id) => void handleDeleteRoom(id)}
               onCreateOnlineRoom={() =>
                 onCreateOnlineRoom({
-                  mapId: selectedMap,
+                  name: onlineRoomName.trim() || undefined,
+                  mapId: onlineMap,
                   maxPlayers,
                   characterId: selectedCharacter,
-                  botDifficulty: difficulty,
+                  botDifficulty: onlineDifficulty,
                   isPrivate,
+                  password: onlinePassword.trim() || undefined,
                 })
               }
-              onJoinOnlineRoom={(code) =>
-                onJoinOnlineRoom(code, selectedCharacter)
+              onJoinOnlineRoom={(code, pwd) =>
+                onJoinOnlineRoom(code, selectedCharacter, pwd)
               }
+              onQuickJoin={onQuickJoinOnline}
             />
           )}
         </div>

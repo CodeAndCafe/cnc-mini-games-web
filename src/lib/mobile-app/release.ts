@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.5-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.6-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.5',
-  versionCode: 6,
+  versionName: '1.0.6',
+  versionCode: 7,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T09:25:58Z',
-  fileName: 'cnc-mini-games-v1.0.5-release.apk',
+  publishedAt: '2026-12-30T10:33:19Z',
+  fileName: 'cnc-mini-games-v1.0.6-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 6_350_284,
-  sha256: 'a0afe6ef5234f7b6d62793f3fbed336925dcfb41e44c76b155bef88fc4a77cd5',
+  sizeBytes: 6_365_690,
+  sha256: 'f15df5c550c64b6153d60bc8c3f372febf67cdc584c37517ddd93816f7b80a61',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,11 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Cờ Cá Ngựa chuẩn hướng ngược chiều kim đồng hồ Việt Nam, cơ chế đá ngựa trên đường đi và nâng cấp đồ hoạ 3D WebGL2 / 2.5D / 2D cùng quân cá ngựa điêu khắc.',
-      'Nâng cấp địa hình Gunny II vẽ tay phân tầng HD 1600x900 trên cả 5 bản đồ.',
-      'Tối ưu hiệu năng 3D/2D và sửa lỗi đồng bộ, bỏ tự kích hoạt giao dịch và hỗ trợ tự động giành lại quyền điều khiển trong Cờ Tỷ Phú.',
-      'Điều chỉnh tỷ lệ hiển thị rõ nét hơn và tối ưu giao diện xoay ngang căn giữa bàn chơi cho cả 7 mini-game.',
-      'Đồng bộ nhận diện logo Code & Cafe Mini-Games kèm biểu tượng tay cầm game trên toàn ứng dụng và biểu tượng launcher Android.',
+      'Nâng cấp sảnh chờ và tạo phòng thống nhất cho cả 7 mini-games: hiển thị số phòng mở, người online trực tiếp và thanh vào lại phòng đang mở.',
+      'Thêm nút Vào Nhanh 1 chạm, tên phòng tùy chọn, mật khẩu bảo vệ phòng riêng tư, nút Sẵn sàng và tính năng chủ phòng mời ra (Kick).',
+      'Hỗ trợ chủ phòng chỉnh cấu hình trực tiếp trong phòng chờ (kể cả Cờ Tỷ Phú, Gunny, Đặt Bom), tự giữ chỗ 60 giây khi rớt mạng và tối ưu bố cục xoay ngang.',
     ],
   },
 };
@@ -92,7 +90,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '6.06 MB';
+    return '6.07 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

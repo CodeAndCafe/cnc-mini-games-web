@@ -31,6 +31,9 @@ import type {
   MonopolyGameState,
   RoomSnapshot,
 } from '@/lib/minigame/monopoly/types';
+import type { UpdateMonopolyRoomConfigRequest } from '@/lib/minigame/shared/lobbyApi';
+import { isSelfRoomKicked } from '@/lib/minigame/shared/roomFormatting';
+import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';
 
 import {
   type CameraMode,
@@ -99,11 +102,20 @@ export interface MonopolyGameShellProps {
   isGuestViewer: boolean;
   replaying?: boolean;
   deletingRoom?: boolean;
+  updatingConfig?: boolean;
+  togglingReady?: boolean;
+  kickingActorId?: string | null;
+  externalError?: string | null;
+  onDismissExternalError?: () => void;
   initialCameraMode?: MonopolyCameraMode;
   onCameraModePersist?: (mode: MonopolyCameraMode) => void;
   onLeaveToHub: (targetTab?: 'lobby' | 'leaderboard') => void;
   onDeleteRoom?: () => void;
   onRoomClosed?: (reason?: string) => void;
+  onRoomKicked?: (payload: ArcadeRoomKickedPayload) => void;
+  onUpdateConfig?: (patch: UpdateMonopolyRoomConfigRequest) => void;
+  onToggleReady?: (ready: boolean) => void;
+  onKickPlayer?: (actorId: string) => void;
   onRoomLifecycleChange?: (roomId: string, isWaiting: boolean) => void;
   onPlayAgain: () => void;
   onFollowRematch?: (rematchRoomId: string) => void;
@@ -118,11 +130,20 @@ export function MonopolyGameShell({
   isGuestViewer,
   replaying = false,
   deletingRoom = false,
+  updatingConfig = false,
+  togglingReady = false,
+  kickingActorId = null,
+  externalError = null,
+  onDismissExternalError,
   initialCameraMode,
   onCameraModePersist,
   onLeaveToHub,
   onDeleteRoom,
   onRoomClosed,
+  onRoomKicked,
+  onUpdateConfig,
+  onToggleReady,
+  onKickPlayer,
   onRoomLifecycleChange,
   onPlayAgain,
   onFollowRematch,
@@ -151,6 +172,7 @@ export function MonopolyGameShell({
 
   const exitingRef = useRef(false);
   const lastReclaimAtRef = useRef(0);
+  const selfKickIdsRef = useRef<Array<string | null | undefined>>([]);
 
   // Suppress sticky site header blur while the Monopoly arena is active
   useEffect(() => {
@@ -216,6 +238,7 @@ export function MonopolyGameShell({
       viewerIdentityId,
     ],
   );
+  selfKickIdsRef.current = [room?.myActorId, localPlayerId, viewerIdentityId, localPlayerFallbackId];
 
   const isOnlineHost = Boolean(
     room &&
@@ -243,11 +266,16 @@ export function MonopolyGameShell({
     reducedMotion,
   });
 
+  const initialRoomId = initialRoom?.id ?? null;
+  const initialRoomRef = useRef(initialRoom);
+  initialRoomRef.current = initialRoom;
+
   useEffect(() => {
+    const nextRoom = initialRoomRef.current;
     resetChoreography();
-    setRoom(initialRoom);
+    setRoom(nextRoom);
     setOfflineState(initialOfflineState);
-    setIsOfflineMode(!initialRoom && Boolean(initialOfflineState));
+    setIsOfflineMode(!nextRoom && Boolean(initialOfflineState));
     setActionError(null);
     setStreamDegraded(false);
     setStartingRoom(false);
@@ -259,7 +287,11 @@ export function MonopolyGameShell({
     lastReclaimAtRef.current = 0;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     return () => clearTimers();
-  }, [clearTimers, initialOfflineState, initialRoom, resetChoreography]);
+  }, [clearTimers, initialOfflineState, initialRoomId, resetChoreography]);
+
+  useEffect(() => {
+    if (initialRoom) applyRoomSnapshot(initialRoom);
+  }, [applyRoomSnapshot, initialRoom]);
 
   const activeRoomId = room?.id ?? null;
   const isWaitingInRoom = Boolean(
@@ -309,6 +341,11 @@ export function MonopolyGameShell({
       onRoomClosed: (reason) => {
         if (!exitingRef.current) onRoomClosed?.(reason);
       },
+      onRoomKicked: (payload) => {
+        if (exitingRef.current) return;
+        if (!isSelfRoomKicked(payload, selfKickIdsRef.current)) return;
+        onRoomKicked?.(payload);
+      },
     });
   }, [
     activeRoomId,
@@ -317,6 +354,7 @@ export function MonopolyGameShell({
     isOfflineMode,
     onFollowRematch,
     onRoomClosed,
+    onRoomKicked,
   ]);
 
   const dispatchAction = useCallback(
@@ -687,7 +725,17 @@ export function MonopolyGameShell({
         room={room}
         localPlayerId={localPlayerId}
         starting={startingRoom}
-        actionError={actionError}
+        actionError={actionError ?? externalError}
+        onDismissError={() => {
+          setActionError(null);
+          onDismissExternalError?.();
+        }}
+        updatingConfig={updatingConfig}
+        togglingReady={togglingReady}
+        kickingActorId={kickingActorId}
+        onUpdateConfig={onUpdateConfig}
+        onToggleReady={onToggleReady}
+        onKickPlayer={onKickPlayer}
         onStartGame={handleStartRoom}
         onLeaveRoom={handleLeave}
         onDeleteRoom={onDeleteRoom}

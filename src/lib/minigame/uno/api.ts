@@ -109,17 +109,31 @@ export async function getUnoRoom(
 
 export async function joinUnoRoom(
   roomIdOrCode: string,
-  payload?: { avatarId?: UnoAvatarId },
+  payload?: { avatarId?: UnoAvatarId; password?: string },
   options?: UnoApiCallOptions,
-): Promise<{ room: UnoRoomSnapshot | null; offline: boolean; error?: string }> {
+): Promise<{
+  room: UnoRoomSnapshot | null;
+  offline: boolean;
+  status?: number;
+  error?: string;
+}> {
   const res = await arcadeFetch(
     `${UNO_API_BASE}/rooms/${encodeURIComponent(roomIdOrCode)}/join`,
     { method: 'POST', body: payload ?? {}, options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
-  return { room: normalizeUnoRoomSnapshot(res.data), offline: false };
+  return {
+    room: normalizeUnoRoomSnapshot(res.data),
+    offline: false,
+    status: res.status,
+  };
 }
 
 export async function updateUnoRoomConfig(

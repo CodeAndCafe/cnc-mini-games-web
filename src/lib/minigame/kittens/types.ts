@@ -304,6 +304,7 @@ export interface KittensRoomPlayerSummary {
 export interface KittensRoomSummary {
   id: string;
   roomCode: string;
+  name?: string;
   status: KittensRoomStatus;
   mode: KittensMode;
   tableTheme: KittensTableTheme;
@@ -317,12 +318,14 @@ export interface KittensRoomSummary {
   aiDifficulty: KittensDifficulty;
   turnTimeoutSec: number;
   isPrivate: boolean;
+  hasPassword?: boolean;
   createdAt: string;
 }
 
 export interface KittensRoomSnapshot {
   id: string;
   roomCode: string;
+  name?: string;
   status: KittensRoomStatus;
   mode: KittensMode;
   tableTheme: KittensTableTheme;
@@ -330,6 +333,7 @@ export interface KittensRoomSnapshot {
   aiDifficulty: KittensDifficulty;
   turnTimeoutSec: number;
   isPrivate: boolean;
+  hasPassword?: boolean;
   hostActorId: string;
   isHost?: boolean;
   myActorId: string | null;
@@ -343,6 +347,7 @@ export interface KittensRoomSnapshot {
 }
 
 export interface CreateKittensRoomRequest {
+  name?: string;
   mode: KittensMode;
   maxPlayers?: KittensPlayerCount;
   tableTheme?: KittensTableTheme;
@@ -352,15 +357,20 @@ export interface CreateKittensRoomRequest {
   aiDifficulty?: KittensDifficulty;
   turnTimeoutSec?: 15 | 20 | 30;
   isPrivate?: boolean;
+  password?: string;
 }
 
 export interface UpdateKittensRoomConfigRequest {
+  name?: string;
   mode?: KittensMode;
   maxPlayers?: KittensPlayerCount;
   tableTheme?: KittensTableTheme;
   avatarId?: KittensAvatarId;
   aiDifficulty?: KittensDifficulty;
   turnTimeoutSec?: 15 | 20 | 30;
+  isPrivate?: boolean;
+  password?: string;
+  clearPassword?: boolean;
   ready?: boolean;
   fillWithAi?: boolean;
 }

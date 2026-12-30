@@ -386,12 +386,14 @@ export interface BomberRoomPlayer {
 export interface BomberRoomSnapshot {
   id: string;
   roomCode: string;
+  name?: string;
   status: 'waiting' | 'playing' | 'finished';
   mode: BomberMode;
   mapId: BomberMapId;
   maxPlayers: number;
   botDifficulty: BomberDifficulty;
   isPrivate: boolean;
+  hasPassword?: boolean;
   hostActorId: string;
   hostPlayerId?: string;
   myActorId?: string | null;
@@ -444,19 +446,26 @@ export interface BomberMatchHistoryItem {
 }
 
 export interface CreateBomberRoomRequest {
+  name?: string;
   mode: BomberMode;
   mapId: BomberMapId;
   maxPlayers: 2 | 3 | 4;
   characterId: BomberCharacterId;
   aiDifficulty: BomberDifficulty;
   isPrivate: boolean;
+  password?: string;
 }
 
 export interface UpdateBomberRoomConfigRequest {
+  name?: string;
   mapId?: BomberMapId;
   characterId?: BomberCharacterId;
   aiDifficulty?: BomberDifficulty;
   maxPlayers?: 2 | 3 | 4;
+  isPrivate?: boolean;
+  password?: string;
+  clearPassword?: boolean;
+  ready?: boolean;
 }
 
 export interface BomberActionPayload {

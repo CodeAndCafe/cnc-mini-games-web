@@ -59,4 +59,18 @@
     padding-left: max(6px, env(safe-area-inset-left));
     padding-right: max(6px, env(safe-area-inset-right));
   }
+
+  /* Compact Lobby & Waiting Room layout on short mobile landscape screens */
+  .arcade-waiting-shell {
+    padding: 12px 14px;
+    border-radius: 18px;
+  }
+
+  .arcade-waiting-shell > * + * {
+    margin-top: 10px;
+  }
+
+  .arcade-online-lobby {
+    gap: 12px;
+  }
 }

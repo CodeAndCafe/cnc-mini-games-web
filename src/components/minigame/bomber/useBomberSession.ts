@@ -13,6 +13,8 @@ import {
   getBomberRoomLeavePath,
   joinBomberRoom,
   leaveBomberRoom,
+  listBomberRooms,
+  normalizeBomberRoomSnapshot,
   rematchBomberRoom,
   startBomberRoom,
   subscribeBomberRoomStream,
@@ -20,10 +22,20 @@ import {
 } from '@/lib/minigame/bomber';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
+  kickRoomPlayer,
+  quickJoinRoom,
+  toggleRoomReady,
+} from '@/lib/minigame/shared/lobbyApi';
+import {
+  formatKickedNotice,
+  isSelfRoomKicked,
+} from '@/lib/minigame/shared/roomFormatting';
+import {
   formatRoomClosedNotice,
   useSelfCloseTracker,
   useWaitingRoomLeaveGuard,
 } from '@/lib/minigame/shared/roomLifecycle';
+import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';
 
 import type {
   BomberAiBattleLaunchRequest,
@@ -61,6 +73,10 @@ export function useBomberSession({
   const [activeBomberLocal, setActiveBomberLocal] =
     useState<BomberLocalLaunchConfig | null>(null);
   const [updatingBomberConfig, setUpdatingBomberConfig] = useState(false);
+  const [togglingBomberReady, setTogglingBomberReady] = useState(false);
+  const [kickingBomberActorId, setKickingBomberActorId] = useState<
+    string | null
+  >(null);
   const [deletingBomberRoom, setDeletingBomberRoom] = useState(false);
   const [bomberSessionId, setBomberSessionId] = useState(0);
   const [bomberReplaying, setBomberReplaying] = useState(false);
@@ -68,6 +84,7 @@ export function useBomberSession({
   const selfClose = useSelfCloseTracker();
   const activeRoomIdRef = useRef<string | null>(activeBomberRoom?.id ?? null);
   activeRoomIdRef.current = activeBomberRoom?.id ?? null;
+  const myActorIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!activeBomberRoom) {
@@ -113,6 +130,33 @@ export function useBomberSession({
     [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
   );
 
+  const handleBomberRoomKicked = useCallback(
+    (payload: ArcadeRoomKickedPayload) => {
+      if (
+        !isSelfRoomKicked(payload, [
+          myActorIdRef.current,
+          viewerIdentityId,
+          guestProfile?.id,
+        ])
+      ) {
+        return;
+      }
+      const roomId = activeRoomIdRef.current;
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveBomberRoom(null);
+      setActiveBomberLocal(null);
+      setErrorMessage(formatKickedNotice(payload.reason));
+      onRefreshLeaderboard();
+    },
+    [
+      guestProfile?.id,
+      onRefreshLeaderboard,
+      setErrorMessage,
+      suppressWaitingLeave,
+      viewerIdentityId,
+    ],
+  );
+
   useEffect(() => {
     if (!waitingBomberRoomId) return;
     return subscribeBomberRoomStream(waitingBomberRoomId, {
@@ -125,8 +169,14 @@ export function useBomberSession({
         );
       },
       onRoomClosed: handleBomberRoomClosed,
+      onRoomKicked: handleBomberRoomKicked,
     });
-  }, [authToken, handleBomberRoomClosed, waitingBomberRoomId]);
+  }, [
+    authToken,
+    handleBomberRoomClosed,
+    handleBomberRoomKicked,
+    waitingBomberRoomId,
+  ]);
 
   const resolvedPlayerName = isAuthenticated
     ? username || 'Thành viên'
@@ -209,12 +259,14 @@ export function useBomberSession({
         await ensureGuestReady();
         const res = await createBomberRoom(
           {
+            ...(req.name?.trim() ? { name: req.name.trim() } : {}),
             mode: 'online_pvp',
             mapId: req.mapId,
             maxPlayers: req.maxPlayers,
             characterId: req.characterId,
             aiDifficulty: req.botDifficulty,
             isPrivate: req.isPrivate,
+            ...(req.password ? { password: req.password } : {}),
           },
           { authToken },
         );
@@ -236,7 +288,11 @@ export function useBomberSession({
   );
 
   const handleJoinBomberOnline = useCallback(
-    async (code: string, characterId?: BomberCharacterId) => {
+    async (
+      code: string,
+      characterId?: BomberCharacterId,
+      password?: string,
+    ) => {
       const cleanCode = code.trim().toUpperCase();
       if (!cleanCode) return;
       const chosen = characterId ?? bomberCharacter;
@@ -246,7 +302,7 @@ export function useBomberSession({
         await ensureGuestReady();
         const res = await joinBomberRoom(
           cleanCode,
-          { characterId: chosen },
+          { characterId: chosen, ...(password ? { password } : {}) },
           { authToken },
         );
         if (res.room) {
@@ -271,6 +327,121 @@ export function useBomberSession({
       setBusyAction,
       setErrorMessage,
     ],
+  );
+
+  const handleQuickJoinBomber = useCallback(async () => {
+    setBusyAction('bomber_quick_join');
+    setErrorMessage(null);
+    try {
+      await ensureGuestReady();
+      const res = await quickJoinRoom(
+        'bomber',
+        { characterId: bomberCharacter },
+        normalizeBomberRoomSnapshot,
+        {
+          authToken,
+          fallback: {
+            listOpenCandidates: async () => {
+              const listed = await listBomberRooms({ authToken });
+              return {
+                offline: listed.offline,
+                candidates: listed.rooms.map((r) => ({
+                  roomCode: r.roomCode,
+                  status: r.status,
+                  isPrivate: r.isPrivate,
+                  hasPassword: r.hasPassword,
+                  playerCount: r.players.length,
+                  maxPlayers: r.maxPlayers,
+                })),
+              };
+            },
+            joinByCode: (roomCode) =>
+              joinBomberRoom(
+                roomCode,
+                { characterId: bomberCharacter },
+                { authToken },
+              ),
+          },
+        },
+      );
+      if (res.room) {
+        setActiveBomberLocal(null);
+        setActiveBomberRoom(res.room);
+        return;
+      }
+      setErrorMessage(
+        res.offline
+          ? 'Không thể kết nối máy chủ phòng Online Đặt Boom.'
+          : res.error ||
+              'Hiện chưa có phòng Đặt Boom công khai nào đang chờ. Hãy tạo phòng mới!',
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }, [
+    authToken,
+    bomberCharacter,
+    ensureGuestReady,
+    setBusyAction,
+    setErrorMessage,
+  ]);
+
+  const handleToggleBomberReady = useCallback(
+    async (ready: boolean) => {
+      if (!activeBomberRoom || togglingBomberReady) return;
+      setTogglingBomberReady(true);
+      setErrorMessage(null);
+      try {
+        const res = await toggleRoomReady(
+          'bomber',
+          activeBomberRoom.id,
+          ready,
+          normalizeBomberRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveBomberRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setTogglingBomberReady(false);
+      }
+    },
+    [activeBomberRoom, authToken, setErrorMessage, togglingBomberReady],
+  );
+
+  const handleKickBomberPlayer = useCallback(
+    async (actorId: string) => {
+      if (!activeBomberRoom || kickingBomberActorId) return;
+      setKickingBomberActorId(actorId);
+      setErrorMessage(null);
+      try {
+        const res = await kickRoomPlayer(
+          'bomber',
+          activeBomberRoom.id,
+          actorId,
+          normalizeBomberRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveBomberRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setKickingBomberActorId(null);
+      }
+    },
+    [activeBomberRoom, authToken, kickingBomberActorId, setErrorMessage],
   );
 
   const handleUpdateBomberLobbyConfig = useCallback(
@@ -441,6 +612,7 @@ export function useBomberSession({
     );
     return matched?.id ?? activeBomberRoom.hostActorId;
   }, [activeBomberRoom, viewerIdentityId]);
+  myActorIdRef.current = bomberRoomMyActorId;
 
   return {
     bomberCharacter,
@@ -448,6 +620,8 @@ export function useBomberSession({
     activeBomberRoom,
     activeBomberLocal,
     updatingBomberConfig,
+    togglingBomberReady,
+    kickingBomberActorId,
     deletingBomberRoom,
     bomberSessionId,
     bomberReplaying,
@@ -458,7 +632,10 @@ export function useBomberSession({
     handleLaunchBomberAiBattle,
     handleCreateBomberOnline,
     handleJoinBomberOnline,
+    handleQuickJoinBomber,
     handleUpdateBomberLobbyConfig,
+    handleToggleBomberReady,
+    handleKickBomberPlayer,
     handleStartBomberLobbyMatch,
     handleCloseBomberShell,
     handleLeaveBomberLobby,

@@ -73,6 +73,7 @@ export async function createGunnyRoom(
   const res = await arcadeFetch(`${GUNNY_API_BASE}/rooms`, {
     method: 'POST',
     body: {
+      ...(req.name?.trim() ? { name: req.name.trim() } : {}),
       mode: req.mode,
       ...(req.pvpFormat ? { pvpFormat: req.pvpFormat } : {}),
       ...(req.pveMode ? { pveMode: req.pveMode } : {}),
@@ -86,6 +87,7 @@ export async function createGunnyRoom(
       weaponId: req.weaponId,
       avatarId: req.avatarId,
       ...(req.isPrivate !== undefined ? { isPrivate: req.isPrivate } : {}),
+      ...(req.password ? { password: req.password } : {}),
     },
     options,
   });
@@ -128,11 +130,17 @@ export async function getGunnyRoom(
 
 export async function joinGunnyRoom(
   roomIdOrCode: string,
-  payload?: { weaponId?: WeaponId; avatarId?: AvatarId; team?: GunnyTeam },
+  payload?: {
+    weaponId?: WeaponId;
+    avatarId?: AvatarId;
+    team?: GunnyTeam;
+    password?: string;
+  },
   options?: GunnyApiCallOptions,
 ): Promise<{
   room: GunnyRoomSnapshot | null;
   offline: boolean;
+  status?: number;
   error?: string;
 }> {
   const res = await arcadeFetch(
@@ -140,11 +148,17 @@ export async function joinGunnyRoom(
     { method: 'POST', body: payload ?? {}, options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
   return {
     room: normalizeGunnyRoomSnapshot(res.data),
     offline: false,
+    status: res.status,
   };
 }
 

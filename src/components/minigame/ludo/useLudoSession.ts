@@ -8,11 +8,13 @@ import {
   getLudoRoomLeavePath,
   joinLudoRoom,
   leaveLudoRoom,
+  listLudoRooms,
   rematchLudoRoom,
   startLudoRoom,
   subscribeLudoRoomStream,
   updateLudoRoomConfig,
 } from '@/lib/minigame/ludo/api';
+import { normalizeLudoRoomSnapshot } from '@/lib/minigame/ludo/backendAdapter';
 import {
   type LudoBoardThemeId,
   type LudoCameraMode,
@@ -24,10 +26,20 @@ import {
 } from '@/lib/minigame/ludo/types';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
+  kickRoomPlayer,
+  quickJoinRoom,
+  toggleRoomReady,
+} from '@/lib/minigame/shared/lobbyApi';
+import {
+  formatKickedNotice,
+  isSelfRoomKicked,
+} from '@/lib/minigame/shared/roomFormatting';
+import {
   formatRoomClosedNotice,
   useSelfCloseTracker,
   useWaitingRoomLeaveGuard,
 } from '@/lib/minigame/shared/roomLifecycle';
+import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';
 
 import type {
   LudoOnlineCreateRequest,
@@ -88,12 +100,17 @@ export function useLudoSession({
     useState<LudoLocalLaunchConfig | null>(null);
   const [ludoSessionId, setLudoSessionId] = useState(1);
   const [updatingLudoConfig, setUpdatingLudoConfig] = useState(false);
+  const [togglingLudoReady, setTogglingLudoReady] = useState(false);
+  const [kickingLudoActorId, setKickingLudoActorId] = useState<string | null>(
+    null,
+  );
   const [replayingLudo, setReplayingLudo] = useState(false);
   const [deletingLudoRoom, setDeletingLudoRoom] = useState(false);
 
   const selfClose = useSelfCloseTracker();
   const activeRoomIdRef = useRef<string | null>(null);
   activeRoomIdRef.current = activeLudoRoom?.id ?? null;
+  const myActorIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!activeLudoRoom) {
@@ -139,6 +156,33 @@ export function useLudoSession({
     [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
   );
 
+  const handleLudoRoomKicked = useCallback(
+    (payload: ArcadeRoomKickedPayload) => {
+      if (
+        !isSelfRoomKicked(payload, [
+          myActorIdRef.current,
+          viewerIdentityId,
+          guestProfile?.id,
+        ])
+      ) {
+        return;
+      }
+      const roomId = activeRoomIdRef.current;
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveLudoRoom(null);
+      setActiveLudoLocal(null);
+      setErrorMessage(formatKickedNotice(payload.reason));
+      onRefreshLeaderboard();
+    },
+    [
+      guestProfile?.id,
+      onRefreshLeaderboard,
+      setErrorMessage,
+      suppressWaitingLeave,
+      viewerIdentityId,
+    ],
+  );
+
   useEffect(() => {
     if (!waitingLudoRoomId) return;
     return subscribeLudoRoomStream(waitingLudoRoomId, {
@@ -151,8 +195,9 @@ export function useLudoSession({
         );
       },
       onRoomClosed: handleLudoRoomClosed,
+      onRoomKicked: handleLudoRoomKicked,
     });
-  }, [authToken, handleLudoRoomClosed, waitingLudoRoomId]);
+  }, [authToken, handleLudoRoomClosed, handleLudoRoomKicked, waitingLudoRoomId]);
 
   const resolvedPlayerName = isAuthenticated
     ? username || 'Thành viên'
@@ -217,14 +262,17 @@ export function useLudoSession({
   );
 
   const handleJoinLudoOnlineRoom = useCallback(
-    async (code: string) => {
+    async (code: string, password?: string) => {
       const cleanCode = code.trim().toUpperCase();
       if (!cleanCode) return;
       setBusyAction('ludo_join');
       setErrorMessage(null);
       try {
         await ensureGuestReady();
-        const res = await joinLudoRoom(cleanCode, { authToken });
+        const res = await joinLudoRoom(cleanCode, {
+          authToken,
+          ...(password ? { password } : {}),
+        });
         if (res.room) {
           setActiveLudoLocal(null);
           setActiveLudoRoom(res.room);
@@ -240,6 +288,110 @@ export function useLudoSession({
       }
     },
     [authToken, ensureGuestReady, setBusyAction, setErrorMessage],
+  );
+
+  const handleQuickJoinLudo = useCallback(async () => {
+    setBusyAction('ludo_quick_join');
+    setErrorMessage(null);
+    try {
+      await ensureGuestReady();
+      const res = await quickJoinRoom(
+        'ludo',
+        { boardTheme: ludoTheme },
+        normalizeLudoRoomSnapshot,
+        {
+          authToken,
+          fallback: {
+            listOpenCandidates: async () => {
+              const listed = await listLudoRooms({ authToken });
+              return {
+                offline: listed.offline,
+                candidates: listed.rooms.map((r) => ({
+                  roomCode: r.roomCode,
+                  status: r.status,
+                  isPrivate: r.isPrivate,
+                  hasPassword: r.hasPassword,
+                  playerCount: r.players.length,
+                  maxPlayers: r.maxPlayers,
+                })),
+              };
+            },
+            joinByCode: (roomCode) => joinLudoRoom(roomCode, { authToken }),
+          },
+        },
+      );
+      if (res.room) {
+        setActiveLudoLocal(null);
+        setActiveLudoRoom(res.room);
+        return;
+      }
+      setErrorMessage(
+        res.offline
+          ? 'Không thể kết nối máy chủ phòng Online Cờ Cá Ngựa.'
+          : res.error ||
+              'Hiện chưa có phòng Cờ Cá Ngựa công khai nào đang chờ. Hãy tạo phòng mới!',
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }, [authToken, ensureGuestReady, ludoTheme, setBusyAction, setErrorMessage]);
+
+  const handleToggleLudoReady = useCallback(
+    async (ready: boolean) => {
+      if (!activeLudoRoom || togglingLudoReady) return;
+      setTogglingLudoReady(true);
+      setErrorMessage(null);
+      try {
+        const res = await toggleRoomReady(
+          'ludo',
+          activeLudoRoom.id,
+          ready,
+          normalizeLudoRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveLudoRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setTogglingLudoReady(false);
+      }
+    },
+    [activeLudoRoom, authToken, setErrorMessage, togglingLudoReady],
+  );
+
+  const handleKickLudoPlayer = useCallback(
+    async (actorId: string) => {
+      if (!activeLudoRoom || kickingLudoActorId) return;
+      setKickingLudoActorId(actorId);
+      setErrorMessage(null);
+      try {
+        const res = await kickRoomPlayer(
+          'ludo',
+          activeLudoRoom.id,
+          actorId,
+          normalizeLudoRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveLudoRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setKickingLudoActorId(null);
+      }
+    },
+    [activeLudoRoom, authToken, kickingLudoActorId, setErrorMessage],
   );
 
   const handleUpdateLudoLobbyConfig = useCallback(
@@ -427,6 +579,7 @@ export function useLudoSession({
       )?.id ??
       activeLudoRoom.hostActorId)
     : 'p1';
+  myActorIdRef.current = activeLudoRoom ? ludoMyActorId : null;
 
   return {
     ludoTheme,
@@ -437,6 +590,8 @@ export function useLudoSession({
     activeLudoLocal,
     ludoSessionId,
     updatingLudoConfig,
+    togglingLudoReady,
+    kickingLudoActorId,
     replayingLudo,
     deletingLudoRoom,
     inLudoWaitingLobby,
@@ -445,7 +600,10 @@ export function useLudoSession({
     handleLaunchLudoSolo,
     handleCreateLudoOnlineRoom,
     handleJoinLudoOnlineRoom,
+    handleQuickJoinLudo,
     handleUpdateLudoLobbyConfig,
+    handleToggleLudoReady,
+    handleKickLudoPlayer,
     handleStartLudoLobbyMatch,
     handleCloseLudoShell,
     handleLeaveLudoLobby,

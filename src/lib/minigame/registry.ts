@@ -332,12 +332,10 @@ export function buildMiniGameShareUrl(
 ): string {
   const base = origin.replace(/\/+$/, '');
   const params = new URLSearchParams();
-  if (game !== 'monopoly') {
-    params.set('game', game);
-  }
+  params.set('game', game);
   if (roomCode && roomCode.trim()) {
     params.set('room', roomCode.trim().toUpperCase());
   }
   const qs = params.toString();
-  return qs ? `${base}/mini-game?${qs}` : `${base}/mini-game`;
+  return `${base}/?${qs}`;
 }

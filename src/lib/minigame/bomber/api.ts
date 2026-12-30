@@ -101,17 +101,31 @@ export async function getBomberRoom(
 
 export async function joinBomberRoom(
   codeOrId: string,
-  body: { characterId: BomberCharacterId },
+  body: { characterId: BomberCharacterId; password?: string },
   options?: ArcadeApiCallOptions,
-): Promise<{ room: BomberRoomSnapshot | null; offline: boolean; error?: string }> {
+): Promise<{
+  room: BomberRoomSnapshot | null;
+  offline: boolean;
+  status?: number;
+  error?: string;
+}> {
   const res = await arcadeFetch(
     `${BOMBER_API_PREFIX}/rooms/${encodeURIComponent(codeOrId)}/join`,
     { method: 'POST', body, options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
-  return { room: normalizeBomberRoomSnapshot(res.data), offline: false };
+  return {
+    room: normalizeBomberRoomSnapshot(res.data),
+    offline: false,
+    status: res.status,
+  };
 }
 
 export async function updateBomberRoomConfig(

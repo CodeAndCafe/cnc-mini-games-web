@@ -501,6 +501,9 @@ export function normalizeBauCuaRoomSnapshot(
       rec.roomCode ?? rec.room_code,
       id.slice(0, 6).toUpperCase(),
     ),
+    ...(typeof rec.name === 'string' && rec.name.trim()
+      ? { name: rec.name.trim() }
+      : {}),
     status,
     mode: normalizeMode(rec.mode),
     maxPlayers: Math.max(
@@ -511,6 +514,7 @@ export function normalizeBauCuaRoomSnapshot(
       ),
     ),
     isPrivate: Boolean(rec.isPrivate ?? rec.is_private),
+    hasPassword: Boolean(rec.hasPassword ?? rec.has_password),
     ...(typeof (rec.botFill ?? rec.bot_fill) === 'boolean'
       ? { botFill: Boolean(rec.botFill ?? rec.bot_fill) }
       : {}),

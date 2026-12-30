@@ -170,11 +170,11 @@ describe('Exploding Kittens Registry, Routing & Catalog Contracts', () => {
     );
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'kittens', 'ek7788'),
-      'https://codeandcafe.com/mini-game?game=kittens&room=EK7788',
+      'https://codeandcafe.com/?game=kittens&room=EK7788',
     );
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'monopoly', 'vn1234'),
-      'https://codeandcafe.com/mini-game?room=VN1234',
+      'https://codeandcafe.com/?game=monopoly&room=VN1234',
     );
   });
 

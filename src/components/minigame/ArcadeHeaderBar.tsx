@@ -224,6 +224,7 @@ export {
 
 export interface SharedIdentityBarProps {
   activeGame: MiniGameSlug | null;
+  roomCode?: string | null;
   isAuthenticated: boolean;
   username?: string;
   guestProfile: GuestProfile | null;
@@ -233,8 +234,21 @@ export interface SharedIdentityBarProps {
   onRenameGuest: (name: string) => Promise<void>;
 }
 
+export function buildLoginReturnPath(
+  activeGame: MiniGameSlug | null,
+  roomCode?: string | null,
+): string {
+  const params = new URLSearchParams();
+  if (activeGame) params.set('game', activeGame);
+  const cleanRoom = roomCode?.trim().toUpperCase();
+  if (cleanRoom) params.set('room', cleanRoom);
+  const qs = params.toString();
+  return qs ? `/?${qs}` : '/';
+}
+
 export function SharedIdentityBar({
   activeGame,
+  roomCode,
   isAuthenticated,
   username,
   guestProfile,
@@ -247,7 +261,7 @@ export function SharedIdentityBar({
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const ssoAccountUrl = getRuntimeSsoAccountUrl();
-  const loginReturnPath = activeGame ? `/?game=${activeGame}` : '/';
+  const loginReturnPath = buildLoginReturnPath(activeGame, roomCode);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -459,7 +473,7 @@ export function ArcadeGameSwitcher({
               />
               <span
                 className={cn(
-                  'absolute left-2 top-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black shadow-sm backdrop-blur-md',
+                  'absolute left-2 top-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black shadow-sm',
                   badgeCls,
                 )}
               >

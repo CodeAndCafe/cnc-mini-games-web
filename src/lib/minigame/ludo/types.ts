@@ -218,12 +218,14 @@ export interface LudoRoomPlayer {
 export interface LudoRoomSnapshot {
   id: string;
   roomCode: string;
+  name?: string;
   status: 'waiting' | 'playing' | 'finished';
   mode: LudoMode;
   boardTheme: LudoBoardThemeId;
   maxPlayers: number;
   aiDifficulty: LudoDifficulty;
   isPrivate: boolean;
+  hasPassword?: boolean;
   hostActorId: string;
   hostPlayerId?: string;
   myActorId?: string | null;
@@ -275,17 +277,24 @@ export interface LudoMatchHistoryItem {
 }
 
 export interface CreateLudoRoomRequest {
+  name?: string;
   mode: LudoMode;
   boardTheme: LudoBoardThemeId;
   maxPlayers: 2 | 3 | 4;
   aiDifficulty: LudoDifficulty;
   isPrivate: boolean;
+  password?: string;
 }
 
 export interface UpdateLudoRoomConfigRequest {
+  name?: string;
   mode?: LudoMode;
   boardTheme?: LudoBoardThemeId;
+  maxPlayers?: 2 | 3 | 4;
   aiDifficulty?: LudoDifficulty;
+  isPrivate?: boolean;
+  password?: string;
+  clearPassword?: boolean;
   ready?: boolean;
 }
 

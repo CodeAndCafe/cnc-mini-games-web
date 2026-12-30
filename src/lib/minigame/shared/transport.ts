@@ -199,10 +199,17 @@ export function createSseParser(onFrame: (frame: ParsedSseFrame) => void): {
   };
 }
 
+export interface ArcadeRoomKickedPayload {
+  roomId?: string;
+  kickedActorId?: string;
+  reason?: string;
+}
+
 export interface ArcadeRoomStreamHandlers<TRoom> {
   onRoomUpdate: (room: TRoom) => void;
   onRematch?: (rematchRoomId: string, room?: TRoom | null) => void;
   onRoomClosed?: (reason?: string) => void;
+  onRoomKicked?: (payload: ArcadeRoomKickedPayload) => void;
   onConnected?: () => void;
   onResync?: () => void;
   onDegraded?: (degraded: boolean) => void;
@@ -324,6 +331,31 @@ export function subscribeArcadeSse<TRoom>({
         }
       }
       closePermanently(reason);
+      return;
+    }
+
+    if (frame.event === 'room_kicked') {
+      const payload: ArcadeRoomKickedPayload = {};
+      if (frame.data) {
+        try {
+          const rec = JSON.parse(frame.data) as Record<string, unknown> | null;
+          if (rec) {
+            if (typeof rec.roomId === 'string' && rec.roomId.trim()) {
+              payload.roomId = rec.roomId.trim();
+            }
+            const rawActor = rec.kickedActorId ?? rec.actorId;
+            if (typeof rawActor === 'string' && rawActor.trim()) {
+              payload.kickedActorId = rawActor.trim();
+            }
+            if (typeof rec.reason === 'string' && rec.reason.trim()) {
+              payload.reason = rec.reason.trim();
+            }
+          }
+        } catch {
+          // Ignore malformed room_kicked payload
+        }
+      }
+      handlers.onRoomKicked?.(payload);
       return;
     }
 

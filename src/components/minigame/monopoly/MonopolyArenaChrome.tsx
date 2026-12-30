@@ -30,6 +30,7 @@ import type {
   RoomSnapshot,
   TradeOffer,
 } from '@/lib/minigame/monopoly/types';
+import type { UpdateMonopolyRoomConfigRequest } from '@/lib/minigame/shared/lobbyApi';
 import { cn } from '@/lib/utils';
 
 import { getModeLabelVi } from '@/components/minigame/monopoly/monopolyUiHelpers';
@@ -388,7 +389,14 @@ export interface MonopolyWaitingViewProps {
   localPlayerId: string | null;
   starting: boolean;
   deletingRoom?: boolean;
+  updatingConfig?: boolean;
+  togglingReady?: boolean;
+  kickingActorId?: string | null;
   actionError: string | null;
+  onDismissError?: () => void;
+  onUpdateConfig?: (patch: UpdateMonopolyRoomConfigRequest) => void;
+  onToggleReady?: (ready: boolean) => void;
+  onKickPlayer?: (actorId: string) => void;
   onStartGame: () => void;
   onLeaveRoom: () => void;
   onDeleteRoom?: () => void;
@@ -399,30 +407,35 @@ export const MonopolyWaitingView = memo(function MonopolyWaitingView({
   localPlayerId,
   starting,
   deletingRoom = false,
+  updatingConfig = false,
+  togglingReady = false,
+  kickingActorId = null,
   actionError,
+  onDismissError,
+  onUpdateConfig,
+  onToggleReady,
+  onKickPlayer,
   onStartGame,
   onLeaveRoom,
   onDeleteRoom,
 }: MonopolyWaitingViewProps) {
   return (
-    <div className="space-y-4">
-      {actionError ? (
-        <div
-          role="alert"
-          className="mx-auto max-w-4xl rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-800 dark:text-rose-200"
-        >
-          {actionError}
-        </div>
-      ) : null}
-      <MonopolyWaitingLobby
-        room={room}
-        localPlayerId={localPlayerId}
-        starting={starting}
-        deletingRoom={deletingRoom}
-        onStartGame={onStartGame}
-        onLeaveRoom={onLeaveRoom}
-        onDeleteRoom={onDeleteRoom}
-      />
-    </div>
+    <MonopolyWaitingLobby
+      room={room}
+      localPlayerId={localPlayerId}
+      starting={starting}
+      deletingRoom={deletingRoom}
+      updatingConfig={updatingConfig}
+      togglingReady={togglingReady}
+      kickingActorId={kickingActorId}
+      errorMessage={actionError}
+      onDismissError={onDismissError}
+      onUpdateConfig={onUpdateConfig}
+      onToggleReady={onToggleReady}
+      onKickPlayer={onKickPlayer}
+      onStartGame={onStartGame}
+      onLeaveRoom={onLeaveRoom}
+      onDeleteRoom={onDeleteRoom}
+    />
   );
 });

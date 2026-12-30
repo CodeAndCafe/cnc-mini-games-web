@@ -1,0 +1,195 @@
+'use client';
+
+import React from 'react';
+
+import { BauCuaWaitingLobby } from '@/components/minigame/baucua/BauCuaWaitingLobby';
+import type { useBauCuaSession } from '@/components/minigame/baucua/useBauCuaSession';
+import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
+import type { useBomberSession } from '@/components/minigame/bomber/useBomberSession';
+import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
+import type { useGunnySession } from '@/components/minigame/gunny/useGunnySession';
+import { KittensWaitingLobby } from '@/components/minigame/kittens/KittensWaitingLobby';
+import type { useKittensSession } from '@/components/minigame/kittens/useKittensSession';
+import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
+import type { useLudoSession } from '@/components/minigame/ludo/useLudoSession';
+import { UnoWaitingLobby } from '@/components/minigame/uno/UnoWaitingLobby';
+import type { useUnoSession } from '@/components/minigame/uno/useUnoSession';
+
+export interface ArcadeWaitingLobbySwitchProps {
+  busyAction: string | null;
+  errorMessage: string | null;
+  onDismissError: () => void;
+  gunny: ReturnType<typeof useGunnySession>;
+  uno: ReturnType<typeof useUnoSession>;
+  kittens: ReturnType<typeof useKittensSession>;
+  bomber: ReturnType<typeof useBomberSession>;
+  ludo: ReturnType<typeof useLudoSession>;
+  baucua: ReturnType<typeof useBauCuaSession>;
+}
+
+/**
+ * Renders the active non-Monopoly waiting room (Gunny, UNO, Kittens, Bomber,
+ * Ludo, Bau Cua) with unified error banner, ready toggle, host kick, and delete
+ * room wiring while keeping MiniGamePage.tsx concise.
+ */
+export function ArcadeWaitingLobbySwitch({
+  busyAction,
+  errorMessage,
+  onDismissError,
+  gunny,
+  uno,
+  kittens,
+  bomber,
+  ludo,
+  baucua,
+}: ArcadeWaitingLobbySwitchProps) {
+  if (gunny.inGunnyWaitingLobby && gunny.activeGunnyRoom) {
+    return (
+      <GunnyWaitingLobby
+        room={gunny.activeGunnyRoom}
+        myActorId={gunny.gunnyRoomMyActorId}
+        starting={busyAction === 'gunny_start'}
+        updatingLoadout={gunny.updatingGunnyLoadout}
+        deletingRoom={gunny.deletingGunnyRoom}
+        togglingReady={gunny.togglingGunnyReady}
+        kickingActorId={gunny.kickingGunnyActorId}
+        errorMessage={errorMessage}
+        onDismissError={onDismissError}
+        onUpdateLoadout={(patch) =>
+          void gunny.handleUpdateGunnyLobbyLoadout(patch)
+        }
+        onToggleReady={(ready) => void gunny.handleToggleGunnyReady(ready)}
+        onKickPlayer={(actorId) => void gunny.handleKickGunnyPlayer(actorId)}
+        onStartMatch={(opts) => void gunny.handleStartGunnyLobbyMatch(opts)}
+        onLeaveRoom={() => void gunny.handleLeaveGunnyLobby()}
+        onDeleteRoom={() => void gunny.handleDeleteGunnyLobby()}
+      />
+    );
+  }
+
+  if (uno.inUnoWaitingLobby && uno.activeUnoRoom) {
+    return (
+      <UnoWaitingLobby
+        room={uno.activeUnoRoom}
+        myActorId={uno.unoRoomMyActorId}
+        starting={busyAction === 'uno_start'}
+        updatingConfig={uno.updatingUnoConfig}
+        deletingRoom={uno.deletingUnoRoom}
+        togglingReady={uno.togglingUnoReady}
+        kickingActorId={uno.kickingUnoActorId}
+        errorMessage={errorMessage}
+        onDismissError={onDismissError}
+        onUpdateConfig={(patch) => void uno.handleUpdateUnoLobbyConfig(patch)}
+        onToggleReady={(ready) => void uno.handleToggleUnoReady(ready)}
+        onKickPlayer={(actorId) => void uno.handleKickUnoPlayer(actorId)}
+        onStartMatch={() => void uno.handleStartUnoLobbyMatch()}
+        onLeaveRoom={() => void uno.handleLeaveUnoLobby()}
+        onDeleteRoom={() => void uno.handleDeleteUnoLobby()}
+      />
+    );
+  }
+
+  if (kittens.inKittensWaitingLobby && kittens.activeKittensRoom) {
+    return (
+      <KittensWaitingLobby
+        room={kittens.activeKittensRoom}
+        myActorId={kittens.kittensRoomMyActorId}
+        starting={busyAction === 'kittens_start'}
+        updatingConfig={kittens.updatingKittensConfig}
+        deletingRoom={kittens.deletingKittensRoom}
+        togglingReady={kittens.togglingKittensReady}
+        kickingActorId={kittens.kickingKittensActorId}
+        errorMessage={errorMessage}
+        onDismissError={onDismissError}
+        onUpdateConfig={(patch) =>
+          void kittens.handleUpdateKittensLobbyConfig(patch)
+        }
+        onToggleReady={(ready) => void kittens.handleToggleKittensReady(ready)}
+        onKickPlayer={(actorId) =>
+          void kittens.handleKickKittensPlayer(actorId)
+        }
+        onStartMatch={() => void kittens.handleStartKittensLobbyMatch()}
+        onLeaveRoom={() => void kittens.handleLeaveKittensLobby()}
+        onDeleteRoom={() => void kittens.handleDeleteKittensLobby()}
+      />
+    );
+  }
+
+  if (bomber.inBomberWaitingLobby && bomber.activeBomberRoom) {
+    return (
+      <BomberWaitingLobby
+        room={bomber.activeBomberRoom}
+        myActorId={bomber.bomberRoomMyActorId}
+        starting={busyAction === 'bomber_start'}
+        updatingConfig={bomber.updatingBomberConfig}
+        deletingRoom={bomber.deletingBomberRoom}
+        togglingReady={bomber.togglingBomberReady}
+        kickingActorId={bomber.kickingBomberActorId}
+        errorMessage={errorMessage}
+        onDismissError={onDismissError}
+        onUpdateConfig={(patch) =>
+          void bomber.handleUpdateBomberLobbyConfig(patch)
+        }
+        onToggleReady={(ready) => void bomber.handleToggleBomberReady(ready)}
+        onKickPlayer={(actorId) =>
+          void bomber.handleKickBomberPlayer(actorId)
+        }
+        onStartMatch={() => void bomber.handleStartBomberLobbyMatch()}
+        onLeaveRoom={() => void bomber.handleLeaveBomberLobby()}
+        onDeleteRoom={() => void bomber.handleDeleteBomberLobby()}
+      />
+    );
+  }
+
+  if (ludo.inLudoWaitingLobby && ludo.activeLudoRoom) {
+    return (
+      <LudoWaitingLobby
+        room={ludo.activeLudoRoom}
+        myActorId={ludo.ludoMyActorId}
+        starting={busyAction === 'ludo_start'}
+        updatingConfig={ludo.updatingLudoConfig}
+        deletingRoom={ludo.deletingLudoRoom}
+        togglingReady={ludo.togglingLudoReady}
+        kickingActorId={ludo.kickingLudoActorId}
+        errorMessage={errorMessage}
+        onDismissError={onDismissError}
+        onUpdateConfig={(patch) =>
+          void ludo.handleUpdateLudoLobbyConfig(patch)
+        }
+        onToggleReady={(ready) => void ludo.handleToggleLudoReady(ready)}
+        onKickPlayer={(actorId) => void ludo.handleKickLudoPlayer(actorId)}
+        onStartMatch={() => void ludo.handleStartLudoLobbyMatch()}
+        onLeaveRoom={() => void ludo.handleLeaveLudoLobby()}
+        onDeleteRoom={() => void ludo.handleDeleteLudoLobby()}
+      />
+    );
+  }
+
+  if (baucua.inBauCuaWaitingLobby && baucua.activeBauCuaRoom) {
+    return (
+      <BauCuaWaitingLobby
+        room={baucua.activeBauCuaRoom}
+        myActorId={baucua.bauCuaMyActorId}
+        starting={busyAction === 'baucua_start'}
+        updatingConfig={baucua.updatingBauCuaConfig}
+        deletingRoom={baucua.deletingBauCuaRoom}
+        togglingReady={baucua.togglingBauCuaReady}
+        kickingActorId={baucua.kickingBauCuaActorId}
+        errorMessage={errorMessage}
+        onDismissError={onDismissError}
+        onUpdateConfig={(patch) =>
+          void baucua.handleUpdateBauCuaLobbyConfig(patch)
+        }
+        onToggleReady={(ready) => void baucua.handleToggleBauCuaReady(ready)}
+        onKickPlayer={(actorId) =>
+          void baucua.handleKickBauCuaPlayer(actorId)
+        }
+        onStartMatch={() => void baucua.handleStartBauCuaLobbyMatch()}
+        onLeaveRoom={() => void baucua.handleLeaveBauCuaLobby()}
+        onDeleteRoom={() => void baucua.handleDeleteBauCuaLobby()}
+      />
+    );
+  }
+
+  return null;
+}

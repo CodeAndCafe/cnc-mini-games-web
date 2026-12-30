@@ -450,6 +450,9 @@ export function normalizeUnoRoomSnapshot(raw: unknown): UnoRoomSnapshot | null {
   return {
     id,
     roomCode: asStr(r.roomCode, id.slice(0, 6).toUpperCase()),
+    ...(typeof r.name === 'string' && r.name.trim()
+      ? { name: r.name.trim() }
+      : {}),
     status,
     mode,
     rules,
@@ -457,6 +460,7 @@ export function normalizeUnoRoomSnapshot(raw: unknown): UnoRoomSnapshot | null {
     maxPlayers: Math.max(2, Math.min(4, Math.floor(asNum(r.maxPlayers, 4)))),
     aiDifficulty: normalizeUnoDifficulty(r.aiDifficulty),
     isPrivate: asBool(r.isPrivate, false),
+    hasPassword: asBool(r.hasPassword ?? r.has_password, false),
     hostActorId: asStr(r.hostActorId, players[0]?.id ?? ''),
     ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),
     myActorId:
@@ -511,6 +515,9 @@ export function normalizeUnoRoomSummary(raw: unknown): UnoRoomSummary | null {
   return {
     id,
     roomCode: asStr(r.roomCode, id.slice(0, 6).toUpperCase()),
+    ...(typeof r.name === 'string' && r.name.trim()
+      ? { name: r.name.trim() }
+      : {}),
     status,
     mode,
     rules: normalizeUnoRules(r.rules, mode),
@@ -524,6 +531,7 @@ export function normalizeUnoRoomSummary(raw: unknown): UnoRoomSummary | null {
     ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),
     aiDifficulty: normalizeUnoDifficulty(r.aiDifficulty),
     isPrivate: asBool(r.isPrivate, false),
+    hasPassword: asBool(r.hasPassword ?? r.has_password, false),
     createdAt: asStr(r.createdAt, new Date().toISOString()),
   };
 }

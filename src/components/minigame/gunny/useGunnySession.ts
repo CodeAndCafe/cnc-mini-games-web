@@ -9,27 +9,35 @@ import {
   getGunnyRoomLeavePath,
   joinGunnyRoom,
   leaveGunnyRoom,
+  listGunnyRooms,
   openGunnyRoomStream,
   rematchGunnyRoom,
   startGunnyRoom,
-  updateGunnyLoadout,
 } from '@/lib/minigame/gunny/api';
+import { normalizeGunnyRoomSnapshot } from '@/lib/minigame/gunny/backendAdapter';
 import type {
   AvatarId,
-  BossId,
-  GunnyPveMode,
-  GunnyPvpFormat,
   GunnyRoomSnapshot,
-  GunnyTeam,
-  MapId,
   WeaponId,
 } from '@/lib/minigame/gunny/types';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
+import {
+  type UpdateGunnyRoomConfigRequest,
+  kickRoomPlayer,
+  quickJoinRoom,
+  toggleRoomReady,
+  updateGunnyRoomConfig,
+} from '@/lib/minigame/shared/lobbyApi';
+import {
+  formatKickedNotice,
+  isSelfRoomKicked,
+} from '@/lib/minigame/shared/roomFormatting';
 import {
   formatRoomClosedNotice,
   useSelfCloseTracker,
   useWaitingRoomLeaveGuard,
 } from '@/lib/minigame/shared/roomLifecycle';
+import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';
 
 import {
   type GunnyLocalLaunchState,
@@ -66,6 +74,10 @@ export function useGunnySession({
   const [activeGunnyLocal, setActiveGunnyLocal] =
     useState<GunnyLocalLaunchState | null>(null);
   const [updatingGunnyLoadout, setUpdatingGunnyLoadout] = useState(false);
+  const [togglingGunnyReady, setTogglingGunnyReady] = useState(false);
+  const [kickingGunnyActorId, setKickingGunnyActorId] = useState<string | null>(
+    null,
+  );
   const [deletingGunnyRoom, setDeletingGunnyRoom] = useState(false);
   const [gunnySessionId, setGunnySessionId] = useState(0);
   const [gunnyReplaying, setGunnyReplaying] = useState(false);
@@ -73,6 +85,7 @@ export function useGunnySession({
   const selfClose = useSelfCloseTracker();
   const activeRoomIdRef = useRef<string | null>(activeGunnyRoom?.id ?? null);
   activeRoomIdRef.current = activeGunnyRoom?.id ?? null;
+  const myActorIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!activeGunnyRoom) {
@@ -131,6 +144,28 @@ export function useGunnySession({
     [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
   );
 
+  const handleGunnyRoomKicked = useCallback(
+    (payload: ArcadeRoomKickedPayload) => {
+      if (
+        !isSelfRoomKicked(payload, [myActorIdRef.current, viewerIdentityId])
+      ) {
+        return;
+      }
+      const roomId = activeRoomIdRef.current;
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveGunnyRoom(null);
+      setActiveGunnyLocal(null);
+      setErrorMessage(formatKickedNotice(payload.reason));
+      onRefreshLeaderboard();
+    },
+    [
+      onRefreshLeaderboard,
+      setErrorMessage,
+      suppressWaitingLeave,
+      viewerIdentityId,
+    ],
+  );
+
   // Live SSE sync while inside Gunny Waiting Lobby (strictly preserves local myActorId)
   useEffect(() => {
     if (!waitingGunnyRoomId) return;
@@ -144,8 +179,14 @@ export function useGunnySession({
         );
       },
       onRoomClosed: handleGunnyRoomClosed,
+      onRoomKicked: handleGunnyRoomKicked,
     });
-  }, [authToken, handleGunnyRoomClosed, waitingGunnyRoomId]);
+  }, [
+    authToken,
+    handleGunnyRoomClosed,
+    handleGunnyRoomKicked,
+    waitingGunnyRoomId,
+  ]);
 
   const launchGunnyWithFallback = useCallback(
     (
@@ -310,14 +351,19 @@ export function useGunnySession({
   );
 
   const handleJoinGunnyOnline = useCallback(
-    (code: string, weaponId: WeaponId, avatarId: AvatarId) => {
+    (
+      code: string,
+      weaponId: WeaponId,
+      avatarId: AvatarId,
+      password?: string,
+    ) => {
       const cleanCode = code.trim().toUpperCase();
       if (!cleanCode) return Promise.resolve();
       return runBusy('gunny_join', async () => {
         await ensureGuestReady();
         const res = await joinGunnyRoom(
           cleanCode,
-          { weaponId, avatarId },
+          { weaponId, avatarId, ...(password ? { password } : {}) },
           { authToken },
         );
         if (res.room) {
@@ -335,22 +381,62 @@ export function useGunnySession({
     [authToken, ensureGuestReady, runBusy, setErrorMessage],
   );
 
+  const handleQuickJoinGunny = useCallback(
+    () =>
+      runBusy('gunny_quick_join', async () => {
+        await ensureGuestReady();
+        const res = await quickJoinRoom(
+          'gunny',
+          { weaponId: gunnyWeapon, avatarId: gunnyAvatar },
+          normalizeGunnyRoomSnapshot,
+          {
+            authToken,
+            fallback: {
+              listOpenCandidates: async () => {
+                const listed = await listGunnyRooms({ authToken });
+                return {
+                  offline: listed.offline,
+                  candidates: listed.rooms.map((r) => ({
+                    roomCode: r.roomCode,
+                    status: r.status,
+                    isPrivate: r.isPrivate,
+                    hasPassword: r.hasPassword,
+                    playerCount: r.players.length,
+                    maxPlayers: r.maxPlayers,
+                  })),
+                };
+              },
+              joinByCode: (roomCode) =>
+                joinGunnyRoom(
+                  roomCode,
+                  { weaponId: gunnyWeapon, avatarId: gunnyAvatar },
+                  { authToken },
+                ),
+            },
+          },
+        );
+        if (res.room) {
+          setActiveGunnyLocal(null);
+          setActiveGunnyRoom(res.room);
+          return;
+        }
+        setErrorMessage(
+          res.offline
+            ? 'Không thể kết nối máy chủ phòng Online Gunny.'
+            : res.error ||
+                'Hiện chưa có phòng Gunny công khai nào đang chờ. Hãy tạo phòng mới!',
+        );
+      }),
+    [authToken, ensureGuestReady, gunnyAvatar, gunnyWeapon, runBusy, setErrorMessage],
+  );
+
   const handleUpdateGunnyLobbyLoadout = useCallback(
-    async (patch: {
-      weaponId?: WeaponId;
-      avatarId?: AvatarId;
-      mapId?: MapId;
-      bossId?: BossId;
-      pvpFormat?: GunnyPvpFormat;
-      pveMode?: GunnyPveMode;
-      bossRushCount?: 3 | 5;
-      team?: GunnyTeam;
-    }) => {
+    async (patch: UpdateGunnyRoomConfigRequest) => {
       if (!activeGunnyRoom) return;
       if (patch.weaponId) setGunnyWeapon(patch.weaponId);
       if (patch.avatarId) setGunnyAvatar(patch.avatarId);
       setUpdatingGunnyLoadout(true);
-      const res = await updateGunnyLoadout(activeGunnyRoom.id, patch, {
+      const res = await updateGunnyRoomConfig(activeGunnyRoom.id, patch, {
         authToken,
       });
       const updatedRoom = res.room;
@@ -365,6 +451,64 @@ export function useGunnySession({
       setUpdatingGunnyLoadout(false);
     },
     [activeGunnyRoom, authToken, setErrorMessage],
+  );
+
+  const handleToggleGunnyReady = useCallback(
+    async (ready: boolean) => {
+      if (!activeGunnyRoom || togglingGunnyReady) return;
+      setTogglingGunnyReady(true);
+      setErrorMessage(null);
+      try {
+        const res = await toggleRoomReady(
+          'gunny',
+          activeGunnyRoom.id,
+          ready,
+          normalizeGunnyRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveGunnyRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setTogglingGunnyReady(false);
+      }
+    },
+    [activeGunnyRoom, authToken, setErrorMessage, togglingGunnyReady],
+  );
+
+  const handleKickGunnyPlayer = useCallback(
+    async (actorId: string) => {
+      if (!activeGunnyRoom || kickingGunnyActorId) return;
+      setKickingGunnyActorId(actorId);
+      setErrorMessage(null);
+      try {
+        const res = await kickRoomPlayer(
+          'gunny',
+          activeGunnyRoom.id,
+          actorId,
+          normalizeGunnyRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveGunnyRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setKickingGunnyActorId(null);
+      }
+    },
+    [activeGunnyRoom, authToken, kickingGunnyActorId, setErrorMessage],
   );
 
   const handleStartGunnyLobbyMatch = useCallback(
@@ -456,6 +600,7 @@ export function useGunnySession({
     () => resolveGunnyMyActor(activeGunnyRoom, viewerIdentityId),
     [activeGunnyRoom, viewerIdentityId],
   );
+  myActorIdRef.current = gunnyRoomMyActorId;
 
   const handleRematchGunny = useCallback(async () => {
     if (rematchInFlightRef.current) return;
@@ -598,6 +743,8 @@ export function useGunnySession({
     activeGunnyRoom,
     activeGunnyLocal,
     updatingGunnyLoadout,
+    togglingGunnyReady,
+    kickingGunnyActorId,
     deletingGunnyRoom,
     gunnySessionId,
     gunnyReplaying,
@@ -611,7 +758,10 @@ export function useGunnySession({
     handleLaunchGunnyBoss,
     handleCreateGunnyOnline,
     handleJoinGunnyOnline,
+    handleQuickJoinGunny,
     handleUpdateGunnyLobbyLoadout,
+    handleToggleGunnyReady,
+    handleKickGunnyPlayer,
     handleStartGunnyLobbyMatch,
     handleCloseGunnyShell,
     handleLeaveGunnyLobby,

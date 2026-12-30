@@ -1,287 +1,420 @@
 'use client';
 
-import {
-  Bot,
-  Check,
-  Copy,
-  Crown,
-  Link2,
-  LogOut,
-  Play,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  Users,
-} from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
 
-import type { RoomSnapshot } from '@/lib/minigame/monopoly/types';
+import {
+  DEFAULT_GAME_RULES,
+  TOKEN_BY_ID,
+  TOKEN_SPECS,
+} from '@/lib/minigame/monopoly/boardData';
+import {
+  matchesRulePreset,
+  VN_RULE_PRESETS,
+  VN_RULE_TOGGLE_SPECS,
+} from '@/lib/minigame/monopoly/rulesHelpers';
+import type {
+  BotDifficulty,
+  GameRulesConfig,
+  RoomSnapshot,
+  TokenId,
+} from '@/lib/minigame/monopoly/types';
+import type { UpdateMonopolyRoomConfigRequest } from '@/lib/minigame/shared/lobbyApi';
+import { formatBotDifficultyVi } from '@/lib/minigame/shared/roomFormatting';
 import { cn } from '@/lib/utils';
-import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
-import { TokenAvatar } from '@/components/minigame/monopoly/board';
+import { getModeLabelVi } from '@/components/minigame/monopoly/monopolyUiHelpers';
 import {
-  getDifficultyLabelVi,
-  getModeLabelVi,
-  getPlayerColor,
-} from '@/components/minigame/monopoly/monopolyUiHelpers';
+  type WaitingRoomSeatItem,
+  WaitingRoomShell,
+} from '@/components/minigame/shared/WaitingRoomShell';
 
 export interface MonopolyWaitingLobbyProps {
   room: RoomSnapshot;
   localPlayerId: string | null;
   starting: boolean;
   deletingRoom?: boolean;
+  updatingConfig?: boolean;
+  togglingReady?: boolean;
+  kickingActorId?: string | null;
+  errorMessage?: string | null;
+  onDismissError?: () => void;
+  onUpdateConfig?: (patch: UpdateMonopolyRoomConfigRequest) => void;
+  onToggleReady?: (ready: boolean) => void;
+  onKickPlayer?: (actorId: string) => void;
   onStartGame: () => void;
   onLeaveRoom: () => void;
   onDeleteRoom?: () => void;
 }
+
+const SEAT_OPTIONS: readonly (2 | 3 | 4)[] = [2, 3, 4];
+const DIFF_OPTIONS: readonly { id: BotDifficulty; label: string }[] = [
+  { id: 'easy', label: 'Bot Dễ' },
+  { id: 'medium', label: 'Bot Vừa' },
+  { id: 'hard', label: 'Bot Khó' },
+];
+const TURN_LIMIT_OPTIONS: readonly { value: 0 | 35 | 60 | 100; label: string }[] = [
+  { value: 0, label: 'Không giới hạn' },
+  { value: 35, label: '35 lượt' },
+  { value: 60, label: '60 lượt' },
+  { value: 100, label: '100 lượt' },
+];
 
 export function MonopolyWaitingLobby({
   room,
   localPlayerId,
   starting,
   deletingRoom = false,
+  updatingConfig = false,
+  togglingReady = false,
+  kickingActorId = null,
+  errorMessage,
+  onDismissError,
+  onUpdateConfig,
+  onToggleReady,
+  onKickPlayer,
   onStartGame,
   onLeaveRoom,
   onDeleteRoom,
 }: MonopolyWaitingLobbyProps) {
-  const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const scheduleTimeout = useManagedTimeouts();
+  const isHost = Boolean(
+    room.isHost === true ||
+      (localPlayerId && room.hostPlayerId === localPlayerId) ||
+      room.players.some((p) => p.id === localPlayerId && p.isHost),
+  );
 
-  const isHost = Boolean(localPlayerId && room.hostPlayerId === localPlayerId);
-  const canStart =
-    isHost &&
-    !starting &&
-    (room.players.length >= 2 || room.mode === 'online_mixed');
+  const myPlayer = useMemo(
+    () => room.players.find((p) => p.id === localPlayerId) ?? null,
+    [localPlayerId, room.players],
+  );
 
-  const handleCopyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(room.code);
-      setCopiedCode(true);
-      scheduleTimeout('copyCode', () => setCopiedCode(false), 2000);
-    } catch {
-      // Ignore clipboard denial
-    }
-  };
+  const currentRules: GameRulesConfig = useMemo(
+    () => ({ ...DEFAULT_GAME_RULES, ...room.rules }),
+    [room.rules],
+  );
 
-  const handleCopyInviteLink = async () => {
-    if (typeof window === 'undefined') return;
-    const url = `${window.location.origin}/mini-game?room=${encodeURIComponent(room.code)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedLink(true);
-      scheduleTimeout('copyLink', () => setCopiedLink(false), 2000);
-    } catch {
-      // Ignore clipboard denial
-    }
-  };
-
-  const emptySlots = Math.max(0, room.maxPlayers - room.players.length);
-
-  return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      {/* Lobby Hero Card */}
-      <section className="overflow-hidden rounded-2xl border-2 border-amber-500/40 bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-950 p-5 text-white shadow-xl sm:p-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/45 bg-amber-400/15 px-3 py-0.5 text-xs font-bold text-amber-200">
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                PHÒNG CHỜ ONLINE
-              </span>
-              <span
-                className={cn(
-                  'rounded-full px-2.5 py-0.5 text-xs font-bold',
-                  room.ruleMode === 'official'
-                    ? 'bg-emerald-500/25 text-emerald-200'
-                    : 'bg-orange-500/25 text-orange-200',
-                )}
-              >
-                {room.ruleMode === 'official'
-                  ? 'Chuẩn Xếp Hạng 100%'
-                  : 'Giao Hữu (Luật Nhà)'}
-              </span>
-            </div>
-
-            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-              {room.name || `Phòng ${room.code}`}
-            </h2>
-            <p className="text-xs text-emerald-100/85 sm:text-sm">
-              {getModeLabelVi(room.mode, room.botDifficulty)} · Tối đa{' '}
-              {room.maxPlayers} người chơi
-              {room.mode === 'online_mixed'
-                ? ` · Bot ${getDifficultyLabelVi(room.botDifficulty)} sẽ tự lấp chỗ trống khi bắt đầu`
-                : ''}
-            </p>
-          </div>
-
-          {/* Room Code Pill */}
-          <div className="flex flex-col items-stretch gap-2 rounded-2xl border border-amber-400/45 bg-slate-950/75 p-4 text-center sm:min-w-[230px]">
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-amber-300">
-              Mã Phòng Tham Gia
+  const seats: WaitingRoomSeatItem[] = useMemo(
+    () =>
+      room.players.map((p) => {
+        const token = TOKEN_BY_ID[p.tokenId] ?? TOKEN_SPECS[0];
+        return {
+          id: p.id,
+          displayName: p.displayName,
+          isHost: p.isHost,
+          isBot: p.playerType === 'bot',
+          isMe: Boolean(localPlayerId && p.id === localPlayerId),
+          playerType: p.playerType,
+          ready: p.ready,
+          connected: p.connected,
+          subtitle: token.nameVi,
+          avatarSlot: (
+            <span
+              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border-2 bg-[var(--surface-card)] shadow-sm"
+              style={{ borderColor: token.accentColor }}
+            >
+              <img
+                src={token.imagePath}
+                alt={token.nameVi}
+                width={32}
+                height={32}
+                className="h-8 w-8 object-contain"
+              />
             </span>
-            <p className="font-mono text-3xl font-black tracking-[0.2em] text-white">
-              {room.code}
-            </p>
-            <div className="grid grid-cols-2 gap-1.5 pt-1">
+          ),
+        };
+      }),
+    [localPlayerId, room.players],
+  );
+
+  const canStart =
+    room.mode === 'online_mixed'
+      ? room.players.length >= 1
+      : room.players.length >= 2;
+
+  const activePresetLabel =
+    VN_RULE_PRESETS.find((preset) => matchesRulePreset(currentRules, preset))
+      ?.labelVi ?? (room.ruleMode === 'official' ? 'Luật Chuẩn' : 'Luật Tùy Chỉnh');
+
+  const readOnlyConfigItems = [
+    {
+      label: 'Chế độ',
+      value: getModeLabelVi(room.mode, room.botDifficulty),
+    },
+    { label: 'Số ghế', value: `${room.maxPlayers} người` },
+    { label: 'Bộ luật', value: activePresetLabel },
+    {
+      label: 'Giới hạn lượt',
+      value:
+        currentRules.turnLimit > 0
+          ? `${currentRules.turnLimit} lượt`
+          : 'Không giới hạn',
+    },
+    { label: 'Độ khó Bot', value: formatBotDifficultyVi(room.botDifficulty) },
+  ];
+
+  const handleRuleToggle = (key: keyof GameRulesConfig) => {
+    if (!onUpdateConfig) return;
+    const prevVal = Boolean(currentRules[key]);
+    onUpdateConfig({ rules: { ...currentRules, [key]: !prevVal } });
+  };
+
+  const hostConfigSlot = onUpdateConfig ? (
+    <div className="space-y-3">
+      <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+        Cấu Hình Phòng Ai Là Tỷ Phú? (Chủ Phòng)
+      </p>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
+            Chế độ thi đấu
+          </span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                { id: 'online_mixed', label: 'Bạn bè + Bot AI' },
+                { id: 'online_pvp', label: 'Thuần PvP' },
+              ] as const
+            ).map((opt) => (
               <button
+                key={opt.id}
                 type="button"
-                onClick={() => void handleCopyCode()}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 text-xs font-extrabold text-slate-950 transition hover:bg-amber-400"
-              >
-                {copiedCode ? (
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                disabled={updatingConfig}
+                onClick={() => onUpdateConfig({ mode: opt.id })}
+                className={cn(
+                  'min-h-[38px] rounded-xl border px-2.5 text-xs font-bold transition disabled:opacity-50',
+                  room.mode === opt.id
+                    ? 'border-emerald-500 bg-emerald-600 text-white'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-primary)]',
                 )}
-                {copiedCode ? 'Đã chép' : 'Chép Mã'}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleCopyInviteLink()}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
               >
-                {copiedLink ? (
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                {copiedLink ? 'Đã chép' : 'Link Mời'}
+                {opt.label}
               </button>
-            </div>
+            ))}
           </div>
         </div>
-      </section>
 
-      {/* Seated Players Grid */}
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
-            Người Chơi Đã Vào Bàn ({room.players.length}/{room.maxPlayers})
-          </h3>
-          <span className="text-xs text-[var(--ink-secondary)]">
-            Cần tối thiểu 2 người để bắt đầu
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
+            Số ghế tối đa
           </span>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {room.players.map((player, index) => {
-            const isLocal = player.id === localPlayerId;
-            return (
-              <div
-                key={player.id}
+          <div className="flex flex-wrap gap-1.5">
+            {SEAT_OPTIONS.map((cnt) => (
+              <button
+                key={cnt}
+                type="button"
+                disabled={updatingConfig || cnt < room.players.length}
+                onClick={() => onUpdateConfig({ maxPlayers: cnt })}
                 className={cn(
-                  'flex items-center justify-between gap-3 rounded-xl border p-3.5',
-                  isLocal
-                    ? 'border-emerald-500/50 bg-emerald-500/10'
-                    : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)]',
+                  'min-h-[38px] flex-1 rounded-xl border px-3 text-xs font-bold transition disabled:opacity-40',
+                  room.maxPlayers === cnt
+                    ? 'border-emerald-500 bg-emerald-600 text-white'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-primary)]',
                 )}
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <TokenAvatar
-                    tokenId={player.tokenId}
-                    playerColor={getPlayerColor(index)}
-                    size={42}
-                    label={player.displayName}
-                  />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate text-sm font-extrabold text-[var(--ink-primary)]">
-                        {player.displayName}
-                        {isLocal ? ' (Bạn)' : ''}
-                      </p>
-                      {player.isHost ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
-                          <Crown className="h-3 w-3" aria-hidden="true" />
-                          Chủ phòng
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--ink-secondary)]">
-                      {player.playerType === 'user' ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
-                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                          Thành viên
-                        </span>
-                      ) : player.playerType === 'bot' ? (
-                        <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
-                          <Bot className="h-3 w-3" aria-hidden="true" />
-                          Bot AI ({getDifficultyLabelVi(player.botDifficulty)})
-                        </span>
-                      ) : (
-                        <span>Khách</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                {cnt} người
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
-                <span className="shrink-0 rounded-full bg-emerald-600/15 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                  Sẵn sàng
-                </span>
-              </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
+            Độ khó Bot AI
+          </span>
+          <div className="grid grid-cols-3 gap-1.5">
+            {DIFF_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                disabled={updatingConfig}
+                onClick={() => onUpdateConfig({ botDifficulty: opt.id })}
+                className={cn(
+                  'min-h-[36px] rounded-xl border px-2 text-xs font-bold transition disabled:opacity-50',
+                  room.botDifficulty === opt.id
+                    ? 'border-emerald-500 bg-emerald-600 text-white'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-primary)]',
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
+            Giới hạn lượt
+          </span>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {TURN_LIMIT_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                disabled={updatingConfig}
+                onClick={() =>
+                  onUpdateConfig({
+                    rules: { ...currentRules, turnLimit: opt.value },
+                  })
+                }
+                className={cn(
+                  'min-h-[36px] rounded-xl border px-2 text-[11px] font-bold transition disabled:opacity-50',
+                  currentRules.turnLimit === opt.value
+                    ? 'border-emerald-500 bg-emerald-600 text-white'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-primary)]',
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Rule Presets & House Toggles */}
+      <div className="space-y-2 border-t border-[var(--border-subtle)] pt-2.5">
+        <div className="flex flex-wrap gap-1.5">
+          {VN_RULE_PRESETS.map((preset) => {
+            const active = matchesRulePreset(currentRules, preset);
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={updatingConfig}
+                onClick={() =>
+                  onUpdateConfig({
+                    rules: { ...currentRules, ...preset.rules },
+                  })
+                }
+                className={cn(
+                  'min-h-[36px] rounded-xl border px-3 text-xs font-bold transition disabled:opacity-50',
+                  active
+                    ? 'border-emerald-500 bg-emerald-600 text-white'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-primary)]',
+                )}
+              >
+                {preset.labelVi}
+              </button>
             );
           })}
-
-          {Array.from({ length: emptySlots }).map((_, idx) => (
-            <div
-              key={`slot-${idx}`}
-              className="bg-[var(--surface-elevated)]/50 flex min-h-[74px] items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)] p-3.5 text-xs text-[var(--ink-muted)]"
-            >
-              <Sparkles
-                className="h-4 w-4 text-amber-500/70"
-                aria-hidden="true"
-              />
-              <span>
-                {room.mode === 'online_mixed'
-                  ? 'Ghế trống (hoặc tự điền Bot AI khi bắt đầu)'
-                  : 'Đang chờ bạn bè nhập mã phòng...'}
-              </span>
-            </div>
-          ))}
         </div>
 
-        {/* Lobby Footer Controls */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onLeaveRoom}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 text-sm font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              Rời Phòng
-            </button>
-            {isHost && onDeleteRoom ? (
+        <div className="flex flex-wrap gap-1.5">
+          {VN_RULE_TOGGLE_SPECS.map((spec) => {
+            const active = Boolean(currentRules[spec.key]);
+            return (
               <button
+                key={spec.key}
                 type="button"
-                disabled={deletingRoom || starting}
-                onClick={onDeleteRoom}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-600/50 bg-rose-600 px-4 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-45"
+                disabled={updatingConfig}
+                aria-pressed={active}
+                onClick={() => handleRuleToggle(spec.key)}
+                className={cn(
+                  'min-h-[34px] rounded-lg border px-2.5 text-[11px] font-bold transition disabled:opacity-50',
+                  active
+                    ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-secondary)]',
+                )}
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                {deletingRoom ? 'Đang xóa...' : 'Xóa Phòng'}
+                {active ? '✓ ' : ''}
+                {spec.titleVi}
               </button>
-            ) : null}
-          </div>
-
-          {isHost ? (
-            <button
-              type="button"
-              disabled={!canStart}
-              onClick={onStartGame}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-extrabold text-white shadow-md transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              {starting ? 'Đang khởi tạo bàn cờ...' : 'Bắt Đầu Ván Đấu'}
-            </button>
-          ) : (
-            <p className="text-xs font-semibold text-[var(--ink-secondary)]">
-              Đang chờ chủ phòng nhấn Bắt Đầu Ván Đấu...
-            </p>
-          )}
+            );
+          })}
         </div>
-      </section>
+      </div>
     </div>
+  ) : undefined;
+
+  const playerLoadoutSlot = onUpdateConfig ? (
+    <div className="space-y-2">
+      <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-secondary)]">
+        Chọn Linh Vật Của Bạn
+      </p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {TOKEN_SPECS.map((tok) => {
+          const active = myPlayer?.tokenId === tok.id;
+          return (
+            <button
+              key={tok.id}
+              type="button"
+              disabled={updatingConfig}
+              aria-pressed={active}
+              onClick={() =>
+                onUpdateConfig({ tokenId: tok.id as TokenId })
+              }
+              className={cn(
+                'flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition disabled:opacity-50',
+                active
+                  ? 'border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/40'
+                  : 'border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-emerald-500/45',
+              )}
+            >
+              <img
+                src={tok.imagePath}
+                alt={tok.nameVi}
+                width={32}
+                height={32}
+                className="h-8 w-8 object-contain"
+              />
+              <span className="truncate text-[11px] font-bold text-[var(--ink-primary)]">
+                {tok.nameVi}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  ) : undefined;
+
+  return (
+    <WaitingRoomShell
+      game="monopoly"
+      accent="emerald"
+      badgeText="PHÒNG CHỜ AI LÀ TỶ PHÚ?"
+      roomCode={room.code}
+      roomName={room.name}
+      isPrivate={room.isPrivate}
+      hasPassword={room.hasPassword}
+      headerSubtitle={`${getModeLabelVi(room.mode, room.botDifficulty)} · ${activePresetLabel}`}
+      errorMessage={errorMessage}
+      onDismissError={onDismissError}
+      isHost={isHost}
+      maxPlayers={room.maxPlayers}
+      seats={seats}
+      rosterSubtitle={
+        room.mode === 'online_mixed'
+          ? 'Ghế trống sẽ tự bù Bot AI khi chủ phòng bắt đầu'
+          : 'Cần tối thiểu 2 người chơi thật để bắt đầu PvP'
+      }
+      emptySeatLabel={(num) =>
+        room.mode === 'online_mixed'
+          ? `Ghế #${num} - Trống (Tự bù Bot AI)`
+          : `Ghế #${num} - Đang chờ người chơi...`
+      }
+      hostConfigSlot={hostConfigSlot}
+      readOnlyConfigItems={readOnlyConfigItems}
+      playerLoadoutSlot={playerLoadoutSlot}
+      onUpdateRoomMeta={
+        isHost && onUpdateConfig
+          ? (patch) => onUpdateConfig(patch)
+          : undefined
+      }
+      updatingConfig={updatingConfig}
+      onToggleReady={onToggleReady}
+      togglingReady={togglingReady}
+      onKickPlayer={onKickPlayer}
+      kickingActorId={kickingActorId}
+      onStartMatch={onStartGame}
+      starting={starting}
+      startLabel="Bắt Đầu Ván Đấu"
+      startingLabel="Đang khởi tạo bàn cờ..."
+      startDisabled={!canStart}
+      onLeaveRoom={onLeaveRoom}
+      onDeleteRoom={onDeleteRoom}
+      deletingRoom={deletingRoom}
+      waitingForHostLabel="Đang chờ chủ phòng nhấn Bắt Đầu Ván Đấu..."
+    />
   );
 }

@@ -1,6 +1,15 @@
 'use client';
 
-import { ArrowRight, Gamepad2, Sparkles, Trophy, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Gamepad2,
+  Lock,
+  Radio,
+  RotateCcw,
+  Sparkles,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
@@ -8,8 +17,17 @@ import {
   type MiniGameCatalogEntry,
   type MiniGameCategory,
   type MiniGameSlug,
+  MINIGAME_BY_SLUG,
   MINIGAME_CATALOG,
 } from '@/lib/minigame/registry';
+import type {
+  ArcadeLobbySummary,
+  ArcadeMyRoomItem,
+} from '@/lib/minigame/shared/lobbyApi';
+import {
+  formatLobbyLiveSummary,
+  formatRoomDisplayName,
+} from '@/lib/minigame/shared/roomFormatting';
 import { cn } from '@/lib/utils';
 
 import { ArcadeGlobalLeaderboard } from '@/components/minigame/ArcadeGlobalLeaderboard';
@@ -70,6 +88,8 @@ function getToneClasses(tone: MiniGameCatalogEntry['accentTone']) {
 export interface ArcadeCatalogHomeProps {
   onSelectGame: (slug: MiniGameSlug) => void;
   onOpenGameLeaderboard?: (slug: MiniGameSlug) => void;
+  onRejoinRoom?: (item: ArcadeMyRoomItem) => void;
+  lobbySummary?: ArcadeLobbySummary | null;
   authToken?: string;
   isAuthenticated?: boolean;
   username?: string;
@@ -81,6 +101,8 @@ export interface ArcadeCatalogHomeProps {
 export function ArcadeCatalogHome({
   onSelectGame,
   onOpenGameLeaderboard,
+  onRejoinRoom,
+  lobbySummary,
   authToken,
   isAuthenticated = false,
   username,
@@ -251,92 +273,162 @@ export function ArcadeCatalogHome({
           onBackToGames={() => setView('games')}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleGames.map((entry) => {
-          const tone = getToneClasses(entry.accentTone);
-          return (
-            <button
-              key={entry.slug}
-              type="button"
-              onClick={() => onSelectGame(entry.slug)}
-              className={cn(
-                'group flex flex-col overflow-hidden rounded-3xl border-2 border-[var(--border-subtle)] bg-[var(--surface-card)] text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400',
-                tone.hoverBorder,
-              )}
-            >
-              <div className="relative h-44 w-full shrink-0 overflow-hidden bg-slate-950">
-                <img
-                  src={entry.heroBanner}
-                  alt={entry.titleVi}
-                  width={640}
-                  height={360}
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
-                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-black shadow-md backdrop-blur-md',
-                      tone.badge,
-                    )}
-                  >
-                    {entry.liveBadgeVi}
-                  </span>
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-md">
-                    <Gamepad2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>{entry.playerRangeVi}</span>
-                  </span>
-                </div>
-                <div className="absolute inset-x-3.5 bottom-3">
-                  <h2 className="truncate text-lg font-black tracking-tight text-white drop-shadow">
-                    {entry.titleVi}
-                  </h2>
-                  <p className="truncate text-[11px] font-semibold text-slate-200/90">
-                    {entry.subtitleVi}
-                  </p>
-                </div>
+        <div className="space-y-4">
+          {/* Compact Quick-Rejoin Banner for User's Active / Waiting Rooms */}
+          {lobbySummary && lobbySummary.myRooms.length > 0 ? (
+            <div className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/10 p-3.5 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-200">
+                  <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+                  Phòng Của Bạn Đang Mở ({lobbySummary.myRooms.length})
+                </span>
+                <span className="text-[11px] font-semibold text-emerald-900/80 dark:text-emerald-200/80">
+                  Nhấn để quay lại phòng ngay lập tức
+                </span>
               </div>
-
-              <div className="flex flex-1 flex-col justify-between gap-3.5 p-4">
-                <div className="space-y-2.5">
-                  <p className="line-clamp-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                    {entry.taglineVi}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {entry.featureChipsVi.map((chip) => (
-                      <span
-                        key={chip}
-                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink-secondary)]"
-                      >
-                        {chip}
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {lobbySummary.myRooms.map((rm) => {
+                  const gameMeta = MINIGAME_BY_SLUG[rm.game];
+                  const roomTitle = formatRoomDisplayName(rm.name, rm.roomCode);
+                  return (
+                    <button
+                      key={`${rm.game}:${rm.roomId}`}
+                      type="button"
+                      onClick={() => onRejoinRoom?.(rm)}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-emerald-500/45 bg-[var(--surface-card)] px-3 py-1.5 text-left text-xs font-bold text-[var(--ink-primary)] shadow-sm transition hover:border-emerald-500 hover:bg-emerald-500/10"
+                    >
+                      <RotateCcw
+                        className="h-3.5 w-3.5 shrink-0 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0">
+                        <span className="font-black">{gameMeta.titleVi}</span>
+                        {' · '}
+                        <span className="truncate">{roomTitle}</span>
+                        {' · '}
+                        <span className="font-mono font-black text-emerald-700 dark:text-emerald-300">
+                          #{rm.roomCode}
+                        </span>
+                        {' · '}
+                        <span className="text-[11px] text-[var(--ink-secondary)]">
+                          {rm.playerCount}/{rm.maxPlayers} ·{' '}
+                          {rm.status === 'playing' ? 'Đang đấu' : 'Đang chờ'}
+                        </span>
                       </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                  <span className="text-[11px] font-bold text-[var(--ink-muted)]">
-                    {entry.supportsBossRaid
-                      ? 'Solo · Boss · Online'
-                      : 'Solo AI & Online'}
-                  </span>
-                  <span
-                    className={cn(
-                      'inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-black shadow-sm transition',
-                      tone.cta,
-                    )}
-                  >
-                    <span>Chơi Ngay</span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                  </span>
-                </div>
+                      {rm.hasPassword ? (
+                        <Lock
+                          className="h-3 w-3 shrink-0 text-orange-600"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <span className="rounded-lg bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white">
+                        Quay Lại Phòng
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            </button>
-          );
-        })}
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleGames.map((entry) => {
+              const tone = getToneClasses(entry.accentTone);
+              const liveCounts = lobbySummary?.games[entry.slug] ?? null;
+              const liveLabel = formatLobbyLiveSummary(liveCounts);
+              return (
+                <button
+                  key={entry.slug}
+                  type="button"
+                  onClick={() => onSelectGame(entry.slug)}
+                  className={cn(
+                    'group flex flex-col overflow-hidden rounded-3xl border-2 border-[var(--border-subtle)] bg-[var(--surface-card)] text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400',
+                    tone.hoverBorder,
+                  )}
+                >
+                  <div className="relative h-44 w-full shrink-0 overflow-hidden bg-slate-950">
+                    <img
+                      src={entry.heroBanner}
+                      alt={entry.titleVi}
+                      width={640}
+                      height={360}
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
+                    <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-black shadow-md',
+                          tone.badge,
+                        )}
+                      >
+                        {entry.liveBadgeVi}
+                      </span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-white/25 bg-slate-950/85 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                        <Gamepad2
+                          className="h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{entry.playerRangeVi}</span>
+                      </span>
+                    </div>
+                    <div className="absolute inset-x-3.5 bottom-3">
+                      <h2 className="truncate text-lg font-black tracking-tight text-white drop-shadow">
+                        {entry.titleVi}
+                      </h2>
+                      <p className="truncate text-[11px] font-semibold text-slate-200/90">
+                        {entry.subtitleVi}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between gap-3.5 p-4">
+                    <div className="space-y-2.5">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                        {entry.taglineVi}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {liveLabel ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
+                            <Radio className="h-2.5 w-2.5" aria-hidden="true" />
+                            <span>{liveLabel}</span>
+                          </span>
+                        ) : null}
+                        {entry.featureChipsVi.map((chip) => (
+                          <span
+                            key={chip}
+                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink-secondary)]"
+                          >
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+                      <span className="text-[11px] font-bold text-[var(--ink-muted)]">
+                        {entry.supportsBossRaid
+                          ? 'Solo · Boss · Online'
+                          : 'Solo AI & Online'}
+                      </span>
+                      <span
+                        className={cn(
+                          'inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-black shadow-sm transition',
+                          tone.cta,
+                        )}
+                      >
+                        <span>Chơi Ngay</span>
+                        <ArrowRight
+                          className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </section>

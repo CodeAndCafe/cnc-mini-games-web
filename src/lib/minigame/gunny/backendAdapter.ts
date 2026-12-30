@@ -601,6 +601,9 @@ export function normalizeGunnyRoomSnapshot(
     id,
     version: typeof r.version === 'number' ? r.version : null,
     roomCode: asStr(r.roomCode, id.slice(0, 6).toUpperCase()),
+    ...(typeof r.name === 'string' && r.name.trim()
+      ? { name: r.name.trim() }
+      : {}),
     status,
     mode,
     pvpFormat: normalizePvpFormat(r.pvpFormat),
@@ -616,6 +619,7 @@ export function normalizeGunnyRoomSnapshot(
     maxPlayers: Math.max(minPlayers, Math.min(4, Math.floor(asNum(r.maxPlayers, 2)))),
     botDifficulty: normalizeDifficulty(r.botDifficulty),
     isPrivate: asBool(r.isPrivate, false),
+    hasPassword: asBool(r.hasPassword ?? r.has_password, false),
     hostActorId: asStr(r.hostActorId, players[0]?.id ?? ''),
     ...(hostPlayerId ? { hostPlayerId } : {}),
     ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),

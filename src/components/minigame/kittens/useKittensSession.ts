@@ -20,6 +20,8 @@ import {
   getKittensRoomLeavePath,
   joinKittensRoom,
   leaveKittensRoom,
+  listKittensRooms,
+  normalizeKittensRoomSnapshot,
   rematchKittensRoom,
   startKittensRoom,
   subscribeKittensRoomStream,
@@ -27,10 +29,20 @@ import {
 } from '@/lib/minigame/kittens';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
+  kickRoomPlayer,
+  quickJoinRoom,
+  toggleRoomReady,
+} from '@/lib/minigame/shared/lobbyApi';
+import {
+  formatKickedNotice,
+  isSelfRoomKicked,
+} from '@/lib/minigame/shared/roomFormatting';
+import {
   formatRoomClosedNotice,
   useSelfCloseTracker,
   useWaitingRoomLeaveGuard,
 } from '@/lib/minigame/shared/roomLifecycle';
+import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';
 
 export interface KittensSoloLaunchRequest {
   mode: KittensMode;
@@ -42,6 +54,7 @@ export interface KittensSoloLaunchRequest {
 }
 
 export interface KittensOnlineCreateRequest {
+  name?: string;
   mode: KittensMode;
   maxPlayers: KittensPlayerCount;
   tableTheme: KittensTableTheme;
@@ -49,6 +62,7 @@ export interface KittensOnlineCreateRequest {
   aiDifficulty: KittensDifficulty;
   turnTimeoutSec: 15 | 20 | 30;
   isPrivate: boolean;
+  password?: string;
 }
 
 export interface UseKittensSessionOptions {
@@ -82,6 +96,10 @@ export function useKittensSession({
   const [activeKittensLocal, setActiveKittensLocal] =
     useState<KittensLocalLaunchConfig | null>(null);
   const [updatingKittensConfig, setUpdatingKittensConfig] = useState(false);
+  const [togglingKittensReady, setTogglingKittensReady] = useState(false);
+  const [kickingKittensActorId, setKickingKittensActorId] = useState<
+    string | null
+  >(null);
   const [deletingKittensRoom, setDeletingKittensRoom] = useState(false);
   const [kittensSessionId, setKittensSessionId] = useState(0);
   const [kittensReplaying, setKittensReplaying] = useState(false);
@@ -89,6 +107,7 @@ export function useKittensSession({
   const selfClose = useSelfCloseTracker();
   const activeRoomIdRef = useRef<string | null>(activeKittensRoom?.id ?? null);
   activeRoomIdRef.current = activeKittensRoom?.id ?? null;
+  const myActorIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!activeKittensRoom) {
@@ -134,6 +153,33 @@ export function useKittensSession({
     [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
   );
 
+  const handleKittensRoomKicked = useCallback(
+    (payload: ArcadeRoomKickedPayload) => {
+      if (
+        !isSelfRoomKicked(payload, [
+          myActorIdRef.current,
+          viewerIdentityId,
+          guestProfile?.id,
+        ])
+      ) {
+        return;
+      }
+      const roomId = activeRoomIdRef.current;
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveKittensRoom(null);
+      setActiveKittensLocal(null);
+      setErrorMessage(formatKickedNotice(payload.reason));
+      onRefreshLeaderboard();
+    },
+    [
+      guestProfile?.id,
+      onRefreshLeaderboard,
+      setErrorMessage,
+      suppressWaitingLeave,
+      viewerIdentityId,
+    ],
+  );
+
   // Live SSE sync while inside Kittens Waiting Lobby (strictly preserves local myActorId)
   useEffect(() => {
     if (!waitingKittensRoomId) return;
@@ -147,8 +193,14 @@ export function useKittensSession({
         );
       },
       onRoomClosed: handleKittensRoomClosed,
+      onRoomKicked: handleKittensRoomKicked,
     });
-  }, [authToken, handleKittensRoomClosed, waitingKittensRoomId]);
+  }, [
+    authToken,
+    handleKittensRoomClosed,
+    handleKittensRoomKicked,
+    waitingKittensRoomId,
+  ]);
 
   const resolvedPlayerName = isAuthenticated
     ? username || 'Thành viên'
@@ -226,6 +278,7 @@ export function useKittensSession({
         await ensureGuestReady();
         const res = await createKittensRoom(
           {
+            ...(config.name?.trim() ? { name: config.name.trim() } : {}),
             mode: config.mode,
             maxPlayers: config.maxPlayers,
             tableTheme: config.tableTheme,
@@ -234,6 +287,7 @@ export function useKittensSession({
             aiDifficulty: config.aiDifficulty,
             turnTimeoutSec: config.turnTimeoutSec,
             isPrivate: config.isPrivate,
+            ...(config.password ? { password: config.password } : {}),
           },
           { authToken },
         );
@@ -255,7 +309,7 @@ export function useKittensSession({
   );
 
   const handleJoinKittensOnline = useCallback(
-    async (code: string, avatarId?: KittensAvatarId) => {
+    async (code: string, avatarId?: KittensAvatarId, password?: string) => {
       const cleanCode = code.trim().toUpperCase();
       if (!cleanCode) return;
       const chosenAvatar = avatarId ?? kittensAvatar;
@@ -265,7 +319,7 @@ export function useKittensSession({
         await ensureGuestReady();
         const res = await joinKittensRoom(
           cleanCode,
-          { avatarId: chosenAvatar },
+          { avatarId: chosenAvatar, ...(password ? { password } : {}) },
           { authToken },
         );
         if (res.room) {
@@ -293,6 +347,125 @@ export function useKittensSession({
       setBusyAction,
       setErrorMessage,
     ],
+  );
+
+  const handleQuickJoinKittens = useCallback(async () => {
+    setBusyAction('kittens_quick_join');
+    setErrorMessage(null);
+    try {
+      await ensureGuestReady();
+      const res = await quickJoinRoom(
+        'kittens',
+        { avatarId: kittensAvatar, tableTheme: kittensTheme },
+        normalizeKittensRoomSnapshot,
+        {
+          authToken,
+          fallback: {
+            listOpenCandidates: async () => {
+              const listed = await listKittensRooms({ authToken });
+              return {
+                offline: listed.offline,
+                candidates: listed.rooms.map((r) => ({
+                  roomCode: r.roomCode,
+                  status: r.status,
+                  isPrivate: r.isPrivate,
+                  hasPassword: r.hasPassword,
+                  playerCount: r.playerCount,
+                  maxPlayers: r.maxPlayers,
+                })),
+              };
+            },
+            joinByCode: (roomCode) =>
+              joinKittensRoom(
+                roomCode,
+                { avatarId: kittensAvatar },
+                { authToken },
+              ),
+          },
+        },
+      );
+      if (res.room) {
+        setKittensTheme(
+          res.room.tableTheme ?? getDefaultKittensThemeForMode(res.room.mode),
+        );
+        setActiveKittensLocal(null);
+        setActiveKittensRoom(res.room);
+        return;
+      }
+      setErrorMessage(
+        res.offline
+          ? 'Không thể kết nối máy chủ phòng Online Mèo Nổ.'
+          : res.error ||
+              'Hiện chưa có phòng Mèo Nổ công khai nào đang chờ. Hãy tạo phòng mới!',
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }, [
+    authToken,
+    ensureGuestReady,
+    kittensAvatar,
+    kittensTheme,
+    setBusyAction,
+    setErrorMessage,
+  ]);
+
+  const handleToggleKittensReady = useCallback(
+    async (ready: boolean) => {
+      if (!activeKittensRoom || togglingKittensReady) return;
+      setTogglingKittensReady(true);
+      setErrorMessage(null);
+      try {
+        const res = await toggleRoomReady(
+          'kittens',
+          activeKittensRoom.id,
+          ready,
+          normalizeKittensRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveKittensRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setTogglingKittensReady(false);
+      }
+    },
+    [activeKittensRoom, authToken, setErrorMessage, togglingKittensReady],
+  );
+
+  const handleKickKittensPlayer = useCallback(
+    async (actorId: string) => {
+      if (!activeKittensRoom || kickingKittensActorId) return;
+      setKickingKittensActorId(actorId);
+      setErrorMessage(null);
+      try {
+        const res = await kickRoomPlayer(
+          'kittens',
+          activeKittensRoom.id,
+          actorId,
+          normalizeKittensRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveKittensRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setKickingKittensActorId(null);
+      }
+    },
+    [activeKittensRoom, authToken, kickingKittensActorId, setErrorMessage],
   );
 
   const handleUpdateKittensLobbyConfig = useCallback(
@@ -405,6 +578,7 @@ export function useKittensSession({
     );
     return matched?.id ?? activeKittensRoom.hostActorId;
   }, [activeKittensRoom, viewerIdentityId]);
+  myActorIdRef.current = kittensRoomMyActorId;
 
   const isSoloAiRoom = Boolean(
     activeKittensRoom?.isPrivate &&
@@ -502,6 +676,8 @@ export function useKittensSession({
     activeKittensRoom,
     activeKittensLocal,
     updatingKittensConfig,
+    togglingKittensReady,
+    kickingKittensActorId,
     deletingKittensRoom,
     kittensSessionId,
     kittensReplaying,
@@ -512,7 +688,10 @@ export function useKittensSession({
     handleLaunchKittensSolo,
     handleCreateKittensOnline,
     handleJoinKittensOnline,
+    handleQuickJoinKittens,
     handleUpdateKittensLobbyConfig,
+    handleToggleKittensReady,
+    handleKickKittensPlayer,
     handleStartKittensLobbyMatch,
     handleCloseKittensShell,
     handleLeaveKittensLobby,

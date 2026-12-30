@@ -760,6 +760,7 @@ export function normalizeRoomSnapshot(raw: unknown): RoomSnapshot | null {
     maxPlayers: Math.max(2, Math.min(4, asNum(r.maxPlayers, 4))),
     botDifficulty: normalizeDifficulty(r.botDifficulty),
     isPrivate: asBool(r.isPrivate, false),
+    hasPassword: asBool(r.hasPassword ?? r.has_password, false),
     players,
     gameState,
     rematchRoomId: rawRematchId,

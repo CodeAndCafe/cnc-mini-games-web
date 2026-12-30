@@ -35,9 +35,11 @@ export interface BauCuaSoloLaunchRequest {
 }
 
 export interface BauCuaOnlineCreateRequest {
+  name?: string;
   mode: BauCuaMode;
   maxPlayers: number;
   isPrivate: boolean;
+  password?: string;
   botFill?: boolean;
 }
 
@@ -53,9 +55,11 @@ export interface BauCuaHubViewProps {
   initialModeTab?: 'solo' | 'online';
   busyAction: string | null;
   leaderboardRefreshKey: number;
+  lobbyRefreshTrigger?: number;
   onLaunchSolo: (req: BauCuaSoloLaunchRequest) => void;
   onCreateOnlineRoom: (req: BauCuaOnlineCreateRequest) => void;
-  onJoinOnlineRoom: (code: string) => void;
+  onJoinOnlineRoom: (code: string, password?: string) => void;
+  onQuickJoinOnline?: () => void;
 }
 
 const SOLO_PLAYER_COUNTS = [2, 3, 4, 5, 6, 7, 8] as const;
@@ -72,18 +76,22 @@ export function BauCuaHubView({
   initialModeTab = 'solo',
   busyAction,
   leaderboardRefreshKey,
+  lobbyRefreshTrigger,
   onLaunchSolo,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
+  onQuickJoinOnline,
 }: BauCuaHubViewProps) {
   const [modeTab, setModeTab] = useState<'solo' | 'online'>(initialModeTab);
   const [selectedMode, setSelectedMode] =
     useState<BauCuaMode>('festival_chaos');
+  const [onlineMode, setOnlineMode] = useState<BauCuaMode>('festival_chaos');
   const [playerCount, setPlayerCount] = useState<number>(4);
   const [maxPlayers, setMaxPlayers] = useState<number>(4);
+  const [botFill, setBotFill] = useState(true);
   const [isPrivate, setIsPrivate] = useState(false);
-  const [joinCode, setJoinCode] = useState('');
-  const [copiedRoomCode, setCopiedRoomCode] = useState<string | null>(null);
+  const [onlineRoomName, setOnlineRoomName] = useState('');
+  const [onlinePassword, setOnlinePassword] = useState('');
 
   const listRoomsCb = useCallback(
     () => listBauCuaRooms({ authToken }),
@@ -105,6 +113,7 @@ export function BauCuaHubView({
   } = useHubOpenRooms<BauCuaRoomSnapshot>({
     enabled: activeTab === 'lobby' && modeTab === 'online',
     initialRooms: initialOpenRooms,
+    refreshTrigger: lobbyRefreshTrigger,
     listRooms: listRoomsCb,
     deleteRoom: deleteRoomCb,
     fallbackDeleteError: 'Không thể xóa phòng Bầu Cua lúc này.',
@@ -315,10 +324,16 @@ export function BauCuaHubView({
             </section>
           ) : (
             <BauCuaHubOnlineSection
-              joinCode={joinCode}
-              onJoinCodeChange={setJoinCode}
+              roomName={onlineRoomName}
+              onRoomNameChange={setOnlineRoomName}
+              password={onlinePassword}
+              onPasswordChange={setOnlinePassword}
+              mode={onlineMode}
+              onModeChange={setOnlineMode}
               maxPlayers={maxPlayers}
               onMaxPlayersChange={setMaxPlayers}
+              botFill={botFill}
+              onBotFillChange={setBotFill}
               isPrivate={isPrivate}
               onPrivateChange={setIsPrivate}
               busyAction={busyAction}
@@ -328,23 +343,20 @@ export function BauCuaHubView({
               roomsOffline={roomsOffline}
               deletingRoomId={deletingRoomId}
               roomActionError={roomActionError}
-              copiedRoomCode={copiedRoomCode}
-              onCopyRoomCode={(code) => {
-                void navigator.clipboard?.writeText(code).catch(() => {});
-                setCopiedRoomCode(code);
-                setTimeout(() => setCopiedRoomCode(null), 1600);
-              }}
               onFetchOpenRooms={() => void fetchOpenRooms()}
               onDeleteRoom={(id) => void handleDeleteRoom(id)}
               onCreateOnlineRoom={() =>
                 onCreateOnlineRoom({
-                  mode: selectedMode,
+                  name: onlineRoomName.trim() || undefined,
+                  mode: onlineMode,
                   maxPlayers,
                   isPrivate,
-                  botFill: true,
+                  password: onlinePassword.trim() || undefined,
+                  botFill,
                 })
               }
               onJoinOnlineRoom={onJoinOnlineRoom}
+              onQuickJoin={onQuickJoinOnline}
             />
           )}
         </div>

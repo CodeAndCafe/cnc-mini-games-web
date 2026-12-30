@@ -33,11 +33,15 @@ export interface ArcadeGameHubSwitchProps {
   guestProfile: GuestProfile | null;
   busyAction: string | null;
   leaderboardRefreshKey: number;
+  lobbyRefreshTrigger?: number;
   preferredCameraMode: MonopolyCameraMode;
   onSelectCameraMode: (mode: MonopolyCameraMode) => void;
   monopoly: Pick<
     ReturnType<typeof useMonopolySession>,
-    'handleStartSoloBot' | 'handleCreateOnlineRoom' | 'handleJoinOnlineRoom'
+    | 'handleStartSoloBot'
+    | 'handleCreateOnlineRoom'
+    | 'handleJoinOnlineRoom'
+    | 'handleQuickJoinMonopoly'
   >;
   gunny: ReturnType<typeof useGunnySession>;
   uno: ReturnType<typeof useUnoSession>;
@@ -58,6 +62,7 @@ export function ArcadeGameHubSwitch({
   guestProfile,
   busyAction,
   leaderboardRefreshKey,
+  lobbyRefreshTrigger,
   preferredCameraMode,
   onSelectCameraMode,
   monopoly,
@@ -78,6 +83,7 @@ export function ArcadeGameHubSwitch({
     guestProfile,
     busyAction,
     leaderboardRefreshKey,
+    lobbyRefreshTrigger,
   };
 
   if (selectedGame === 'gunny') {
@@ -91,9 +97,10 @@ export function ArcadeGameHubSwitch({
         onLaunchSolo={(cfg) => void gunny.handleLaunchGunnySolo(cfg)}
         onLaunchBoss={(cfg) => void gunny.handleLaunchGunnyBoss(cfg)}
         onCreateOnlineRoom={(cfg) => void gunny.handleCreateGunnyOnline(cfg)}
-        onJoinOnlineRoom={(code, wpn, av) =>
-          void gunny.handleJoinGunnyOnline(code, wpn, av)
+        onJoinOnlineRoom={(code, wpn, av, pwd) =>
+          void gunny.handleJoinGunnyOnline(code, wpn, av, pwd)
         }
+        onQuickJoinOnline={() => void gunny.handleQuickJoinGunny()}
       />
     );
   }
@@ -108,7 +115,10 @@ export function ArcadeGameHubSwitch({
         onSelectTheme={uno.setUnoTheme}
         onLaunchSolo={(cfg) => void uno.handleLaunchUnoSolo(cfg)}
         onCreateOnlineRoom={(cfg) => void uno.handleCreateUnoOnline(cfg)}
-        onJoinOnlineRoom={(code, av) => void uno.handleJoinUnoOnline(code, av)}
+        onJoinOnlineRoom={(code, av, pwd) =>
+          void uno.handleJoinUnoOnline(code, av, pwd)
+        }
+        onQuickJoinOnline={() => void uno.handleQuickJoinUno()}
       />
     );
   }
@@ -125,9 +135,10 @@ export function ArcadeGameHubSwitch({
         onCreateOnlineRoom={(cfg) =>
           void kittens.handleCreateKittensOnline(cfg)
         }
-        onJoinOnlineRoom={(code, av) =>
-          void kittens.handleJoinKittensOnline(code, av)
+        onJoinOnlineRoom={(code, av, pwd) =>
+          void kittens.handleJoinKittensOnline(code, av, pwd)
         }
+        onQuickJoinOnline={() => void kittens.handleQuickJoinKittens()}
       />
     );
   }
@@ -141,9 +152,10 @@ export function ArcadeGameHubSwitch({
         onLaunchCampaign={(req) => void bomber.handleLaunchBomberCampaign(req)}
         onLaunchAiBattle={(req) => void bomber.handleLaunchBomberAiBattle(req)}
         onCreateOnlineRoom={(req) => void bomber.handleCreateBomberOnline(req)}
-        onJoinOnlineRoom={(code, ch) =>
-          void bomber.handleJoinBomberOnline(code, ch)
+        onJoinOnlineRoom={(code, ch, pwd) =>
+          void bomber.handleJoinBomberOnline(code, ch, pwd)
         }
+        onQuickJoinOnline={() => void bomber.handleQuickJoinBomber()}
       />
     );
   }
@@ -160,7 +172,10 @@ export function ArcadeGameHubSwitch({
         onCreateOnlineRoom={(req) =>
           void ludo.handleCreateLudoOnlineRoom(req)
         }
-        onJoinOnlineRoom={(code) => void ludo.handleJoinLudoOnlineRoom(code)}
+        onJoinOnlineRoom={(code, pwd) =>
+          void ludo.handleJoinLudoOnlineRoom(code, pwd)
+        }
+        onQuickJoinOnline={() => void ludo.handleQuickJoinLudo()}
       />
     );
   }
@@ -173,9 +188,10 @@ export function ArcadeGameHubSwitch({
         onCreateOnlineRoom={(req) =>
           void baucua.handleCreateBauCuaOnlineRoom(req)
         }
-        onJoinOnlineRoom={(code) =>
-          void baucua.handleJoinBauCuaOnlineRoom(code)
+        onJoinOnlineRoom={(code, pwd) =>
+          void baucua.handleJoinBauCuaOnlineRoom(code, pwd)
         }
+        onQuickJoinOnline={() => void baucua.handleQuickJoinBauCua()}
       />
     );
   }
@@ -190,8 +206,11 @@ export function ArcadeGameHubSwitch({
         {...sharedProps}
         onStartSoloBot={(cfg) => void monopoly.handleStartSoloBot(cfg)}
         onCreateOnlineRoom={(cfg) => void monopoly.handleCreateOnlineRoom(cfg)}
-        onJoinOnlineRoom={(code, token) =>
-          void monopoly.handleJoinOnlineRoom(code, token)
+        onJoinOnlineRoom={(code, token, pwd) =>
+          void monopoly.handleJoinOnlineRoom(code, token, pwd)
+        }
+        onQuickJoinOnline={(token) =>
+          void monopoly.handleQuickJoinMonopoly(token)
         }
       />
     </div>

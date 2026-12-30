@@ -607,6 +607,7 @@ export interface GunnyRoomSnapshot {
   /** Grows with every server-side change; null when the server omits it. */
   version?: number | null;
   roomCode: string;
+  name?: string;
   status: GunnyRoomStatus;
   mode: GunnyMode;
   pvpFormat?: GunnyPvpFormat;
@@ -618,6 +619,7 @@ export interface GunnyRoomSnapshot {
   maxPlayers: number;
   botDifficulty: GunnyBotDifficulty;
   isPrivate: boolean;
+  hasPassword?: boolean;
   hostActorId: string;
   hostPlayerId?: string | null;
   isHost?: boolean;
@@ -631,6 +633,7 @@ export interface GunnyRoomSnapshot {
 }
 
 export interface CreateGunnyRoomRequest {
+  name?: string;
   mode: GunnyMode;
   pvpFormat?: GunnyPvpFormat;
   pveMode?: GunnyPveMode;
@@ -644,6 +647,7 @@ export interface CreateGunnyRoomRequest {
   weaponId: WeaponId;
   avatarId: AvatarId;
   isPrivate?: boolean;
+  password?: string;
 }
 
 export interface GunnyLeaderboardEntry {

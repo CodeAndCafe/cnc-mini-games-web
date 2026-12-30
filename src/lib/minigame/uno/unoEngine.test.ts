@@ -175,7 +175,7 @@ describe('UNO Registry, Routing Backward Compatibility & Catalog Invariants', ()
     });
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'uno', 'un7788'),
-      'https://codeandcafe.com/mini-game?game=uno&room=UN7788',
+      'https://codeandcafe.com/?game=uno&room=UN7788',
     );
   });
 

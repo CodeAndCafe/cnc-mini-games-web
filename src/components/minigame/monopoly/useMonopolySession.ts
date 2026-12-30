@@ -6,9 +6,11 @@ import {
   createMonopolyRoom,
   getMonopolyRoom,
   joinMonopolyRoom,
+  listMonopolyRooms,
   rematchMonopolyRoom,
   startMonopolyRoom,
 } from '@/lib/minigame/monopoly/api';
+import { normalizeRoomSnapshot } from '@/lib/minigame/monopoly/backendAdapter';
 import { DEFAULT_GAME_RULES } from '@/lib/minigame/monopoly/boardData';
 import type {
   GuestProfile,
@@ -16,6 +18,15 @@ import type {
   RoomSnapshot,
   TokenId,
 } from '@/lib/minigame/monopoly/types';
+import {
+  type UpdateMonopolyRoomConfigRequest,
+  kickRoomPlayer,
+  quickJoinRoom,
+  toggleRoomReady,
+  updateMonopolyRoomConfig,
+} from '@/lib/minigame/shared/lobbyApi';
+import { formatKickedNotice } from '@/lib/minigame/shared/roomFormatting';
+import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';
 
 import {
   buildOfflineMonopolyPlayers,
@@ -64,6 +75,11 @@ export function useMonopolySession({
     useState<SoloBotLaunchConfig | null>(null);
   const [monopolySessionId, setMonopolySessionId] = useState(0);
   const [monopolyReplaying, setMonopolyReplaying] = useState(false);
+  const [updatingMonopolyConfig, setUpdatingMonopolyConfig] = useState(false);
+  const [togglingMonopolyReady, setTogglingMonopolyReady] = useState(false);
+  const [kickingMonopolyActorId, setKickingMonopolyActorId] = useState<
+    string | null
+  >(null);
 
   const monopolyRematchInFlightRef = useRef(false);
 
@@ -186,6 +202,7 @@ export function useMonopolySession({
             tokenId: config.tokenId,
             rules: { ...DEFAULT_GAME_RULES, ...config.rules },
             isPrivate: config.isPrivate,
+            password: config.password,
           },
           { authToken },
         );
@@ -204,14 +221,14 @@ export function useMonopolySession({
   );
 
   const handleJoinOnlineRoom = useCallback(
-    (code: string, tokenId: TokenId) => {
+    (code: string, tokenId: TokenId, password?: string) => {
       const cleanCode = code.trim().toUpperCase();
       if (!cleanCode) return Promise.resolve();
       return runBusy('join', async () => {
         await ensureGuestReady();
         const res = await joinMonopolyRoom(
           cleanCode,
-          { tokenId },
+          { tokenId, ...(password ? { password } : {}) },
           { authToken },
         );
         if (res.room) {
@@ -227,6 +244,145 @@ export function useMonopolySession({
       });
     },
     [authToken, ensureGuestReady, runBusy, setErrorMessage],
+  );
+
+  const handleQuickJoinMonopoly = useCallback(
+    (tokenId: TokenId = 'nonla') =>
+      runBusy('monopoly_quick_join', async () => {
+        await ensureGuestReady();
+        const res = await quickJoinRoom(
+          'monopoly',
+          { tokenId },
+          normalizeRoomSnapshot,
+          {
+            authToken,
+            fallback: {
+              listOpenCandidates: async () => {
+                const listed = await listMonopolyRooms({ authToken });
+                return {
+                  offline: listed.offline,
+                  candidates: listed.rooms.map((r) => ({
+                    roomCode: r.code,
+                    status: r.status,
+                    isPrivate: r.isPrivate,
+                    hasPassword: r.hasPassword,
+                    playerCount: r.players.length,
+                    maxPlayers: r.maxPlayers,
+                  })),
+                };
+              },
+              joinByCode: (roomCode) =>
+                joinMonopolyRoom(roomCode, { tokenId }, { authToken }),
+            },
+          },
+        );
+        if (res.room) {
+          setActiveOfflineState(null);
+          setActiveRoom(res.room);
+          return;
+        }
+        setErrorMessage(
+          res.offline
+            ? 'Không thể kết nối máy chủ phòng Online.'
+            : res.error ||
+                'Hiện chưa có phòng công khai nào đang chờ. Hãy tạo phòng mới!',
+        );
+      }),
+    [authToken, ensureGuestReady, runBusy, setErrorMessage],
+  );
+
+  const handleUpdateMonopolyConfig = useCallback(
+    async (patch: UpdateMonopolyRoomConfigRequest) => {
+      if (!activeRoom) return;
+      setUpdatingMonopolyConfig(true);
+      setErrorMessage(null);
+      try {
+        const res = await updateMonopolyRoomConfig(activeRoom.id, patch, {
+          authToken,
+        });
+        if (res.room) {
+          const updated = res.room;
+          setActiveRoom((prev) =>
+            prev && prev.id === updated.id
+              ? { ...updated, myActorId: prev.myActorId ?? updated.myActorId }
+              : updated,
+          );
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setUpdatingMonopolyConfig(false);
+      }
+    },
+    [activeRoom, authToken, setErrorMessage],
+  );
+
+  const handleToggleMonopolyReady = useCallback(
+    async (ready: boolean) => {
+      if (!activeRoom || togglingMonopolyReady) return;
+      setTogglingMonopolyReady(true);
+      setErrorMessage(null);
+      try {
+        const res = await toggleRoomReady(
+          'monopoly',
+          activeRoom.id,
+          ready,
+          normalizeRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updated = res.room;
+          setActiveRoom((prev) =>
+            prev && prev.id === updated.id
+              ? { ...updated, myActorId: prev.myActorId ?? updated.myActorId }
+              : updated,
+          );
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setTogglingMonopolyReady(false);
+      }
+    },
+    [activeRoom, authToken, setErrorMessage, togglingMonopolyReady],
+  );
+
+  const handleKickMonopolyPlayer = useCallback(
+    async (actorId: string) => {
+      if (!activeRoom || kickingMonopolyActorId) return;
+      setKickingMonopolyActorId(actorId);
+      setErrorMessage(null);
+      try {
+        const res = await kickRoomPlayer(
+          'monopoly',
+          activeRoom.id,
+          actorId,
+          normalizeRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updated = res.room;
+          setActiveRoom((prev) =>
+            prev && prev.id === updated.id
+              ? { ...updated, myActorId: prev.myActorId ?? updated.myActorId }
+              : updated,
+          );
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setKickingMonopolyActorId(null);
+      }
+    },
+    [activeRoom, authToken, kickingMonopolyActorId, setErrorMessage],
+  );
+
+  const handleMonopolyRoomKicked = useCallback(
+    (payload: ArcadeRoomKickedPayload) => {
+      handleLeaveMonopolyToHub('lobby');
+      setErrorMessage(formatKickedNotice(payload.reason));
+    },
+    [handleLeaveMonopolyToHub, setErrorMessage],
   );
 
   const handleMonopolyPlayAgain = useCallback(async () => {
@@ -308,12 +464,20 @@ export function useMonopolySession({
     activeOfflineState,
     monopolySessionId,
     monopolyReplaying,
+    updatingMonopolyConfig,
+    togglingMonopolyReady,
+    kickingMonopolyActorId,
     deletingMonopolyRoom,
     inMonopolyArena: Boolean(activeRoom || activeOfflineState),
     handleSelectCameraMode,
     handleStartSoloBot,
     handleCreateOnlineRoom,
     handleJoinOnlineRoom,
+    handleQuickJoinMonopoly,
+    handleUpdateMonopolyConfig,
+    handleToggleMonopolyReady,
+    handleKickMonopolyPlayer,
+    handleMonopolyRoomKicked,
     handleMonopolyPlayAgain,
     handleFollowMonopolyRematch,
     handleMonopolyLifecycleChange,

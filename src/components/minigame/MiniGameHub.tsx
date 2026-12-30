@@ -7,17 +7,11 @@ import {
   ChevronDown,
   ChevronUp,
   Gamepad2,
-  Globe,
-  KeyRound,
-  Lock,
   Play,
-  Plus,
-  RefreshCw,
   Sparkles,
   Trophy,
-  Users,
 } from 'lucide-react';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 
 import {
   deleteMonopolyRoom,
@@ -43,7 +37,6 @@ import {
   useHubOpenRooms,
 } from '@/lib/minigame/shared/roomLifecycle';
 import { cn } from '@/lib/utils';
-import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
 import { MonopolyTokenSelector } from '@/components/minigame/ArcadeHeaderBar';
 import { LeaderboardPanel } from '@/components/minigame/LeaderboardPanel';
@@ -51,8 +44,11 @@ import {
   getDifficultyLabelVi,
   getModeLabelVi,
 } from '@/components/minigame/monopoly/monopolyUiHelpers';
-import { RoomListActions } from '@/components/minigame/RoomListActions';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
+import {
+  type OnlineLobbyRoomItem,
+  OnlineLobbyPanel,
+} from '@/components/minigame/shared/OnlineLobbyPanel';
 
 export type HubTab = 'lobby' | 'leaderboard' | 'rules';
 
@@ -68,6 +64,7 @@ export interface OnlineRoomCreateConfig {
   mode: Extract<GameMode, 'online_pvp' | 'online_mixed'>;
   maxPlayers: 2 | 3 | 4;
   isPrivate: boolean;
+  password?: string;
   botDifficulty: BotDifficulty;
   tokenId: TokenId;
   rules: GameRulesConfig;
@@ -84,9 +81,15 @@ export interface MiniGameHubProps {
   initialOpenRooms?: RoomSnapshot[];
   busyAction: string | null;
   leaderboardRefreshKey: number;
+  lobbyRefreshTrigger?: number;
   onStartSoloBot: (config: SoloBotLaunchConfig) => void;
   onCreateOnlineRoom: (config: OnlineRoomCreateConfig) => void;
-  onJoinOnlineRoom: (code: string, tokenId: TokenId) => void;
+  onJoinOnlineRoom: (
+    code: string,
+    tokenId: TokenId,
+    password?: string,
+  ) => void;
+  onQuickJoinOnline?: (tokenId: TokenId) => void;
 }
 
 const MATCH_HIGHLIGHT_ITEMS = [
@@ -130,9 +133,11 @@ export function MiniGameHub({
   initialOpenRooms,
   busyAction,
   leaderboardRefreshKey,
+  lobbyRefreshTrigger,
   onStartSoloBot,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
+  onQuickJoinOnline,
 }: MiniGameHubProps) {
   // Solo AI state
   const [botCount, setBotCount] = useState<1 | 2 | 3>(3);
@@ -143,21 +148,28 @@ export function MiniGameHub({
     ...DEFAULT_GAME_RULES,
   });
 
-  // Online room state
+  // Self-contained Online room creation state
   const [roomName, setRoomName] = useState('');
+  const [onlinePassword, setOnlinePassword] = useState('');
   const [onlineMode, setOnlineMode] = useState<'online_pvp' | 'online_mixed'>(
-    'online_pvp',
+    'online_mixed',
   );
   const [maxPlayers, setMaxPlayers] = useState<2 | 3 | 4>(4);
+  const [onlineBotDifficulty, setOnlineBotDifficulty] =
+    useState<BotDifficulty>('medium');
+  const [onlineRules, setOnlineRules] = useState<GameRulesConfig>({
+    ...DEFAULT_GAME_RULES,
+  });
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
-  const [joinCode, setJoinCode] = useState('');
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const effectiveViewerId = viewerIdentityId ?? guestProfile?.id ?? null;
 
   const ruleMode = getRuleMode(rules);
   const isOfficialRule = ruleMode === 'official';
   const activePreset = VN_RULE_PRESETS.find((preset) =>
     matchesRulePreset(rules, preset),
+  );
+  const activeOnlinePreset = VN_RULE_PRESETS.find((preset) =>
+    matchesRulePreset(onlineRules, preset),
   );
 
   const applyRulePreset = (presetRules: GameRulesConfig) => {
@@ -175,6 +187,7 @@ export function MiniGameHub({
   } = useHubOpenRooms({
     enabled: activeTab === 'lobby',
     initialRooms: initialOpenRooms,
+    refreshTrigger: lobbyRefreshTrigger,
     listRooms: useCallback(
       () => listMonopolyRooms({ authToken }),
       [authToken],
@@ -185,24 +198,22 @@ export function MiniGameHub({
     ),
   });
 
-  const scheduleTimeout = useManagedTimeouts();
-
-  const handleCopyRoomCode = async (code: string) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(code);
-      scheduleTimeout('copyCode', () => setCopiedCode(null), 1800);
-    } catch {
-      // Ignore clipboard permission errors
-    }
-  };
-
-  const handleJoinByCodeSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = joinCode.trim().toUpperCase();
-    if (!clean) return;
-    onJoinOnlineRoom(clean, selectedToken);
-  };
+  const onlineRoomItems: OnlineLobbyRoomItem[] = useMemo(
+    () =>
+      openRooms.map((room) => ({
+        id: room.id,
+        roomCode: room.code,
+        name: room.name,
+        playerCount: room.players.length,
+        maxPlayers: room.maxPlayers,
+        hasPassword: room.hasPassword,
+        isPrivate: room.isPrivate,
+        isHost: isViewerRoomHost(room, effectiveViewerId),
+        metaText: `${getModeLabelVi(room.mode, room.botDifficulty)} · Bot ${getDifficultyLabelVi(room.botDifficulty)}`,
+        badges: [room.ruleMode === 'official' ? 'Luật Chuẩn' : 'Giao Hữu'],
+      })),
+    [effectiveViewerId, openRooms],
+  );
 
   return (
     <div className="space-y-6">
@@ -246,7 +257,7 @@ export function MiniGameHub({
           </div>
 
           {/* Quick Action & Stats Card */}
-          <div className="flex w-full max-w-md flex-col gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/70 p-4 backdrop-blur-md lg:w-[340px]">
+          <div className="flex w-full max-w-md flex-col gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/85 p-4 lg:w-[340px]">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-300">
                 <Trophy className="h-4 w-4" aria-hidden="true" />
@@ -327,10 +338,10 @@ export function MiniGameHub({
             onSelectToken={setSelectedToken}
           />
 
-          {/* Two Crisp Play Modes Grid */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Solo vs Bot AI + Unified Online Lobby */}
+          <div className="space-y-6">
             {/* Mode 1: Solo vs Bot AI */}
-            <section className="flex flex-col justify-between rounded-3xl border-2 border-emerald-500/35 bg-[var(--surface-card)] p-5 shadow-md sm:p-6 lg:col-span-6">
+            <section className="flex flex-col justify-between rounded-3xl border-2 border-emerald-500/35 bg-[var(--surface-card)] p-5 shadow-md sm:p-6">
               <div className="space-y-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -571,108 +582,26 @@ export function MiniGameHub({
               </button>
             </section>
 
-            {/* Mode 2: Online Multiplayer Rooms */}
-            <section className="flex flex-col justify-between rounded-3xl border-2 border-amber-500/35 bg-[var(--surface-card)] p-5 shadow-md sm:p-6 lg:col-span-6">
-              <div className="space-y-5">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-slate-950 shadow-sm">
-                    <Users className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-black tracking-tight text-[var(--ink-primary)]">
-                      Phòng Online (Bạn Bè & Khách)
-                    </h2>
-                    <p className="text-xs text-[var(--ink-secondary)]">
-                      Tạo phòng mã 6 ký tự, mời bạn bè qua link hoặc tham gia
-                      phòng chờ công khai
-                    </p>
-                  </div>
-                </div>
-
-                {/* Join by Room Code */}
-                <form
-                  onSubmit={handleJoinByCodeSubmit}
-                  className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5"
-                >
-                  <label
-                    htmlFor="join-room-code-input"
-                    className="block text-xs font-extrabold text-amber-900 dark:text-amber-200"
-                  >
-                    Vào Phòng Bằng Mã 6 Ký Tự
-                  </label>
-                  <div className="mt-2 flex gap-2">
-                    <input
-                      id="join-room-code-input"
-                      type="text"
-                      maxLength={8}
-                      value={joinCode}
-                      onChange={(e) =>
-                        setJoinCode(e.target.value.toUpperCase())
-                      }
-                      placeholder="VD: VN8824"
-                      className="font-mono min-h-[44px] min-w-0 flex-1 rounded-xl border border-amber-500/45 bg-[var(--surface-card)] px-3.5 text-sm font-extrabold uppercase tracking-widest text-[var(--ink-primary)] placeholder:font-normal placeholder:tracking-normal focus:border-amber-500 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!joinCode.trim() || busyAction !== null}
-                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-amber-500 px-4 text-sm font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 disabled:opacity-45"
-                    >
-                      <KeyRound className="h-4 w-4" aria-hidden="true" />
-                      {busyAction === 'join' ? 'Đang vào...' : 'Vào Phòng'}
-                    </button>
-                  </div>
-                </form>
-
-                {/* Create New Online Room Controls */}
-                <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-primary)]">
-                      Tạo Phòng Mới
-                    </p>
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setIsPrivateRoom(false)}
-                        className={cn(
-                          'inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition',
-                          !isPrivateRoom
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-[var(--surface-card)] text-[var(--ink-secondary)]',
-                        )}
-                      >
-                        <Globe className="h-3 w-3" aria-hidden="true" />
-                        Công khai
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIsPrivateRoom(true)}
-                        className={cn(
-                          'inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition',
-                          isPrivateRoom
-                            ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-950'
-                            : 'bg-[var(--surface-card)] text-[var(--ink-secondary)]',
-                        )}
-                      >
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                        Riêng tư
-                      </button>
-                    </div>
-                  </div>
-
-                  <input
-                    type="text"
-                    maxLength={40}
-                    value={roomName}
-                    onChange={(e) => setRoomName(e.target.value)}
-                    placeholder={
-                      isPrivateRoom
-                        ? 'Tên phòng riêng tư (tùy chọn)...'
-                        : 'Tên phòng công khai (VD: Kèo Sài Gòn x2)...'
-                    }
-                    aria-label="Tên phòng Online"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 text-sm text-[var(--ink-primary)] focus:border-emerald-500 focus:outline-none"
-                  />
-
+            {/* Mode 2: Unified Online Multiplayer Lobby */}
+            <OnlineLobbyPanel
+              game="monopoly"
+              accent="emerald"
+              title="Phòng Online (Bạn Bè & Khách)"
+              subtitle="Tạo phòng mã 6 ký tự, mời bạn bè qua link hoặc tham gia phòng chờ công khai"
+              codePlaceholder="VD: VN8824"
+              roomNamePlaceholder="Tên phòng công khai (VD: Kèo Sài Gòn x2)..."
+              createButtonLabel="Tạo Phòng Online & Lấy Mã"
+              createBusyKey="create"
+              quickJoinBusyKey="monopoly_quick_join"
+              busyAction={busyAction}
+              roomName={roomName}
+              onRoomNameChange={setRoomName}
+              isPrivate={isPrivateRoom}
+              onPrivateChange={setIsPrivateRoom}
+              password={onlinePassword}
+              onPasswordChange={setOnlinePassword}
+              createOptionsSlot={
+                <div className="space-y-2.5 text-xs">
                   <div className="grid grid-cols-2 gap-2">
                     <select
                       value={onlineMode}
@@ -682,12 +611,12 @@ export function MiniGameHub({
                         )
                       }
                       aria-label="Chế độ phòng Online"
-                      className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-bold text-[var(--ink-primary)]"
+                      className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2.5 text-xs font-bold text-[var(--ink-primary)]"
                     >
-                      <option value="online_pvp">Đấu Online PvP (x1.25)</option>
                       <option value="online_mixed">
                         Online + Bot AI (x1.25)
                       </option>
+                      <option value="online_pvp">Đấu Online PvP (x1.25)</option>
                     </select>
 
                     <select
@@ -696,7 +625,7 @@ export function MiniGameHub({
                         setMaxPlayers(Number(e.target.value) as 2 | 3 | 4)
                       }
                       aria-label="Số người chơi tối đa"
-                      className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-bold text-[var(--ink-primary)]"
+                      className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2.5 text-xs font-bold text-[var(--ink-primary)]"
                     >
                       <option value={2}>Tối đa 2 người</option>
                       <option value={3}>Tối đa 3 người</option>
@@ -704,167 +633,90 @@ export function MiniGameHub({
                     </select>
                   </div>
 
-                  {/* Online Room Rule Preset Quick-Bar (synced with shared rules) */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-bold text-[var(--ink-secondary)]">
-                        Bộ luật phòng:
-                      </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold text-[var(--ink-secondary)]">
+                      Bot AI:
+                    </span>
+                    {DIFFICULTY_OPTIONS.map((d) => (
                       <button
+                        key={d.id}
                         type="button"
-                        onClick={() => setShowHouseRules((prev) => !prev)}
-                        className="font-bold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
-                      >
-                        {showHouseRules
-                          ? 'Ẩn 7 tùy chọn'
-                          : 'Tùy chỉnh chi tiết'}
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {VN_RULE_PRESETS.map((preset) => {
-                        const active = activePreset?.id === preset.id;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => applyRulePreset(preset.rules)}
-                            className={cn(
-                              'min-h-[44px] rounded-xl border px-2 py-1 text-center text-[11px] font-extrabold leading-tight transition',
-                              active
-                                ? 'border-amber-500 bg-amber-500/20 text-[var(--ink-primary)] ring-1 ring-amber-500/40'
-                                : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:border-amber-500/40',
-                            )}
-                          >
-                            {preset.labelVi}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={busyAction !== null}
-                    onClick={() =>
-                      onCreateOnlineRoom({
-                        name:
-                          roomName.trim() ||
-                          (isPrivateRoom
-                            ? 'Phòng Riêng Tỷ Phú'
-                            : 'Phòng Giao Hữu Việt Nam'),
-                        mode: onlineMode,
-                        maxPlayers,
-                        isPrivate: isPrivateRoom,
-                        botDifficulty,
-                        tokenId: selectedToken,
-                        rules,
-                      })
-                    }
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 disabled:opacity-45"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    {busyAction === 'create'
-                      ? 'Đang tạo phòng...'
-                      : 'Tạo Phòng Online & Lấy Mã'}
-                  </button>
-                </div>
-
-                {/* Live Public Waiting Lobbies */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-secondary)]">
-                      Phòng Chờ Công Khai Đang Mở ({openRooms.length})
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => void fetchOpenRooms()}
-                      disabled={loadingRooms}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 text-[11px] font-bold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                    >
-                      <RefreshCw
+                        onClick={() => setOnlineBotDifficulty(d.id)}
                         className={cn(
-                          'h-3.5 w-3.5',
-                          loadingRooms && 'animate-spin',
+                          'min-h-[34px] rounded-lg border px-2.5 font-bold',
+                          onlineBotDifficulty === d.id
+                            ? 'border-emerald-500 bg-emerald-600 text-white'
+                            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)]',
                         )}
-                        aria-hidden="true"
-                      />
-                      Làm mới
-                    </button>
+                      >
+                        {d.label}
+                      </button>
+                    ))}
                   </div>
 
-                  {roomActionError ? (
-                    <div
-                      role="alert"
-                      className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300"
-                    >
-                      {roomActionError}
-                    </div>
-                  ) : null}
-
-                  {openRooms.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-4 text-center text-xs text-[var(--ink-secondary)]">
-                      {roomsOffline
-                        ? 'Máy chủ phòng Online tạm thời ngoại tuyến. Bạn có thể chơi chế độ Bot AI ngay!'
-                        : 'Hiện chưa có phòng công khai nào đang chờ. Tạo phòng mới ở trên để mời bạn bè nhé!'}
-                    </div>
-                  ) : (
-                    <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                      {openRooms.map((room) => (
-                        <div
-                          key={room.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-xs"
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {VN_RULE_PRESETS.map((preset) => {
+                      const active = activeOnlinePreset?.id === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setOnlineRules({
+                              ...DEFAULT_GAME_RULES,
+                              ...preset.rules,
+                            })
+                          }
+                          className={cn(
+                            'min-h-[38px] rounded-xl border px-2 py-1 text-center text-[11px] font-extrabold leading-tight transition',
+                            active
+                              ? 'border-emerald-500 bg-emerald-600 text-white'
+                              : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-secondary)]',
+                          )}
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-mono font-black text-amber-700 dark:text-amber-300">
-                                {room.code}
-                              </span>
-                              <span className="truncate font-bold text-[var(--ink-primary)]">
-                                {room.name}
-                              </span>
-                              <span
-                                className={cn(
-                                  'rounded px-1.5 py-0.5 text-[10px] font-bold',
-                                  room.ruleMode === 'official'
-                                    ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300'
-                                    : 'bg-amber-500/20 text-amber-800 dark:text-amber-200',
-                                )}
-                              >
-                                {room.ruleMode === 'official'
-                                  ? 'Luật Chuẩn'
-                                  : 'Giao Hữu'}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-                              {getModeLabelVi(room.mode, room.botDifficulty)} ·{' '}
-                              {room.players.length}/{room.maxPlayers} người ·
-                              Bot {getDifficultyLabelVi(room.botDifficulty)}
-                            </p>
-                          </div>
-
-                          <RoomListActions
-                            roomCode={room.code}
-                            copied={copiedCode === room.code}
-                            isFull={room.players.length >= room.maxPlayers}
-                            isHost={isViewerRoomHost(room, effectiveViewerId)}
-                            busy={busyAction !== null}
-                            deleting={deletingRoomId === room.id}
-                            joinLabel="Tham Gia"
-                            joinButtonClassName="bg-emerald-600 hover:bg-emerald-700"
-                            onCopyCode={() => void handleCopyRoomCode(room.code)}
-                            onJoin={() =>
-                              onJoinOnlineRoom(room.code, selectedToken)
-                            }
-                            onDelete={() => void handleDeleteRoom(room.id)}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                          {preset.labelVi}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            </section>
+              }
+              onCreateRoom={() =>
+                onCreateOnlineRoom({
+                  name:
+                    roomName.trim() ||
+                    (isPrivateRoom
+                      ? 'Phòng Riêng Tỷ Phú'
+                      : 'Phòng Giao Hữu Việt Nam'),
+                  mode: onlineMode,
+                  maxPlayers,
+                  isPrivate: isPrivateRoom,
+                  password: onlinePassword.trim() || undefined,
+                  botDifficulty: onlineBotDifficulty,
+                  tokenId: selectedToken,
+                  rules: onlineRules,
+                })
+              }
+              onJoinRoom={(code, pwd) =>
+                onJoinOnlineRoom(code, selectedToken, pwd)
+              }
+              onQuickJoin={
+                onQuickJoinOnline
+                  ? () => onQuickJoinOnline(selectedToken)
+                  : undefined
+              }
+              roomsTitle="Phòng Chờ Công Khai Đang Mở"
+              emptyMessage="Hiện chưa có phòng công khai nào đang chờ. Tạo phòng mới ở bên trái để mời bạn bè nhé!"
+              offlineMessage="Máy chủ phòng Online tạm thời ngoại tuyến. Bạn có thể chơi chế độ Bot AI ngay!"
+              rooms={onlineRoomItems}
+              loadingRooms={loadingRooms}
+              roomsOffline={roomsOffline}
+              deletingRoomId={deletingRoomId}
+              roomActionError={roomActionError}
+              onRefreshRooms={() => void fetchOpenRooms()}
+              onDeleteRoom={(id) => void handleDeleteRoom(id)}
+            />
           </div>
         </div>
       ) : activeTab === 'leaderboard' ? (

@@ -363,6 +363,9 @@ export function normalizeBomberRoomSnapshot(
   return {
     id,
     roomCode: asStr(rec.roomCode ?? rec.room_code, id.slice(0, 6).toUpperCase()),
+    ...(typeof rec.name === 'string' && rec.name.trim()
+      ? { name: rec.name.trim() }
+      : {}),
     status,
     mode: normalizeMode(rec.mode),
     mapId: isValidBomberMapId(mapRaw) ? mapRaw : 'cafe_plaza',
@@ -371,6 +374,7 @@ export function normalizeBomberRoomSnapshot(
       rec.aiDifficulty ?? rec.botDifficulty ?? rec.bot_difficulty,
     ),
     isPrivate: Boolean(rec.isPrivate ?? rec.is_private),
+    hasPassword: Boolean(rec.hasPassword ?? rec.has_password),
     hostActorId: asStr(hostActorRaw, players[0]?.id ?? ''),
     ...(typeof hostPlayerRaw === 'string' && hostPlayerRaw.trim()
       ? { hostPlayerId: hostPlayerRaw.trim() }

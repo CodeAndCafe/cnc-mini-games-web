@@ -4,10 +4,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
+  kickRoomPlayer,
+  quickJoinRoom,
+  toggleRoomReady,
+} from '@/lib/minigame/shared/lobbyApi';
+import {
+  formatKickedNotice,
+  isSelfRoomKicked,
+} from '@/lib/minigame/shared/roomFormatting';
+import {
   formatRoomClosedNotice,
   useSelfCloseTracker,
   useWaitingRoomLeaveGuard,
 } from '@/lib/minigame/shared/roomLifecycle';
+import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';
 import {
   createUnoRoom,
   deleteUnoRoom,
@@ -15,6 +25,8 @@ import {
   getUnoRoomLeavePath,
   joinUnoRoom,
   leaveUnoRoom,
+  listUnoRooms,
+  normalizeUnoRoomSnapshot,
   rematchUnoRoom,
   startUnoRoom,
   subscribeUnoRoomStream,
@@ -45,6 +57,7 @@ export interface UnoSoloLaunchRequest {
 }
 
 export interface UnoOnlineCreateRequest {
+  name?: string;
   mode: UnoMode;
   rules?: Partial<UnoRulesConfig>;
   maxPlayers: 2 | 3 | 4;
@@ -54,6 +67,7 @@ export interface UnoOnlineCreateRequest {
   targetScore: 0 | 200 | 500;
   turnTimeoutSec: 15 | 20 | 30;
   isPrivate: boolean;
+  password?: string;
 }
 
 export interface UseUnoSessionOptions {
@@ -87,6 +101,10 @@ export function useUnoSession({
   const [activeUnoLocal, setActiveUnoLocal] =
     useState<UnoLocalLaunchConfig | null>(null);
   const [updatingUnoConfig, setUpdatingUnoConfig] = useState(false);
+  const [togglingUnoReady, setTogglingUnoReady] = useState(false);
+  const [kickingUnoActorId, setKickingUnoActorId] = useState<string | null>(
+    null,
+  );
   const [deletingUnoRoom, setDeletingUnoRoom] = useState(false);
   const [unoSessionId, setUnoSessionId] = useState(0);
   const [unoReplaying, setUnoReplaying] = useState(false);
@@ -94,6 +112,7 @@ export function useUnoSession({
   const selfClose = useSelfCloseTracker();
   const activeRoomIdRef = useRef<string | null>(activeUnoRoom?.id ?? null);
   activeRoomIdRef.current = activeUnoRoom?.id ?? null;
+  const myActorIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!activeUnoRoom) {
@@ -138,6 +157,33 @@ export function useUnoSession({
     [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
   );
 
+  const handleUnoRoomKicked = useCallback(
+    (payload: ArcadeRoomKickedPayload) => {
+      if (
+        !isSelfRoomKicked(payload, [
+          myActorIdRef.current,
+          viewerIdentityId,
+          guestProfile?.id,
+        ])
+      ) {
+        return;
+      }
+      const roomId = activeRoomIdRef.current;
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveUnoRoom(null);
+      setActiveUnoLocal(null);
+      setErrorMessage(formatKickedNotice(payload.reason));
+      onRefreshLeaderboard();
+    },
+    [
+      guestProfile?.id,
+      onRefreshLeaderboard,
+      setErrorMessage,
+      suppressWaitingLeave,
+      viewerIdentityId,
+    ],
+  );
+
   // Live SSE sync while inside UNO Waiting Lobby (strictly preserves local myActorId)
   useEffect(() => {
     if (!waitingUnoRoomId) return;
@@ -151,8 +197,9 @@ export function useUnoSession({
         );
       },
       onRoomClosed: handleUnoRoomClosed,
+      onRoomKicked: handleUnoRoomKicked,
     });
-  }, [authToken, handleUnoRoomClosed, waitingUnoRoomId]);
+  }, [authToken, handleUnoRoomClosed, handleUnoRoomKicked, waitingUnoRoomId]);
 
   const resolvedPlayerName = isAuthenticated
     ? username || 'Thành viên'
@@ -234,6 +281,7 @@ export function useUnoSession({
         await ensureGuestReady();
         const res = await createUnoRoom(
           {
+            ...(config.name?.trim() ? { name: config.name.trim() } : {}),
             mode: config.mode,
             rules: config.rules,
             maxPlayers: config.maxPlayers,
@@ -244,6 +292,7 @@ export function useUnoSession({
             targetScore: config.targetScore,
             turnTimeoutSec: config.turnTimeoutSec,
             isPrivate: config.isPrivate,
+            ...(config.password ? { password: config.password } : {}),
           },
           { authToken },
         );
@@ -265,7 +314,7 @@ export function useUnoSession({
   );
 
   const handleJoinUnoOnline = useCallback(
-    async (code: string, avatarId?: UnoAvatarId) => {
+    async (code: string, avatarId?: UnoAvatarId, password?: string) => {
       const cleanCode = code.trim().toUpperCase();
       if (!cleanCode) return;
       const chosenAvatar = avatarId ?? unoAvatar;
@@ -275,7 +324,7 @@ export function useUnoSession({
         await ensureGuestReady();
         const res = await joinUnoRoom(
           cleanCode,
-          { avatarId: chosenAvatar },
+          { avatarId: chosenAvatar, ...(password ? { password } : {}) },
           { authToken },
         );
         if (res.room) {
@@ -297,6 +346,121 @@ export function useUnoSession({
       }
     },
     [authToken, ensureGuestReady, setBusyAction, setErrorMessage, unoAvatar],
+  );
+
+  const handleQuickJoinUno = useCallback(async () => {
+    setBusyAction('uno_quick_join');
+    setErrorMessage(null);
+    try {
+      await ensureGuestReady();
+      const res = await quickJoinRoom(
+        'uno',
+        { avatarId: unoAvatar, tableTheme: unoTheme },
+        normalizeUnoRoomSnapshot,
+        {
+          authToken,
+          fallback: {
+            listOpenCandidates: async () => {
+              const listed = await listUnoRooms({ authToken });
+              return {
+                offline: listed.offline,
+                candidates: listed.rooms.map((r) => ({
+                  roomCode: r.roomCode,
+                  status: r.status,
+                  isPrivate: r.isPrivate,
+                  hasPassword: r.hasPassword,
+                  playerCount: r.playerCount,
+                  maxPlayers: r.maxPlayers,
+                })),
+              };
+            },
+            joinByCode: (roomCode) =>
+              joinUnoRoom(roomCode, { avatarId: unoAvatar }, { authToken }),
+          },
+        },
+      );
+      if (res.room) {
+        setUnoTheme(
+          res.room.tableTheme ?? getDefaultThemeForMode(res.room.mode),
+        );
+        setActiveUnoLocal(null);
+        setActiveUnoRoom(res.room);
+        return;
+      }
+      setErrorMessage(
+        res.offline
+          ? 'Không thể kết nối máy chủ phòng Online UNO.'
+          : res.error ||
+              'Hiện chưa có phòng UNO công khai nào đang chờ. Hãy tạo phòng mới!',
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }, [
+    authToken,
+    ensureGuestReady,
+    setBusyAction,
+    setErrorMessage,
+    unoAvatar,
+    unoTheme,
+  ]);
+
+  const handleToggleUnoReady = useCallback(
+    async (ready: boolean) => {
+      if (!activeUnoRoom || togglingUnoReady) return;
+      setTogglingUnoReady(true);
+      setErrorMessage(null);
+      try {
+        const res = await toggleRoomReady(
+          'uno',
+          activeUnoRoom.id,
+          ready,
+          normalizeUnoRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveUnoRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setTogglingUnoReady(false);
+      }
+    },
+    [activeUnoRoom, authToken, setErrorMessage, togglingUnoReady],
+  );
+
+  const handleKickUnoPlayer = useCallback(
+    async (actorId: string) => {
+      if (!activeUnoRoom || kickingUnoActorId) return;
+      setKickingUnoActorId(actorId);
+      setErrorMessage(null);
+      try {
+        const res = await kickRoomPlayer(
+          'uno',
+          activeUnoRoom.id,
+          actorId,
+          normalizeUnoRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveUnoRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setKickingUnoActorId(null);
+      }
+    },
+    [activeUnoRoom, authToken, kickingUnoActorId, setErrorMessage],
   );
 
   const handleUpdateUnoLobbyConfig = useCallback(
@@ -409,6 +573,7 @@ export function useUnoSession({
     );
     return matched?.id ?? activeUnoRoom.hostActorId;
   }, [activeUnoRoom, viewerIdentityId]);
+  myActorIdRef.current = unoRoomMyActorId;
 
   const isSoloAiRoom = Boolean(
     activeUnoRoom?.isPrivate &&
@@ -507,6 +672,8 @@ export function useUnoSession({
     activeUnoRoom,
     activeUnoLocal,
     updatingUnoConfig,
+    togglingUnoReady,
+    kickingUnoActorId,
     deletingUnoRoom,
     unoSessionId,
     unoReplaying,
@@ -517,7 +684,10 @@ export function useUnoSession({
     handleLaunchUnoSolo,
     handleCreateUnoOnline,
     handleJoinUnoOnline,
+    handleQuickJoinUno,
     handleUpdateUnoLobbyConfig,
+    handleToggleUnoReady,
+    handleKickUnoPlayer,
     handleStartUnoLobbyMatch,
     handleCloseUnoShell,
     handleLeaveUnoLobby,

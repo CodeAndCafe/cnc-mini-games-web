@@ -95,16 +95,31 @@ export async function getLudoRoom(
 
 export async function joinLudoRoom(
   codeOrId: string,
-  options?: ArcadeApiCallOptions,
-): Promise<{ room: LudoRoomSnapshot | null; offline: boolean; error?: string }> {
+  options?: ArcadeApiCallOptions & { password?: string },
+): Promise<{
+  room: LudoRoomSnapshot | null;
+  offline: boolean;
+  status?: number;
+  error?: string;
+}> {
+  const body = options?.password ? { password: options.password } : {};
   const res = await arcadeFetch(
     `${LUDO_API_PREFIX}/rooms/${encodeURIComponent(codeOrId)}/join`,
-    { method: 'POST', body: {}, options },
+    { method: 'POST', body, options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
-  return { room: normalizeLudoRoomSnapshot(res.data), offline: false };
+  return {
+    room: normalizeLudoRoomSnapshot(res.data),
+    offline: false,
+    status: res.status,
+  };
 }
 
 export async function updateLudoRoomConfig(

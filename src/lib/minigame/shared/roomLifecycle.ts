@@ -275,6 +275,7 @@ export function useHubRoomDelete({
 export interface UseHubOpenRoomsOptions<TRoom extends { id: string; status: string }> {
   enabled: boolean;
   initialRooms?: TRoom[];
+  refreshTrigger?: number;
   listRooms: () => Promise<{ rooms: TRoom[]; offline: boolean }>;
   deleteRoom: (roomId: string) => Promise<DeleteArcadeRoomResult>;
   fallbackDeleteError?: string;
@@ -283,6 +284,7 @@ export interface UseHubOpenRoomsOptions<TRoom extends { id: string; status: stri
 export function useHubOpenRooms<TRoom extends { id: string; status: string }>({
   enabled,
   initialRooms,
+  refreshTrigger,
   listRooms,
   deleteRoom,
   fallbackDeleteError,
@@ -309,6 +311,16 @@ export function useHubOpenRooms<TRoom extends { id: string; status: string }>({
     }, 15_000);
     return () => clearInterval(timer);
   }, [enabled, fetchOpenRooms]);
+
+  const lastTriggerRef = useRef<number | undefined>(refreshTrigger);
+  useEffect(() => {
+    if (!enabled || refreshTrigger === undefined) return;
+    if (lastTriggerRef.current === refreshTrigger) return;
+    lastTriggerRef.current = refreshTrigger;
+    if (typeof document === 'undefined' || !document.hidden) {
+      void fetchOpenRooms();
+    }
+  }, [enabled, fetchOpenRooms, refreshTrigger]);
 
   const { deletingRoomId, roomActionError, handleDeleteRoom } =
     useHubRoomDelete({

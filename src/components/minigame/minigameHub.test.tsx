@@ -98,10 +98,17 @@ const OWNED_NON_TEST_FILES = [
   'src/lib/minigame/registry.ts',
   'src/lib/minigame/shared/rankTier.ts',
   'src/lib/minigame/shared/arcadeLeaderboardApi.ts',
+  'src/lib/minigame/shared/lobbyApi.ts',
+  'src/lib/minigame/shared/roomFormatting.ts',
+  'src/lib/minigame/shared/useArcadeLobbySummary.ts',
+  'src/lib/minigame/shared/useCopyFeedback.ts',
   'src/lib/minigame/monopoly/leaderboardAdapter.ts',
   'src/components/minigame/shared/ArenaFullscreenButton.tsx',
   'src/components/minigame/shared/LeaderboardBadges.tsx',
   'src/components/minigame/shared/LeaderboardPrimitives.tsx',
+  'src/components/minigame/shared/OnlineLobbyPanel.tsx',
+  'src/components/minigame/shared/WaitingRoomShell.tsx',
+  'src/components/minigame/ArcadeWaitingLobbySwitch.tsx',
   'src/styles/arcade-responsive.css',
   'src/components/minigame/monopoly/board/monopoly-responsive.css',
   'src/components/minigame/gunny/gunny-responsive.css',
@@ -467,31 +474,31 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
 
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'monopoly', 'vn1234'),
-      'https://codeandcafe.com/mini-game?room=VN1234',
+      'https://codeandcafe.com/?game=monopoly&room=VN1234',
     );
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'gunny', 'gn9988'),
-      'https://codeandcafe.com/mini-game?game=gunny&room=GN9988',
+      'https://codeandcafe.com/?game=gunny&room=GN9988',
     );
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'uno', 'un5522'),
-      'https://codeandcafe.com/mini-game?game=uno&room=UN5522',
+      'https://codeandcafe.com/?game=uno&room=UN5522',
     );
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'kittens', 'ek5522'),
-      'https://codeandcafe.com/mini-game?game=kittens&room=EK5522',
+      'https://codeandcafe.com/?game=kittens&room=EK5522',
     );
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'bomber', 'bm4041'),
-      'https://codeandcafe.com/mini-game?game=bomber&room=BM4041',
+      'https://codeandcafe.com/?game=bomber&room=BM4041',
     );
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'ludo', 'ld8821'),
-      'https://codeandcafe.com/mini-game?game=ludo&room=LD8821',
+      'https://codeandcafe.com/?game=ludo&room=LD8821',
     );
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'baucua', 'bc8888'),
-      'https://codeandcafe.com/mini-game?game=baucua&room=BC8888',
+      'https://codeandcafe.com/?game=baucua&room=BC8888',
     );
   });
 

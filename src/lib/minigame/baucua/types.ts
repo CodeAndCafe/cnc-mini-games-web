@@ -175,10 +175,12 @@ export interface BauCuaRoomPlayer {
 export interface BauCuaRoomSnapshot {
   id: string;
   roomCode: string;
+  name?: string;
   status: 'waiting' | 'playing' | 'finished';
   mode: BauCuaMode;
   maxPlayers: number;
   isPrivate: boolean;
+  hasPassword?: boolean;
   botFill?: boolean;
   hostActorId: string;
   hostPlayerId?: string;
@@ -194,17 +196,23 @@ export interface BauCuaRoomSnapshot {
 }
 
 export interface CreateBauCuaRoomRequest {
+  name?: string;
   mode: BauCuaMode;
   maxPlayers: number;
   isPrivate: boolean;
+  password?: string;
   botFill?: boolean;
 }
 
 export interface UpdateBauCuaRoomConfigRequest {
+  name?: string;
   mode?: BauCuaMode;
   maxPlayers?: number;
   isPrivate?: boolean;
+  password?: string;
+  clearPassword?: boolean;
   botFill?: boolean;
+  ready?: boolean;
 }
 
 export interface BauCuaLocalLaunchConfig {

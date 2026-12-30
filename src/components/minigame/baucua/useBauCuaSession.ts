@@ -8,11 +8,13 @@ import {
   getBauCuaRoomLeavePath,
   joinBauCuaRoom,
   leaveBauCuaRoom,
+  listBauCuaRooms,
   rematchBauCuaRoom,
   startBauCuaRoom,
   subscribeBauCuaRoomStream,
   updateBauCuaRoomConfig,
 } from '@/lib/minigame/baucua/api';
+import { normalizeBauCuaRoomSnapshot } from '@/lib/minigame/baucua/backendAdapter';
 import type {
   BauCuaLocalLaunchConfig,
   BauCuaRoomSnapshot,
@@ -20,10 +22,20 @@ import type {
 } from '@/lib/minigame/baucua/types';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
+  kickRoomPlayer,
+  quickJoinRoom,
+  toggleRoomReady,
+} from '@/lib/minigame/shared/lobbyApi';
+import {
+  formatKickedNotice,
+  isSelfRoomKicked,
+} from '@/lib/minigame/shared/roomFormatting';
+import {
   formatRoomClosedNotice,
   useSelfCloseTracker,
   useWaitingRoomLeaveGuard,
 } from '@/lib/minigame/shared/roomLifecycle';
+import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';
 
 import type {
   BauCuaOnlineCreateRequest,
@@ -59,12 +71,17 @@ export function useBauCuaSession({
     useState<BauCuaLocalLaunchConfig | null>(null);
   const [bauCuaSessionId, setBauCuaSessionId] = useState(1);
   const [updatingBauCuaConfig, setUpdatingBauCuaConfig] = useState(false);
+  const [togglingBauCuaReady, setTogglingBauCuaReady] = useState(false);
+  const [kickingBauCuaActorId, setKickingBauCuaActorId] = useState<
+    string | null
+  >(null);
   const [replayingBauCua, setReplayingBauCua] = useState(false);
   const [deletingBauCuaRoom, setDeletingBauCuaRoom] = useState(false);
 
   const selfClose = useSelfCloseTracker();
   const activeRoomIdRef = useRef<string | null>(null);
   activeRoomIdRef.current = activeBauCuaRoom?.id ?? null;
+  const myActorIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!activeBauCuaRoom) {
@@ -110,6 +127,33 @@ export function useBauCuaSession({
     [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
   );
 
+  const handleBauCuaRoomKicked = useCallback(
+    (payload: ArcadeRoomKickedPayload) => {
+      if (
+        !isSelfRoomKicked(payload, [
+          myActorIdRef.current,
+          viewerIdentityId,
+          guestProfile?.id,
+        ])
+      ) {
+        return;
+      }
+      const roomId = activeRoomIdRef.current;
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveBauCuaRoom(null);
+      setActiveBauCuaLocal(null);
+      setErrorMessage(formatKickedNotice(payload.reason));
+      onRefreshLeaderboard();
+    },
+    [
+      guestProfile?.id,
+      onRefreshLeaderboard,
+      setErrorMessage,
+      suppressWaitingLeave,
+      viewerIdentityId,
+    ],
+  );
+
   useEffect(() => {
     if (!waitingBauCuaRoomId) return;
     return subscribeBauCuaRoomStream(waitingBauCuaRoomId, {
@@ -122,8 +166,14 @@ export function useBauCuaSession({
         );
       },
       onRoomClosed: handleBauCuaRoomClosed,
+      onRoomKicked: handleBauCuaRoomKicked,
     });
-  }, [authToken, handleBauCuaRoomClosed, waitingBauCuaRoomId]);
+  }, [
+    authToken,
+    handleBauCuaRoomClosed,
+    handleBauCuaRoomKicked,
+    waitingBauCuaRoomId,
+  ]);
 
   const resolvedPlayerName = isAuthenticated
     ? username || 'Thành viên'
@@ -183,14 +233,17 @@ export function useBauCuaSession({
   );
 
   const handleJoinBauCuaOnlineRoom = useCallback(
-    async (code: string) => {
+    async (code: string, password?: string) => {
       const cleanCode = code.trim().toUpperCase();
       if (!cleanCode) return;
       setBusyAction('baucua_join');
       setErrorMessage(null);
       try {
         await ensureGuestReady();
-        const res = await joinBauCuaRoom(cleanCode, { authToken });
+        const res = await joinBauCuaRoom(cleanCode, {
+          authToken,
+          ...(password ? { password } : {}),
+        });
         if (res.room) {
           setActiveBauCuaLocal(null);
           setActiveBauCuaRoom(res.room);
@@ -206,6 +259,110 @@ export function useBauCuaSession({
       }
     },
     [authToken, ensureGuestReady, setBusyAction, setErrorMessage],
+  );
+
+  const handleQuickJoinBauCua = useCallback(async () => {
+    setBusyAction('baucua_quick_join');
+    setErrorMessage(null);
+    try {
+      await ensureGuestReady();
+      const res = await quickJoinRoom(
+        'baucua',
+        {},
+        normalizeBauCuaRoomSnapshot,
+        {
+          authToken,
+          fallback: {
+            listOpenCandidates: async () => {
+              const listed = await listBauCuaRooms({ authToken });
+              return {
+                offline: listed.offline,
+                candidates: listed.rooms.map((r) => ({
+                  roomCode: r.roomCode,
+                  status: r.status,
+                  isPrivate: r.isPrivate,
+                  hasPassword: r.hasPassword,
+                  playerCount: r.players.length,
+                  maxPlayers: r.maxPlayers,
+                })),
+              };
+            },
+            joinByCode: (roomCode) => joinBauCuaRoom(roomCode, { authToken }),
+          },
+        },
+      );
+      if (res.room) {
+        setActiveBauCuaLocal(null);
+        setActiveBauCuaRoom(res.room);
+        return;
+      }
+      setErrorMessage(
+        res.offline
+          ? 'Không thể kết nối máy chủ phòng Online Bầu Cua 3D.'
+          : res.error ||
+              'Hiện chưa có phòng Bầu Cua công khai nào đang chờ. Hãy tạo phòng mới!',
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }, [authToken, ensureGuestReady, setBusyAction, setErrorMessage]);
+
+  const handleToggleBauCuaReady = useCallback(
+    async (ready: boolean) => {
+      if (!activeBauCuaRoom || togglingBauCuaReady) return;
+      setTogglingBauCuaReady(true);
+      setErrorMessage(null);
+      try {
+        const res = await toggleRoomReady(
+          'baucua',
+          activeBauCuaRoom.id,
+          ready,
+          normalizeBauCuaRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveBauCuaRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setTogglingBauCuaReady(false);
+      }
+    },
+    [activeBauCuaRoom, authToken, setErrorMessage, togglingBauCuaReady],
+  );
+
+  const handleKickBauCuaPlayer = useCallback(
+    async (actorId: string) => {
+      if (!activeBauCuaRoom || kickingBauCuaActorId) return;
+      setKickingBauCuaActorId(actorId);
+      setErrorMessage(null);
+      try {
+        const res = await kickRoomPlayer(
+          'baucua',
+          activeBauCuaRoom.id,
+          actorId,
+          normalizeBauCuaRoomSnapshot,
+          { authToken },
+        );
+        if (res.room) {
+          const updatedRoom = res.room;
+          setActiveBauCuaRoom((prev) => ({
+            ...updatedRoom,
+            myActorId: prev?.myActorId ?? updatedRoom.myActorId,
+          }));
+        } else if (res.error) {
+          setErrorMessage(res.error);
+        }
+      } finally {
+        setKickingBauCuaActorId(null);
+      }
+    },
+    [activeBauCuaRoom, authToken, kickingBauCuaActorId, setErrorMessage],
   );
 
   const handleUpdateBauCuaLobbyConfig = useCallback(
@@ -387,12 +544,15 @@ export function useBauCuaSession({
       )?.id ??
       activeBauCuaRoom.hostActorId)
     : 'p1';
+  myActorIdRef.current = activeBauCuaRoom ? bauCuaMyActorId : null;
 
   return {
     activeBauCuaRoom,
     activeBauCuaLocal,
     bauCuaSessionId,
     updatingBauCuaConfig,
+    togglingBauCuaReady,
+    kickingBauCuaActorId,
     replayingBauCua,
     deletingBauCuaRoom,
     inBauCuaWaitingLobby,
@@ -401,7 +561,10 @@ export function useBauCuaSession({
     handleLaunchBauCuaSolo,
     handleCreateBauCuaOnlineRoom,
     handleJoinBauCuaOnlineRoom,
+    handleQuickJoinBauCua,
     handleUpdateBauCuaLobbyConfig,
+    handleToggleBauCuaReady,
+    handleKickBauCuaPlayer,
     handleStartBauCuaLobbyMatch,
     handleCloseBauCuaShell,
     handleLeaveBauCuaLobby,

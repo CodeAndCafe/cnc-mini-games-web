@@ -432,6 +432,7 @@ export interface RoomSnapshot {
   maxPlayers: number;
   botDifficulty: BotDifficulty;
   isPrivate?: boolean;
+  hasPassword?: boolean;
   players: RoomPlayerSummary[];
   gameState: MonopolyGameState | null;
   rematchRoomId?: string | null;
@@ -581,4 +582,5 @@ export interface CreateRoomRequest {
   tokenId?: TokenId;
   rules?: Partial<GameRulesConfig>;
   isPrivate?: boolean;
+  password?: string;
 }

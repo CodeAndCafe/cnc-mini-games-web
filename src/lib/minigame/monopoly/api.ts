@@ -183,6 +183,7 @@ export async function createMonopolyRoom(
       tokenId: req.tokenId ?? 'nonla',
       rules: req.rules,
       ...(req.isPrivate !== undefined ? { isPrivate: req.isPrivate } : {}),
+      ...(req.password ? { password: req.password } : {}),
     },
     options,
   });
@@ -225,17 +226,31 @@ export async function getMonopolyRoom(
 
 export async function joinMonopolyRoom(
   roomIdOrCode: string,
-  payload?: { tokenId?: TokenId },
+  payload?: { tokenId?: TokenId; password?: string },
   options?: ApiCallOptions,
-): Promise<{ room: RoomSnapshot | null; offline: boolean; error?: string }> {
+): Promise<{
+  room: RoomSnapshot | null;
+  offline: boolean;
+  status?: number;
+  error?: string;
+}> {
   const res = await arcadeFetch(
     `${API_BASE_PATH}/monopoly/rooms/${encodeURIComponent(roomIdOrCode)}/join`,
     { method: 'POST', body: payload ?? {}, options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
-  return { room: normalizeRoomSnapshot(res.data), offline: false };
+  return {
+    room: normalizeRoomSnapshot(res.data),
+    offline: false,
+    status: res.status,
+  };
 }
 
 export async function startMonopolyRoom(

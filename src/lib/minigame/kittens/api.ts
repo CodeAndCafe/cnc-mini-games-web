@@ -112,11 +112,12 @@ export async function getKittensRoom(
 
 export async function joinKittensRoom(
   roomIdOrCode: string,
-  payload?: { avatarId?: KittensAvatarId },
+  payload?: { avatarId?: KittensAvatarId; password?: string },
   options?: KittensApiCallOptions,
 ): Promise<{
   room: KittensRoomSnapshot | null;
   offline: boolean;
+  status?: number;
   error?: string;
 }> {
   const res = await arcadeFetch(
@@ -124,9 +125,18 @@ export async function joinKittensRoom(
     { method: 'POST', body: payload ?? {}, options },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, error: res.error };
+    return {
+      room: null,
+      offline: res.offline,
+      status: res.status,
+      error: res.error,
+    };
   }
-  return { room: normalizeKittensRoomSnapshot(res.data), offline: false };
+  return {
+    room: normalizeKittensRoomSnapshot(res.data),
+    offline: false,
+    status: res.status,
+  };
 }
 
 export async function updateKittensRoomConfig(

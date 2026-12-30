@@ -291,6 +291,7 @@ export interface UnoRoomPlayerSummary {
 export interface UnoRoomSummary {
   id: string;
   roomCode: string;
+  name?: string;
   status: UnoRoomStatus;
   mode: UnoMode;
   rules: UnoRulesConfig;
@@ -304,12 +305,14 @@ export interface UnoRoomSummary {
   isHost?: boolean;
   aiDifficulty: UnoDifficulty;
   isPrivate: boolean;
+  hasPassword?: boolean;
   createdAt: string;
 }
 
 export interface UnoRoomSnapshot {
   id: string;
   roomCode: string;
+  name?: string;
   status: UnoRoomStatus;
   mode: UnoMode;
   rules: UnoRulesConfig;
@@ -317,6 +320,7 @@ export interface UnoRoomSnapshot {
   maxPlayers: number;
   aiDifficulty: UnoDifficulty;
   isPrivate: boolean;
+  hasPassword?: boolean;
   hostActorId: string;
   isHost?: boolean;
   myActorId: string | null;
@@ -330,6 +334,7 @@ export interface UnoRoomSnapshot {
 }
 
 export interface CreateUnoRoomRequest {
+  name?: string;
   mode: UnoMode;
   rules?: Partial<UnoRulesConfig>;
   maxPlayers?: 2 | 3 | 4;
@@ -341,15 +346,20 @@ export interface CreateUnoRoomRequest {
   targetScore?: 0 | 200 | 500;
   turnTimeoutSec?: 15 | 20 | 30;
   isPrivate?: boolean;
+  password?: string;
 }
 
 export interface UpdateUnoRoomConfigRequest {
+  name?: string;
   mode?: UnoMode;
   rules?: Partial<UnoRulesConfig>;
   maxPlayers?: 2 | 3 | 4;
   tableTheme?: UnoTableTheme;
   avatarId?: UnoAvatarId;
   aiDifficulty?: UnoDifficulty;
+  isPrivate?: boolean;
+  password?: string;
+  clearPassword?: boolean;
   ready?: boolean;
   fillWithAi?: boolean;
 }

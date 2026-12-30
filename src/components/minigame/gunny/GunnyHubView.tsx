@@ -13,7 +13,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 
 import { deleteGunnyRoom, listGunnyRooms } from '@/lib/minigame/gunny/api';
 import { GUNNY_BOSSES } from '@/lib/minigame/gunny/bossCatalog';
@@ -34,7 +34,7 @@ import {
   resolveGunnyAssetUrl,
 } from '@/lib/minigame/gunny/weapons';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
-import { useHubRoomDelete } from '@/lib/minigame/shared/roomLifecycle';
+import { useHubOpenRooms } from '@/lib/minigame/shared/roomLifecycle';
 import { cn } from '@/lib/utils';
 import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
@@ -87,6 +87,7 @@ export interface GunnyHubViewProps {
   initialOpenRooms?: GunnyRoomSnapshot[];
   busyAction: string | null;
   leaderboardRefreshKey: number;
+  lobbyRefreshTrigger?: number;
   selectedWeapon: WeaponId;
   selectedAvatar: AvatarId;
   onSelectWeapon: (id: WeaponId) => void;
@@ -98,7 +99,9 @@ export interface GunnyHubViewProps {
     code: string,
     weaponId: WeaponId,
     avatarId: AvatarId,
+    password?: string,
   ) => void;
+  onQuickJoinOnline?: () => void;
 }
 
 const SOLO_FORMATS: ReadonlyArray<{
@@ -135,6 +138,7 @@ export function GunnyHubView({
   initialOpenRooms,
   busyAction,
   leaderboardRefreshKey,
+  lobbyRefreshTrigger,
   selectedWeapon,
   selectedAvatar,
   onSelectWeapon,
@@ -143,6 +147,7 @@ export function GunnyHubView({
   onLaunchBoss,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
+  onQuickJoinOnline,
 }: GunnyHubViewProps) {
   const [soloFormat, setSoloFormat] = useState<GunnySoloFormatPreset>('1v1');
   const [botDifficulty, setBotDifficulty] =
@@ -156,13 +161,6 @@ export function GunnyHubView({
   const [bossPartyMode, setBossPartyMode] =
     useState<GunnyBossPartyPreset>('coop_2_bot');
 
-  const [openRooms, setOpenRooms] = useState<GunnyRoomSnapshot[]>(
-    initialOpenRooms ?? [],
-  );
-  const [loadingRooms, setLoadingRooms] = useState(false);
-  const [roomsOffline, setRoomsOffline] = useState(false);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
-
   const effectiveViewerId = viewerIdentityId ?? guestProfile?.id ?? null;
   const onlineSectionRef = useRef<HTMLElement>(null);
   const bossSectionRef = useRef<HTMLElement>(null);
@@ -173,52 +171,27 @@ export function GunnyHubView({
   const activeSoloSpec =
     SOLO_FORMATS.find((f) => f.id === soloFormat) ?? SOLO_FORMATS[0];
 
-  const fetchOpenRooms = useCallback(async () => {
-    setLoadingRooms(true);
-    const res = await listGunnyRooms({ authToken });
-    setOpenRooms(res.rooms.filter((r) => r.status === 'waiting'));
-    setRoomsOffline(res.offline);
-    setLoadingRooms(false);
-  }, [authToken]);
-
-  useEffect(() => {
-    if (activeTab !== 'lobby') return;
-    void fetchOpenRooms();
-    const timer = setInterval(() => {
-      if (typeof document === 'undefined' || !document.hidden) {
-        void fetchOpenRooms();
-      }
-    }, 15_000);
-    return () => clearInterval(timer);
-  }, [activeTab, fetchOpenRooms]);
-
   const scheduleTimeout = useManagedTimeouts();
 
-  const handleCopyCode = async (code: string) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(code);
-      scheduleTimeout('copyCode', () => setCopiedCode(null), 1800);
-    } catch {
-      // Ignore clipboard errors
-    }
-  };
-
-  const { deletingRoomId, roomActionError, handleDeleteRoom } =
-    useHubRoomDelete({
-      deleteRoom: useCallback(
-        (id: string) => deleteGunnyRoom(id, { authToken }),
-        [authToken],
-      ),
-      onRemoved: useCallback(
-        (id: string) => {
-          setOpenRooms((prev) => prev.filter((r) => r.id !== id));
-          void fetchOpenRooms();
-        },
-        [fetchOpenRooms],
-      ),
-      fallbackError: 'Không thể xóa phòng Gunny lúc này.',
-    });
+  const {
+    openRooms,
+    loadingRooms,
+    roomsOffline,
+    deletingRoomId,
+    roomActionError,
+    fetchOpenRooms,
+    handleDeleteRoom,
+  } = useHubOpenRooms<GunnyRoomSnapshot>({
+    enabled: activeTab === 'lobby',
+    initialRooms: initialOpenRooms,
+    refreshTrigger: lobbyRefreshTrigger,
+    listRooms: useCallback(() => listGunnyRooms({ authToken }), [authToken]),
+    deleteRoom: useCallback(
+      (id: string) => deleteGunnyRoom(id, { authToken }),
+      [authToken],
+    ),
+    fallbackDeleteError: 'Không thể xóa phòng Gunny lúc này.',
+  });
 
   const launchSoloMatch = () => {
     onLaunchSolo({
@@ -265,11 +238,11 @@ export function GunnyHubView({
         <div className="relative z-10 flex flex-col gap-5 p-5 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-400/20 px-3 py-1 text-xs font-extrabold tracking-wide text-amber-100 backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-400/25 px-3 py-1 text-xs font-extrabold tracking-wide text-amber-100">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 GUNNY II HD ARENA
               </span>
-              <span className="rounded-full border border-sky-300/50 bg-sky-500/25 px-3 py-1 text-xs font-bold text-sky-100 backdrop-blur-sm">
+              <span className="rounded-full border border-sky-300/50 bg-sky-500/30 px-3 py-1 text-xs font-bold text-sky-100">
                 8 Vũ Khí · 5 Boss Raid · 5 Chế Độ PvE · 4P PvP/Co-op
               </span>
             </div>
@@ -289,7 +262,7 @@ export function GunnyHubView({
           </div>
 
           {/* Quick Launch CTA Deck */}
-          <div className="flex w-full max-w-md flex-col gap-2.5 rounded-2xl border border-white/25 bg-slate-950/65 p-4 backdrop-blur-md lg:w-[350px]">
+          <div className="flex w-full max-w-md flex-col gap-2.5 rounded-2xl border border-white/25 bg-slate-950/85 p-4 lg:w-[350px]">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-300">
                 <Crosshair className="h-4 w-4" aria-hidden="true" />
@@ -401,9 +374,9 @@ export function GunnyHubView({
             }
           />
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6">
             {/* Solo vs AI Panel (supports 1v1, 2v2, 3P FFA, 4P FFA) */}
-            <section className="flex flex-col justify-between rounded-3xl border-2 border-sky-500/35 bg-[var(--surface-card)] p-5 shadow-md sm:p-6 lg:col-span-6">
+            <section className="flex flex-col justify-between rounded-3xl border-2 border-sky-500/35 bg-[var(--surface-card)] p-5 shadow-md sm:p-6">
               <div className="space-y-5">
                 <div className="flex items-center gap-3">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-sm">
@@ -508,14 +481,14 @@ export function GunnyHubView({
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
-                            <span className="absolute right-2 top-2 rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-extrabold text-amber-300 backdrop-blur-sm">
+                            <span className="absolute right-2 top-2 rounded-full bg-slate-950/85 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
                               {map.difficultyLabel}
                             </span>
                             <div className="absolute bottom-2 left-2.5 right-2.5 flex items-end justify-between gap-2">
                               <span className="truncate text-xs font-black text-white drop-shadow">
                                 {map.nameVi}
                               </span>
-                              <span className="font-mono inline-flex shrink-0 items-center gap-0.5 rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-bold text-sky-100 backdrop-blur-sm">
+                              <span className="font-mono inline-flex shrink-0 items-center gap-0.5 rounded bg-sky-600/80 px-1.5 py-0.5 text-[10px] font-bold text-sky-100">
                                 <Wind
                                   className="h-2.5 w-2.5"
                                   aria-hidden="true"
@@ -546,26 +519,20 @@ export function GunnyHubView({
 
             <GunnyOnlineSection
               sectionRef={onlineSectionRef}
-              selectedMap={selectedMap}
-              selectedBoss={selectedBoss}
-              selectedPveMode={selectedPveMode}
-              bossRushCount={bossRushCount}
               selectedWeapon={selectedWeapon}
               selectedAvatar={selectedAvatar}
-              botDifficulty={botDifficulty}
               openRooms={openRooms}
               loadingRooms={loadingRooms}
               roomsOffline={roomsOffline}
-              copiedCode={copiedCode}
               deletingRoomId={deletingRoomId}
               roomActionError={roomActionError}
               effectiveViewerId={effectiveViewerId}
               busyAction={busyAction}
               onRefreshRooms={() => void fetchOpenRooms()}
-              onCopyCode={(c) => void handleCopyCode(c)}
               onDeleteRoom={(id) => void handleDeleteRoom(id)}
               onCreateOnlineRoom={onCreateOnlineRoom}
               onJoinOnlineRoom={onJoinOnlineRoom}
+              onQuickJoin={onQuickJoinOnline}
             />
           </div>
         </div>

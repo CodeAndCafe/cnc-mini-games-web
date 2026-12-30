@@ -49,11 +49,13 @@ export interface LudoSoloLaunchRequest {
 }
 
 export interface LudoOnlineCreateRequest {
+  name?: string;
   mode: LudoMode;
   boardTheme: LudoBoardThemeId;
   maxPlayers: 2 | 3 | 4;
   aiDifficulty: LudoDifficulty;
   isPrivate: boolean;
+  password?: string;
 }
 
 export interface LudoHubViewProps {
@@ -68,13 +70,15 @@ export interface LudoHubViewProps {
   initialModeTab?: 'solo' | 'online';
   busyAction: string | null;
   leaderboardRefreshKey: number;
+  lobbyRefreshTrigger?: number;
   selectedTheme: LudoBoardThemeId;
   onSelectTheme: (theme: LudoBoardThemeId) => void;
   selectedCameraMode?: LudoCameraMode;
   onSelectCameraMode?: (mode: LudoCameraMode) => void;
   onLaunchSolo: (req: LudoSoloLaunchRequest) => void;
   onCreateOnlineRoom: (req: LudoOnlineCreateRequest) => void;
-  onJoinOnlineRoom: (code: string) => void;
+  onJoinOnlineRoom: (code: string, password?: string) => void;
+  onQuickJoinOnline?: () => void;
 }
 
 export function LudoHubView({
@@ -89,6 +93,7 @@ export function LudoHubView({
   initialModeTab = 'solo',
   busyAction,
   leaderboardRefreshKey,
+  lobbyRefreshTrigger,
   selectedTheme,
   onSelectTheme,
   selectedCameraMode,
@@ -96,16 +101,22 @@ export function LudoHubView({
   onLaunchSolo,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
+  onQuickJoinOnline,
 }: LudoHubViewProps) {
   const [modeTab, setModeTab] = useState<'solo' | 'online'>(initialModeTab);
   const [selectedMode, setSelectedMode] = useState<LudoMode>('classic_vn');
+  const [onlineMode, setOnlineMode] = useState<LudoMode>('classic_vn');
+  const [onlineTheme, setOnlineTheme] =
+    useState<LudoBoardThemeId>(selectedTheme);
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(4);
   const [difficulty, setDifficulty] = useState<LudoDifficulty>('medium');
+  const [onlineDifficulty, setOnlineDifficulty] =
+    useState<LudoDifficulty>('medium');
   const [playerColor, setPlayerColor] = useState<LudoColor>('red');
   const [maxPlayers, setMaxPlayers] = useState<2 | 3 | 4>(4);
   const [isPrivate, setIsPrivate] = useState(false);
-  const [joinCode, setJoinCode] = useState('');
-  const [copiedRoomCode, setCopiedRoomCode] = useState<string | null>(null);
+  const [onlineRoomName, setOnlineRoomName] = useState('');
+  const [onlinePassword, setOnlinePassword] = useState('');
   const [localCameraMode, setLocalCameraMode] = useState<LudoCameraMode>(() => {
     if (selectedCameraMode) return selectedCameraMode;
     if (typeof window !== 'undefined') {
@@ -152,6 +163,7 @@ export function LudoHubView({
   } = useHubOpenRooms<LudoRoomSnapshot>({
     enabled: activeTab === 'lobby' && modeTab === 'online',
     initialRooms: initialOpenRooms,
+    refreshTrigger: lobbyRefreshTrigger,
     listRooms: listRoomsCb,
     deleteRoom: deleteRoomCb,
     fallbackDeleteError: 'Không thể xóa phòng Cờ Cá Ngựa lúc này.',
@@ -495,8 +507,16 @@ export function LudoHubView({
             </section>
           ) : (
             <LudoHubOnlineSection
-              joinCode={joinCode}
-              onJoinCodeChange={setJoinCode}
+              roomName={onlineRoomName}
+              onRoomNameChange={setOnlineRoomName}
+              password={onlinePassword}
+              onPasswordChange={setOnlinePassword}
+              mode={onlineMode}
+              onModeChange={setOnlineMode}
+              boardTheme={onlineTheme}
+              onBoardThemeChange={setOnlineTheme}
+              difficulty={onlineDifficulty}
+              onDifficultyChange={setOnlineDifficulty}
               maxPlayers={maxPlayers}
               onMaxPlayersChange={setMaxPlayers}
               isPrivate={isPrivate}
@@ -508,24 +528,21 @@ export function LudoHubView({
               roomsOffline={roomsOffline}
               deletingRoomId={deletingRoomId}
               roomActionError={roomActionError}
-              copiedRoomCode={copiedRoomCode}
-              onCopyRoomCode={(code) => {
-                void navigator.clipboard?.writeText(code).catch(() => {});
-                setCopiedRoomCode(code);
-                setTimeout(() => setCopiedRoomCode(null), 1600);
-              }}
               onFetchOpenRooms={() => void fetchOpenRooms()}
               onDeleteRoom={(id) => void handleDeleteRoom(id)}
               onCreateOnlineRoom={() =>
                 onCreateOnlineRoom({
-                  mode: selectedMode,
-                  boardTheme: selectedTheme,
+                  name: onlineRoomName.trim() || undefined,
+                  mode: onlineMode,
+                  boardTheme: onlineTheme,
                   maxPlayers,
-                  aiDifficulty: difficulty,
+                  aiDifficulty: onlineDifficulty,
                   isPrivate,
+                  password: onlinePassword.trim() || undefined,
                 })
               }
               onJoinOnlineRoom={onJoinOnlineRoom}
+              onQuickJoin={onQuickJoinOnline}
             />
           )}
         </div>
