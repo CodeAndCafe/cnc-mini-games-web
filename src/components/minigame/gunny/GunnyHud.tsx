@@ -9,6 +9,7 @@ import {
   Eye,
   Flame,
   LogOut,
+  Shield,
   SkipForward,
   Swords,
   Volume2,
@@ -17,7 +18,12 @@ import {
 } from 'lucide-react';
 import React, { memo, useMemo } from 'react';
 
-import { GUNNY_BOSSES, GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
+import { GUNNY_BOSSES } from '@/lib/minigame/gunny/bossCatalog';
+import {
+  GUNNY_MUTATORS,
+  GUNNY_PVE_MODES,
+} from '@/lib/minigame/gunny/bossModes';
+import { GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
 import type { GunnyMatchController } from '@/lib/minigame/gunny/matchController';
 import type {
   GunnyActorState,
@@ -69,20 +75,25 @@ export const GunnyTopBar = memo(function GunnyTopBar({
   onExit,
 }: GunnyTopBarProps) {
   const mapSpec = GUNNY_MAPS[gameState.mapId];
-  const bossActor = useMemo(
-    () => gameState.actors.find((a) => a.playerType === 'boss'),
-    [gameState.actors],
-  );
+  const bossActor = useMemo(() => {
+    const bosses = gameState.actors.filter((a) => a.playerType === 'boss');
+    return bosses.find((b) => b.alive) ?? bosses[bosses.length - 1];
+  }, [gameState.actors]);
   const bossSpec = bossActor?.bossId ? GUNNY_BOSSES[bossActor.bossId] : null;
+  const pveModeSpec = gameState.pveMode
+    ? GUNNY_PVE_MODES[gameState.pveMode]
+    : null;
 
-  const turnOrder = useMemo(
-    () =>
-      [...gameState.actors]
-        .filter((a) => a.alive)
-        .sort((a, b) => a.delay - b.delay)
-        .slice(0, 6),
-    [gameState.actors],
-  );
+  // Prioritize active actor + all alive players + boss so 4P squad never hides behind minions
+  const turnOrder = useMemo(() => {
+    const alive = [...gameState.actors]
+      .filter((a) => a.alive)
+      .sort((a, b) => a.delay - b.delay);
+    const nonMinions = alive.filter((a) => a.playerType !== 'minion');
+    const minions = alive.filter((a) => a.playerType === 'minion');
+    const merged = [...nonMinions, ...minions.slice(0, Math.max(0, 7 - nonMinions.length))];
+    return merged.sort((a, b) => a.delay - b.delay);
+  }, [gameState.actors]);
 
   const windAbs = Math.abs(gameState.wind);
   const windDir =
@@ -90,14 +101,28 @@ export const GunnyTopBar = memo(function GunnyTopBar({
   const windSeverity =
     windAbs >= 2.6 ? 'strong' : windAbs >= 1.2 ? 'medium' : 'calm';
 
+  const bossHpPct = bossActor
+    ? Math.max(0, Math.min(100, (bossActor.hp / Math.max(1, bossActor.maxHp)) * 100))
+    : 0;
+  const bossShieldHp = bossActor?.bossShieldHp ?? 0;
+  const bossShieldMax = bossActor?.bossShieldMaxHp ?? 0;
+  const bossRageCharging = bossActor?.bossRageState === 'charging';
+  const bossRageThreshold = bossActor?.bossRageThreshold ?? 750;
+  const bossRageTaken = bossActor?.bossRageDamageTaken ?? 0;
+  const phaseNotches =
+    bossActor?.bossPhaseThresholds ?? bossSpec?.phaseThresholds ?? [];
+
   return (
-    <header className='gn-topbar'>
-      <div className='gn-topbar-row'>
+    <header className="gn-topbar">
+      <div className="gn-topbar-row">
         {/* Left: Arena Badge & Mode */}
-        <div className='gn-arena-badge'>
-          <span className='gn-arena-title'>{mapSpec.nameVi}</span>
-          <span className='gn-arena-meta'>
+        <div className="gn-arena-badge">
+          <span className="gn-arena-title">{mapSpec.nameVi}</span>
+          <span className="gn-arena-meta">
             Vòng {gameState.roundNumber}
+            {gameState.pvpFormat === 'ffa' && gameState.mode !== 'boss_raid'
+              ? ' • Hỗn Chiến FFA'
+              : ''}
             {roomCode ? ` • Phòng ${roomCode}` : ''}
             {isOffline ? ' • Offline AI' : ' • Trực Tuyến'}
           </span>
@@ -108,83 +133,83 @@ export const GunnyTopBar = memo(function GunnyTopBar({
           className={`gn-wind-gauge gn-wind-gauge--${windSeverity} ${
             windChangedPulse ? 'gn-wind-gauge--pulse' : ''
           }`}
-          title='Gió ảnh hưởng trực tiếp tới quỹ đạo đạn (-4.0 đến +4.0)'
+          title="Gió ảnh hưởng trực tiếp tới quỹ đạo đạn (-4.0 đến +4.0)"
         >
-          <span className='gn-wind-arrow gn-wind-arrow--left'>
+          <span className="gn-wind-arrow gn-wind-arrow--left">
             {windDir === 'left' ? '◄◄' : '·'}
           </span>
-          <div className='gn-wind-center'>
-            <Wind className='h-3.5 w-3.5' />
-            <span className='gn-wind-val'>{windAbs.toFixed(1)}</span>
+          <div className="gn-wind-center">
+            <Wind className="h-3.5 w-3.5" />
+            <span className="gn-wind-val">{windAbs.toFixed(1)}</span>
           </div>
-          <span className='gn-wind-arrow gn-wind-arrow--right'>
+          <span className="gn-wind-arrow gn-wind-arrow--right">
             {windDir === 'right' ? '►►' : '·'}
           </span>
         </div>
 
         {/* Right: Utility Controls */}
-        <div className='gn-topbar-actions'>
+        <div className="gn-topbar-actions">
           <TurnTimer
             startedAtMs={turnStartedAtMs}
             limitSec={gameState.turnTimeLimitSec || 20}
             paused={timerPaused}
           />
           <button
-            type='button'
+            type="button"
             className={`gn-icon-btn ${overviewMode ? 'is-active' : ''}`}
             onClick={onToggleOverview}
             title={overviewMode ? 'Chế độ Cận Cảnh' : 'Xem Toàn Bản Đồ'}
-            aria-label='Đổi góc nhìn camera'
+            aria-label="Đổi góc nhìn camera"
           >
-            <Eye className='h-4 w-4' />
+            <Eye className="h-4 w-4" />
           </button>
           <button
-            type='button'
-            className='gn-icon-btn'
+            type="button"
+            className="gn-icon-btn"
             onClick={onOpenArmory}
-            title='Kho Vũ Khí & Thông Số'
-            aria-label='Mở kho vũ khí'
+            title="Kho Vũ Khí & Thông Số"
+            aria-label="Mở kho vũ khí"
           >
-            <Swords className='h-4 w-4' />
+            <Swords className="h-4 w-4" />
           </button>
           <button
-            type='button'
-            className='gn-icon-btn'
+            type="button"
+            className="gn-icon-btn"
             onClick={onOpenRules}
-            title='Hướng Dẫn & Luật Chơi'
-            aria-label='Mở luật chơi'
+            title="Hướng Dẫn & Luật Chơi"
+            aria-label="Mở luật chơi"
           >
-            <BookOpen className='h-4 w-4' />
+            <BookOpen className="h-4 w-4" />
           </button>
           <button
-            type='button'
-            className='gn-icon-btn'
+            type="button"
+            className="gn-icon-btn"
             onClick={onToggleMute}
             title={muted ? 'Bật Âm Thanh' : 'Tắt Âm Thanh'}
             aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
           >
             {muted ? (
-              <VolumeX className='h-4 w-4' />
+              <VolumeX className="h-4 w-4" />
             ) : (
-              <Volume2 className='h-4 w-4' />
+              <Volume2 className="h-4 w-4" />
             )}
           </button>
           <button
-            type='button'
-            className='gn-icon-btn gn-icon-btn--danger'
+            type="button"
+            className="gn-icon-btn gn-icon-btn--danger"
             onClick={onExit}
-            title='Thoát Trận Đấu'
-            aria-label='Thoát trận đấu'
+            title="Thoát Trận Đấu"
+            aria-label="Thoát trận đấu"
           >
-            <LogOut className='h-4 w-4' />
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* CTB Turn Order Timeline Strip */}
-      <div className='gn-ctb-strip'>
-        <span className='gn-ctb-label'>Lượt:</span>
-        <div className='gn-ctb-list'>
+      {/* CTB 4-Team Turn Order Timeline Strip */}
+      <div className="gn-ctb-strip">
+        <span className="gn-ctb-label">Lượt:</span>
+        <div className="gn-ctb-list">
           {turnOrder.map((actor, idx) => {
             const isActive = actor.id === gameState.activeActorId;
             return (
@@ -194,9 +219,9 @@ export const GunnyTopBar = memo(function GunnyTopBar({
                   isActive ? 'is-active' : ''
                 }`}
               >
-                <span className='gn-ctb-order'>{idx + 1}</span>
-                <span className='gn-ctb-name'>{actor.displayName}</span>
-                <span className='gn-ctb-hp'>
+                <span className="gn-ctb-order">{idx + 1}</span>
+                <span className="gn-ctb-name">{actor.displayName}</span>
+                <span className="gn-ctb-hp">
                   {Math.ceil((actor.hp / Math.max(1, actor.maxHp)) * 100)}%
                 </span>
               </div>
@@ -205,31 +230,105 @@ export const GunnyTopBar = memo(function GunnyTopBar({
         </div>
       </div>
 
-      {/* Boss Raid Health Bar & Mechanic Alert Banner */}
+      {/* Upgraded Multi-Phase Boss Raid Health Bar */}
       {bossActor && bossSpec ? (
-        <div className='gn-boss-bar'>
-          <div className='gn-boss-bar-head'>
-            <span className='gn-boss-name'>
-              BOSS: {bossActor.displayName} ({bossSpec.titleVi})
-            </span>
-            <span className='gn-boss-hp-num'>
+        <div
+          className={`gn-boss-bar ${bossActor.bossEnraged ? 'is-enraged' : ''}`}
+        >
+          <div className="gn-boss-bar-head">
+            <div className="gn-boss-title-wrap">
+              <span className="gn-boss-name">
+                BOSS: {bossActor.displayName}
+              </span>
+              <span className="gn-boss-pill">
+                Pha {bossActor.bossPhase ?? 1}/{bossActor.bossMaxPhases ?? phaseNotches.length + 1}
+              </span>
+              {bossActor.bossEnraged ? (
+                <span className="gn-boss-pill gn-boss-pill--enrage">
+                  CUỒNG NỘ
+                </span>
+              ) : null}
+              {pveModeSpec && gameState.pveMode !== 'campaign' ? (
+                <span className="gn-boss-pill gn-boss-pill--mode">
+                  {pveModeSpec.shortLabel}
+                </span>
+              ) : null}
+              {gameState.bossWaveTotal && gameState.bossWaveTotal > 1 ? (
+                <span className="gn-boss-pill gn-boss-pill--mode">
+                  Đợt {gameState.bossWaveIndex ?? 1}/{gameState.bossWaveTotal}
+                </span>
+              ) : null}
+              {gameState.raidTurnLimit ? (
+                <span className="gn-boss-pill gn-boss-pill--timer">
+                  Lượt {gameState.raidTurnsUsed ?? 0}/{gameState.raidTurnLimit}
+                </span>
+              ) : null}
+              {(gameState.activeMutators ?? []).map((mutId) => (
+                <span key={mutId} className="gn-boss-pill gn-boss-pill--mutator">
+                  {GUNNY_MUTATORS[mutId]?.shortLabel ?? mutId}
+                </span>
+              ))}
+            </div>
+            <span className="gn-boss-hp-num">
               {bossActor.hp.toLocaleString('vi-VN')} /{' '}
               {bossActor.maxHp.toLocaleString('vi-VN')} HP
             </span>
           </div>
-          <div className='gn-boss-hp-track'>
+
+          <div className="gn-boss-hp-track">
             <div
-              className='gn-boss-hp-fill'
-              style={{
-                width: `${Math.max(
-                  0,
-                  Math.min(100, (bossActor.hp / Math.max(1, bossActor.maxHp)) * 100),
-                )}%`,
-              }}
+              className="gn-boss-hp-fill"
+              style={{ width: `${bossHpPct}%` }}
             />
+            {phaseNotches.map((pct) => (
+              <span
+                key={pct}
+                className="gn-boss-phase-notch"
+                style={{ left: `${pct}%` }}
+                title={`Ngưỡng chuyển pha ${pct}% HP`}
+              />
+            ))}
           </div>
+
+          {bossShieldHp > 0 || bossRageCharging ? (
+            <div className="gn-boss-subbars">
+              {bossShieldHp > 0 && bossShieldMax > 0 ? (
+                <div className="gn-boss-subbar text-sky-200">
+                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    Khiên {bossShieldHp}/{bossShieldMax}
+                  </span>
+                  <div className="gn-boss-subbar-track">
+                    <div
+                      className="gn-boss-shield-fill"
+                      style={{
+                        width: `${Math.min(100, (bossShieldHp / bossShieldMax) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+              {bossRageCharging ? (
+                <div className="gn-boss-subbar text-amber-200">
+                  <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    Phá Tụ Lực: {bossRageTaken}/{bossRageThreshold}
+                  </span>
+                  <div className="gn-boss-subbar-track">
+                    <div
+                      className="gn-boss-rage-fill"
+                      style={{
+                        width: `${Math.min(100, (bossRageTaken / Math.max(1, bossRageThreshold)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {gameState.bossBannerAlert ? (
-            <div className='gn-boss-alert'>{gameState.bossBannerAlert}</div>
+            <div className="gn-boss-alert">{gameState.bossBannerAlert}</div>
           ) : null}
         </div>
       ) : null}
@@ -247,7 +346,6 @@ export interface GunnyBottomConsoleProps {
   canAct: boolean;
 }
 
-/** Hold-to-repeat button: works the same for mouse, touch and pen. */
 function HoldButton({
   disabled,
   label,
@@ -265,8 +363,8 @@ function HoldButton({
 }) {
   return (
     <button
-      type='button'
-      className='gn-ctrl-btn'
+      type="button"
+      className="gn-ctrl-btn"
       disabled={disabled}
       aria-label={label}
       title={hint}
@@ -280,7 +378,6 @@ function HoldButton({
       onLostPointerCapture={onRelease}
       onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => {
-        // Keyboard and assistive activation arrives without a pointer.
         if (e.detail !== 0) return;
         onHold();
         onRelease();
@@ -330,10 +427,9 @@ export const GunnyBottomConsole = memo(function GunnyBottomConsole({
   }, [myActor]);
 
   return (
-    <section className='gn-console' aria-label='Bảng điều khiển pháo thủ'>
-      {/* Status & Last Battle Log Strip */}
-      <div className='gn-console-ticker'>
-        <span className='gn-turn-indicator'>
+    <section className="gn-console" aria-label="Bảng điều khiển pháo thủ">
+      <div className="gn-console-ticker">
+        <span className="gn-turn-indicator">
           {isReplayPlaying
             ? 'Đang bay đạn...'
             : isMyTurn
@@ -341,82 +437,78 @@ export const GunnyBottomConsole = memo(function GunnyBottomConsole({
               : `Đang chờ ${activeActor?.displayName ?? 'đối thủ'}...`}
         </span>
         {activeBuffSummary.length > 0 ? (
-          <div className='gn-buff-pills'>
+          <div className="gn-buff-pills">
             {activeBuffSummary.map((tag) => (
-              <span key={tag} className='gn-buff-pill'>
+              <span key={tag} className="gn-buff-pill">
                 {tag}
               </span>
             ))}
           </div>
         ) : null}
         {lastLog ? (
-          <span className='gn-log-latest' title={lastLog.text}>
+          <span className="gn-log-latest" title={lastLog.text}>
             {lastLog.text}
           </span>
         ) : null}
       </div>
 
-      {/* Item & Utility Skill Bar */}
       <GunnyItemBar
         actor={myActor}
         canAct={canAct}
         onUseItem={controller.useItem}
       />
 
-      {/* Main Artillery Cockpit */}
-      <div className='gn-cockpit'>
-        {/* Left: Move + Angle Dial */}
-        <div className='gn-cockpit-cluster'>
+      <div className="gn-cockpit">
+        <div className="gn-cockpit-cluster">
           <AngleDial
             aim={aim}
             minAngle={weapon.minAngle}
             maxAngle={weapon.maxAngle}
           />
 
-          <div className='gn-dpad'>
+          <div className="gn-dpad">
             <HoldButton
               disabled={!canAct}
-              label='Tăng góc bắn'
-              hint='Tăng góc (Mũi tên Lên / W)'
+              label="Tăng góc bắn"
+              hint="Tăng góc (Mũi tên Lên / W)"
               onHold={() => aim.holdAngle(1, performance.now())}
               onRelease={() => aim.holdAngle(0, performance.now())}
             >
-              <ChevronUp className='h-5 w-5' />
+              <ChevronUp className="h-5 w-5" />
             </HoldButton>
-            <div className='gn-dpad-mid'>
+            <div className="gn-dpad-mid">
               <HoldButton
                 disabled={!canAct}
-                label='Di chuyển trái'
-                hint='Di chuyển trái (A / Mũi tên Trái)'
+                label="Di chuyển trái"
+                hint="Di chuyển trái (A / Mũi tên Trái)"
                 onHold={() => controller.holdWalk(-1)}
                 onRelease={() => controller.releaseWalk(-1)}
               >
-                <ChevronLeft className='h-5 w-5' />
+                <ChevronLeft className="h-5 w-5" />
               </HoldButton>
               <HoldButton
                 disabled={!canAct}
-                label='Di chuyển phải'
-                hint='Di chuyển phải (D / Mũi tên Phải)'
+                label="Di chuyển phải"
+                hint="Di chuyển phải (D / Mũi tên Phải)"
                 onHold={() => controller.holdWalk(1)}
                 onRelease={() => controller.releaseWalk(1)}
               >
-                <ChevronRight className='h-5 w-5' />
+                <ChevronRight className="h-5 w-5" />
               </HoldButton>
             </div>
             <HoldButton
               disabled={!canAct}
-              label='Giảm góc bắn'
-              hint='Giảm góc (Mũi tên Xuống / S)'
+              label="Giảm góc bắn"
+              hint="Giảm góc (Mũi tên Xuống / S)"
               onHold={() => aim.holdAngle(-1, performance.now())}
               onRelease={() => aim.holdAngle(0, performance.now())}
             >
-              <ChevronDown className='h-5 w-5' />
+              <ChevronDown className="h-5 w-5" />
             </HoldButton>
           </div>
         </div>
 
-        {/* Center: Iconic Graduated Power Gauge + Energy Bar */}
-        <div className='gn-gauges'>
+        <div className="gn-gauges">
           <PowerMeter aim={aim} lastPower={myActor?.lastPower ?? null} />
           <EnergyMeter
             walker={walker}
@@ -424,10 +516,9 @@ export const GunnyBottomConsole = memo(function GunnyBottomConsole({
           />
         </div>
 
-        {/* Right: POW Rage Orb + Hold-to-Fire BẮN + Skip */}
-        <div className='gn-fire-cluster'>
+        <div className="gn-fire-cluster">
           <button
-            type='button'
+            type="button"
             className={`gn-pow-orb ${powReady ? 'is-ready' : ''} ${
               myActor?.powActive ? 'is-active' : ''
             }`}
@@ -435,12 +526,9 @@ export const GunnyBottomConsole = memo(function GunnyBottomConsole({
             onClick={controller.togglePow}
             title={`Nộ khí POW (${myActor?.dander ?? 0}/200) - Phím B`}
           >
-            <span
-              className='gn-pow-fill'
-              style={{ height: `${danderPct}%` }}
-            />
-            <span className='gn-pow-text'>
-              <Flame className='h-4 w-4' />
+            <span className="gn-pow-fill" style={{ height: `${danderPct}%` }} />
+            <span className="gn-pow-text">
+              <Flame className="h-4 w-4" />
               <span>POW</span>
               <small>{myActor?.dander ?? 0}</small>
             </span>
@@ -449,13 +537,13 @@ export const GunnyBottomConsole = memo(function GunnyBottomConsole({
           <FireButton aim={aim} canAct={canAct} />
 
           <button
-            type='button'
-            className='gn-skip-btn'
+            type="button"
+            className="gn-skip-btn"
             disabled={!canAct}
             onClick={controller.skipTurn}
-            title='Bỏ lượt (+40 Nộ, chỉ +100 Delay) - Phím P'
+            title="Bỏ lượt (+40 Nộ, chỉ +100 Delay) - Phím P"
           >
-            <SkipForward className='h-4 w-4' />
+            <SkipForward className="h-4 w-4" />
             <span>Bỏ (P)</span>
           </button>
         </div>

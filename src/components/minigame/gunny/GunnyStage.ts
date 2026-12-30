@@ -10,6 +10,10 @@ import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 
 import { FrameGovernor } from '@/components/minigame/gunny/frameGovernor';
 import {
+  GunnyBossFxLayer,
+  renderHazardZones,
+} from '@/components/minigame/gunny/GunnyBossVfx';
+import {
   renderActor,
   renderCrystalWalls,
   renderProjectile,
@@ -51,6 +55,7 @@ interface DisplayedActor {
 export class GunnyStage {
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly particles = new GunnyParticleSystem();
+  private readonly bossFx = new GunnyBossFxLayer();
   private readonly backdrop = new GunnyBackdropLayer();
   private readonly governor = new FrameGovernor();
   private readonly displayed = new Map<string, DisplayedActor>();
@@ -258,6 +263,7 @@ export class GunnyStage {
       simDt = dt * 0.08;
     }
     this.particles.update(simDt, GUNNY_MAPS[state.mapId], state.wind);
+    this.bossFx.update(simDt);
 
     if (this.shot && this.shot.playback !== controller.playback) {
       this.shot = null;
@@ -272,6 +278,7 @@ export class GunnyStage {
         this.particles,
         surface,
         juice,
+        this.bossFx,
       );
     }
     this.shot?.update(simDt * 1000);
@@ -448,6 +455,13 @@ export class GunnyStage {
     this.drawSweepWarning(ctx, timeSec);
     this.surface?.draw(ctx);
     renderAbyssMist(ctx, state.mapId, timeSec);
+    renderHazardZones(
+      ctx,
+      state.hazardZones,
+      this.actors.find((a) => a.playerType === 'boss' && a.alive),
+      timeSec,
+      spriteScale,
+    );
     renderCrystalWalls(ctx, shot?.walls ?? state.crystalWalls, timeSec);
     this.drawActors(ctx, timeSec, spriteScale);
     if (shot) {
@@ -464,9 +478,11 @@ export class GunnyStage {
         );
       }
     }
+    this.bossFx.renderWorld(ctx, timeSec);
     this.particles.renderWorldEffects(ctx, spriteScale);
 
     ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+    this.bossFx.renderScreenTint(ctx, viewW, viewH);
     this.particles.renderScreenBanners(ctx, viewW, viewH, pixelScale);
   }
 

@@ -1,14 +1,23 @@
 'use client';
 
-import { Flame, MapPin, Shield, Skull, Swords } from 'lucide-react';
+import { Flame, MapPin, Shield, Skull, Sparkles, Swords } from 'lucide-react';
 import React from 'react';
 
 import {
   GUNNY_BOSS_LIST,
   GUNNY_BOSSES,
-  GUNNY_MAPS,
-} from '@/lib/minigame/gunny/maps';
-import type { AvatarId, BossId, WeaponId } from '@/lib/minigame/gunny/types';
+} from '@/lib/minigame/gunny/bossCatalog';
+import {
+  GUNNY_PVE_MODE_LIST,
+  GUNNY_PVE_MODES,
+} from '@/lib/minigame/gunny/bossModes';
+import { GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
+import type {
+  AvatarId,
+  BossId,
+  GunnyPveMode,
+  WeaponId,
+} from '@/lib/minigame/gunny/types';
 import {
   GUNNY_AVATAR_LIST,
   GUNNY_AVATARS,
@@ -16,6 +25,13 @@ import {
   GUNNY_WEAPONS,
 } from '@/lib/minigame/gunny/weapons';
 import { cn } from '@/lib/utils';
+
+export type GunnyBossPartyPreset =
+  | 'solo'
+  | 'coop_2_bot'
+  | 'coop_3_bot'
+  | 'coop_4_bot'
+  | 'online_coop';
 
 export interface GunnyArmorySectionProps {
   selectedWeapon: WeaponId;
@@ -74,7 +90,8 @@ export function GunnyArmorySection({
             Kho Vũ Khí & Nhân Vật (Armory)
           </h2>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Trang bị dùng chung cho Solo AI, Phó Bản Boss và Phòng Online PvP
+            Trang bị dùng chung cho Solo AI, 5 Chế Độ Boss PvE và Phòng Online
+            tối đa 4 người
           </p>
         </div>
         <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-extrabold text-amber-800 dark:text-amber-200">
@@ -83,7 +100,6 @@ export function GunnyArmorySection({
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: 8 Weapons + 4 Avatars */}
         <div className="space-y-4 lg:col-span-7">
           <div>
             <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-[var(--ink-secondary)]">
@@ -165,7 +181,6 @@ export function GunnyArmorySection({
           </div>
         </div>
 
-        {/* Right: Selected Weapon Spec & POW Tooltip Box */}
         <div className="flex flex-col justify-between gap-4 rounded-2xl border border-amber-500/35 bg-[var(--surface-elevated)] p-4 sm:p-5 lg:col-span-5">
           <div className="space-y-4">
             <div className="flex items-center gap-3.5">
@@ -267,64 +282,78 @@ export function GunnyArmorySection({
 export interface GunnyBossRaidSectionProps {
   sectionRef: React.RefObject<HTMLElement>;
   selectedBoss: BossId;
-  partyMode: 'solo' | 'coop_bot' | 'online_coop';
+  pveMode: GunnyPveMode;
+  bossRushCount: 3 | 5;
+  partyMode: GunnyBossPartyPreset;
   busyAction: string | null;
   onSelectBoss: (id: BossId) => void;
-  onSelectPartyMode: (mode: 'solo' | 'coop_bot' | 'online_coop') => void;
+  onSelectPveMode: (mode: GunnyPveMode) => void;
+  onSelectBossRushCount: (count: 3 | 5) => void;
+  onSelectPartyMode: (mode: GunnyBossPartyPreset) => void;
   onLaunch: () => void;
 }
+
+const PARTY_OPTIONS: ReadonlyArray<{
+  id: GunnyBossPartyPreset;
+  label: string;
+}> = [
+  { id: 'solo', label: 'Đơn Thương (1P)' },
+  { id: 'coop_2_bot', label: 'Đội AI 2P' },
+  { id: 'coop_3_bot', label: 'Đội AI 3P' },
+  { id: 'coop_4_bot', label: 'Đội AI 4P' },
+  { id: 'online_coop', label: 'Co-op 4P Online' },
+];
 
 export function GunnyBossRaidSection({
   sectionRef,
   selectedBoss,
+  pveMode,
+  bossRushCount,
   partyMode,
   busyAction,
   onSelectBoss,
+  onSelectPveMode,
+  onSelectBossRushCount,
   onSelectPartyMode,
   onLaunch,
 }: GunnyBossRaidSectionProps) {
   const bossSpec = GUNNY_BOSSES[selectedBoss] ?? GUNNY_BOSSES.ant_queen;
+  const modeSpec = GUNNY_PVE_MODES[pveMode] ?? GUNNY_PVE_MODES.campaign;
 
   return (
     <section
       ref={sectionRef}
       className="rounded-3xl border-2 border-rose-500/35 bg-[var(--surface-card)] p-5 shadow-md sm:p-6"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-600 to-orange-600 text-white shadow-sm">
             <Skull className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
             <h2 className="text-xl font-black tracking-tight text-[var(--ink-primary)]">
-              Phó Bản Boss PvE (3 Ải Kinh Điển)
+              Phó Bản Boss PvE (5 Ải · 5 Chế Độ · Tối Đa 4 Người)
             </h2>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Chinh phục Kiến Chúa, Vua Gà Gulu và Vua Bom Mathias: chơi đơn,
-              kèm Đồng đội AI hoặc tạo phòng Co-op 2 người Online
+              Chinh phục 5 đại Boss từ Kiến Chúa đến Hắc Long Hủy Diệt theo đội
+              1-4 xạ thủ (cân bằng động HP/Khiên/Delay)
             </p>
           </div>
         </div>
 
         <div
           role="group"
-          aria-label="Chọn hình thức đi Phó Bản Boss"
+          aria-label="Chọn quy mô đội hình Phó Bản Boss"
           className="flex flex-wrap gap-1.5"
         >
-          {(
-            [
-              { id: 'solo', label: 'Đơn Thương (1P)' },
-              { id: 'coop_bot', label: 'Co-op + Bot AI' },
-              { id: 'online_coop', label: 'Co-op 2P Online' },
-            ] as const
-          ).map((opt) => (
+          {PARTY_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               aria-pressed={partyMode === opt.id}
               onClick={() => onSelectPartyMode(opt.id)}
               className={cn(
-                'min-h-[44px] rounded-xl border px-3 text-xs font-extrabold transition',
+                'min-h-[42px] rounded-xl border px-3 text-xs font-extrabold transition',
                 partyMode === opt.id
                   ? 'border-rose-600 bg-rose-600 text-white shadow-sm'
                   : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:border-rose-500/50',
@@ -336,10 +365,76 @@ export function GunnyBossRaidSection({
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* 5 PvE Boss Modes Selector */}
+      <div className="mt-4 space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[var(--ink-primary)]">
+            <Sparkles className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
+            Chọn Chế Độ Săn Boss PvE
+          </span>
+          {pveMode === 'boss_rush' ? (
+            <div className="flex items-center gap-1.5">
+              {([3, 5] as const).map((cnt) => (
+                <button
+                  key={cnt}
+                  type="button"
+                  aria-pressed={bossRushCount === cnt}
+                  onClick={() => onSelectBossRushCount(cnt)}
+                  className={cn(
+                    'min-h-[34px] rounded-lg border px-2.5 text-[11px] font-extrabold transition',
+                    bossRushCount === cnt
+                      ? 'border-rose-500 bg-rose-600 text-white'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-secondary)]',
+                  )}
+                >
+                  {cnt === 3 ? '3 Boss (Ải 1-3 · 1.55x)' : '5 Boss (Toàn Bộ · 1.85x)'}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
+              {modeSpec.descVi}
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {GUNNY_PVE_MODE_LIST.map((m) => {
+            const active = pveMode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelectPveMode(m.id)}
+                className={cn(
+                  'flex min-h-[58px] flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition',
+                  active
+                    ? 'border-rose-500 bg-rose-500/15 ring-1 ring-rose-500/40'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface-card)] hover:border-rose-500/40',
+                )}
+              >
+                <span className="text-xs font-black text-[var(--ink-primary)]">
+                  {m.shortLabel}
+                </span>
+                <span
+                  className="text-[10px] font-extrabold"
+                  style={{ color: m.accentColor }}
+                >
+                  {m.badgeVi}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 5 Boss Stage Cards */}
+      <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-5">
         {GUNNY_BOSS_LIST.map((boss) => {
           const active = selectedBoss === boss.id;
           const arena = GUNNY_MAPS[boss.mapId];
+          const phases = boss.phaseThresholds.length + 1;
           return (
             <button
               key={boss.id}
@@ -347,65 +442,62 @@ export function GunnyBossRaidSection({
               aria-pressed={active}
               onClick={() => onSelectBoss(boss.id)}
               className={cn(
-                'flex flex-col justify-between gap-3 rounded-2xl border-2 p-4 text-left transition',
+                'flex flex-col justify-between gap-2.5 rounded-2xl border-2 p-3.5 text-left transition',
                 active
                   ? 'border-rose-500 bg-rose-500/10 shadow-md ring-2 ring-rose-500/25'
                   : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:border-amber-500/50',
               )}
             >
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
+              <div className="space-y-2.5">
+                <div className="flex items-start gap-2.5">
                   <img
                     src={boss.spriteUrl}
                     alt={boss.nameVi}
-                    width={76}
-                    height={76}
-                    className="h-[76px] w-[76px] shrink-0 rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-slate-900/80 to-slate-800/80 object-contain p-1"
+                    width={64}
+                    height={64}
+                    className="h-16 w-16 shrink-0 rounded-xl border border-[var(--border-subtle)] bg-gradient-to-br from-slate-900/85 to-slate-800/85 object-contain p-1"
                   />
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-black text-rose-700 dark:text-rose-300">
                         Ải {boss.stageNumber}
                       </span>
-                      <span className="font-mono rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-200">
-                        {boss.maxHp.toLocaleString('vi-VN')} HP
+                      <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-sky-700 dark:text-sky-300">
+                        {phases} Pha
                       </span>
                     </div>
-                    <h3 className="text-base font-black text-[var(--ink-primary)]">
+                    <h3 className="truncate text-sm font-black text-[var(--ink-primary)]">
                       {boss.nameVi}
                     </h3>
-                    <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
-                      <MapPin className="h-3 w-3" aria-hidden="true" />
-                      {arena.nameVi} · Quái: {boss.minionNameVi}
+                    <p className="font-mono text-[11px] font-extrabold text-amber-800 dark:text-amber-300">
+                      {boss.maxHp.toLocaleString('vi-VN')} HP gốc
                     </p>
                   </div>
                 </div>
 
-                <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                  {boss.descVi}
+                <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                  <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{arena.nameVi}</span>
                 </p>
 
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-                  <span className="font-extrabold text-rose-700 dark:text-rose-300">
-                    Cơ chế:{' '}
-                  </span>
-                  {boss.mechanicsSummaryVi[0]}
-                </div>
+                <p className="line-clamp-3 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                  {boss.descVi}
+                </p>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-xs font-extrabold">
+              <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-[11px] font-extrabold">
                 <span className="text-amber-700 dark:text-amber-300">
-                  Thưởng +{boss.rewardScore.toLocaleString('vi-VN')} điểm
+                  +{boss.rewardScore.toLocaleString('vi-VN')}đ
                 </span>
                 <span
                   className={cn(
-                    'rounded-lg px-2.5 py-1 text-[11px]',
+                    'rounded-lg px-2 py-0.5 text-[10px]',
                     active
                       ? 'bg-rose-600 text-white'
                       : 'bg-[var(--surface-card)] text-[var(--ink-secondary)]',
                   )}
                 >
-                  {active ? 'Đang chọn' : 'Chọn Boss'}
+                  {active ? 'Đang chọn' : 'Chọn'}
                 </span>
               </div>
             </button>
@@ -420,16 +512,18 @@ export function GunnyBossRaidSection({
             aria-hidden="true"
           />
           <span>
-            Đang chọn:{' '}
+            Chế độ:{' '}
             <strong className="text-[var(--ink-primary)]">
-              {bossSpec.nameVi}
+              {modeSpec.nameVi}
             </strong>{' '}
-            ({GUNNY_MAPS[bossSpec.mapId].nameVi}) ·{' '}
-            {partyMode === 'solo'
-              ? 'Đơn Thương 1P'
-              : partyMode === 'coop_bot'
-                ? 'Co-op 2P (kèm Đồng đội AI)'
-                : 'Tạo Phòng Online Co-op 2 Người'}
+            · Boss:{' '}
+            <strong className="text-[var(--ink-primary)]">
+              {pveMode === 'boss_rush'
+                ? `Liên Hoàn ${bossRushCount} Boss`
+                : bossSpec.nameVi}
+            </strong>{' '}
+            ·{' '}
+            {PARTY_OPTIONS.find((o) => o.id === partyMode)?.label}
           </span>
         </div>
         <button
@@ -441,7 +535,9 @@ export function GunnyBossRaidSection({
           <Swords className="h-4 w-4" aria-hidden="true" />
           {busyAction === 'gunny_boss'
             ? 'Đang mở cổng Phó Bản...'
-            : `Vào Phó Bản ${bossSpec.nameVi}`}
+            : pveMode === 'boss_rush'
+              ? `Vào Liên Hoàn ${bossRushCount} Boss`
+              : `Vào Phó Bản ${bossSpec.nameVi}`}
         </button>
       </div>
     </section>

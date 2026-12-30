@@ -37,6 +37,8 @@ import type {
   BossId,
   GunnyGameState,
   GunnyMatchFinishSummary,
+  GunnyPveMode,
+  GunnyPvpFormat,
   MapId,
   WeaponId,
 } from '@/lib/minigame/gunny/types';
@@ -54,6 +56,11 @@ import { useGunnyKeyboard } from '@/components/minigame/gunny/useGunnyKeyboard';
 
 export interface GunnyGameShellProps {
   mode: 'solo_pvp' | 'boss_raid' | 'online_pvp';
+  pvpFormat?: GunnyPvpFormat;
+  pveMode?: GunnyPveMode;
+  bossRushCount?: 3 | 5;
+  maxPlayers?: 1 | 2 | 3 | 4;
+  allyBotCount?: 0 | 1 | 2 | 3;
   initialState?: GunnyGameState;
   initialVerifiedResult?: GameResultEnvelope | null;
   roomId?: string;
@@ -64,7 +71,7 @@ export interface GunnyGameShellProps {
   bossId?: BossId;
   weaponId: WeaponId;
   avatarId: AvatarId;
-  teamSize?: 1 | 2;
+  teamSize?: 1 | 2 | 3 | 4;
   botDifficulty?: 'easy' | 'medium' | 'hard';
   playerName: string;
   isGuest: boolean;
@@ -95,6 +102,11 @@ const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 export function GunnyGameShell(props: GunnyGameShellProps) {
   const {
     mode,
+    pvpFormat,
+    pveMode,
+    bossRushCount,
+    maxPlayers,
+    allyBotCount,
     initialState,
     initialVerifiedResult = null,
     roomId,
@@ -129,6 +141,11 @@ export function GunnyGameShell(props: GunnyGameShellProps) {
     () =>
       createGunnyMatch({
         mode: mode === 'online_pvp' ? 'solo_pvp' : mode,
+        pvpFormat,
+        pveMode,
+        bossRushCount,
+        maxPlayers,
+        allyBotCount,
         mapId,
         bossId,
         playerName,
@@ -140,14 +157,19 @@ export function GunnyGameShell(props: GunnyGameShellProps) {
         botDifficulty,
       }),
     [
+      allyBotCount,
       avatarId,
       bossId,
+      bossRushCount,
       botDifficulty,
       isGuest,
       mapId,
+      maxPlayers,
       mode,
       myPlayerId,
       playerName,
+      pveMode,
+      pvpFormat,
       teamSize,
       weaponId,
     ],

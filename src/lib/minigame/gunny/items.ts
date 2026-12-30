@@ -160,17 +160,17 @@ export function applyUseItem(
           a.alive &&
           a.team === actor.team &&
           a.id !== actor.id &&
-          Math.hypot(a.x - actor.x, a.y - actor.y) <= 280,
+          Math.hypot(a.x - actor.x, a.y - actor.y) <= 260,
       );
       if (nearbyAllies.length > 0) {
-        actor.hp = Math.min(actor.maxHp, actor.hp + 280);
+        actor.hp = Math.min(actor.maxHp, actor.hp + 300);
         for (const ally of nearbyAllies) {
-          ally.hp = Math.min(ally.maxHp, ally.hp + 280);
+          ally.hp = Math.min(ally.maxHp, ally.hp + 300);
         }
         pushBattleLog(
           state,
           'item',
-          `${actor.displayName} dùng Thiên Sứ Hồi Máu (+280 HP cho đồng đội gần)!`,
+          `${actor.displayName} dùng Thiên Sứ Hồi Máu (+300 HP cho ${nearbyAllies.length} đồng đội trong 260px)!`,
           actor.id,
         );
       } else {
@@ -268,4 +268,30 @@ export function toggleActorPow(
     actor.id,
   );
   return { ok: true };
+}
+
+/** Inter-wave Boss Rush recovery: +40% MaxHP team heal and +1 utility charge. */
+export function refillSquadForNextWave(state: GunnyGameState): void {
+  const utilityIds: ItemId[] = [
+    'frost',
+    'heal',
+    'hide',
+    'guide',
+    'pierce',
+    'no_hole',
+    'vane',
+  ];
+  for (const actor of state.actors) {
+    if (!actor.alive || actor.team !== 1) continue;
+    const healAmt = Math.round(actor.maxHp * 0.4);
+    actor.hp = Math.min(actor.maxHp, actor.hp + healAmt);
+    actor.statuses.burnTurns = 0;
+    actor.statuses.sealTurns = 0;
+    actor.statuses.frozenTurns = 0;
+    for (const id of utilityIds) {
+      const cap = GUNNY_ITEMS[id].maxCharges ?? 2;
+      const cur = actor.itemCharges[id] ?? 0;
+      actor.itemCharges[id] = Math.min(cap + 1, cur + 1);
+    }
+  }
 }

@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import React from 'react';
 
-import { GUNNY_BOSS_LIST } from '@/lib/minigame/gunny/maps';
+import { GUNNY_BOSS_LIST } from '@/lib/minigame/gunny/bossCatalog';
+import { GUNNY_PVE_MODE_LIST } from '@/lib/minigame/gunny/bossModes';
 import {
   GUNNY_COMBO_ITEMS,
   GUNNY_UTILITY_ITEMS,
@@ -72,7 +73,7 @@ export function GunnyRulesSection() {
               Cẩm Nang Gunny II HD
             </span>
             <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Hướng Dẫn Bắn Tọa Độ, Combo 16 Đạo Cụ & 3 Phó Bản Boss
+              Hướng Dẫn Bắn Tọa Độ 4P, 16 Đạo Cụ & 5 Phó Bản Boss
             </h2>
             <p className="text-sm leading-relaxed text-sky-100/90">
               Mọi công thức Gió / Góc / Lực, hàng đợi Delay CTB, sát thương bạo
@@ -196,16 +197,40 @@ export function GunnyRulesSection() {
           </div>
           <div>
             <h3 className="text-lg font-black text-[var(--ink-primary)]">
-              Chiến Thuật 3 Phó Bản Boss Huyền Thoại
+              5 Chế Độ Săn Boss PvE & Chiến Thuật 5 Đại Boss (1-4 Người)
             </h3>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Nắm bắt chu kỳ ra chiêu để né đòn hủy diệt, phá băng đồng đội và
-              ngắt tụ lực Boss
+              Boss tự động cân bằng HP, Khiên Năng Lượng và ngưỡng phá tụ lực
+              theo quy mô đội 1-4 xạ thủ
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {GUNNY_PVE_MODE_LIST.map((m) => (
+            <div
+              key={m.id}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <strong className="text-xs font-black text-[var(--ink-primary)]">
+                  {m.shortLabel}
+                </strong>
+                <span
+                  className="text-[10px] font-extrabold"
+                  style={{ color: m.accentColor }}
+                >
+                  {m.badgeVi}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                {m.descVi}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {GUNNY_BOSS_LIST.map((boss) => (
             <article
               key={boss.id}

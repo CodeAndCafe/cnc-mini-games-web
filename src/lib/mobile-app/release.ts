@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.2-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.3-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.2',
-  versionCode: 3,
+  versionName: '1.0.3',
+  versionCode: 4,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T05:44:43Z',
-  fileName: 'cnc-mini-games-v1.0.2-release.apk',
+  publishedAt: '2026-12-30T06:19:25Z',
+  fileName: 'cnc-mini-games-v1.0.3-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 5_348_306,
-  sha256: 'db77e88740e9ea04f375b0c1186d14b63517e8dce6469f0343e1badb5b68be34',
+  sizeBytes: 5_490_118,
+  sha256: 'fe275de2051028c813dd447fe152a7060c40806f981d51c0c7df708d307b0c7f',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Nâng cấp toàn diện Mèo Nổ Đại Chiến HD với bộ 25/25 lá bài vẽ tay phong cách comic bản gốc (Mèo Nổ, Gỡ Bom, NOPE, Mèo Taco, Mèo Dưa Hấu, Mèo Khoai Tây, Mèo Râu Rậm, Mèo Cầu Vồng, Mèo Trần Truồng, Bom Nguyên Tử...) cùng khung bài comic sắc nét.',
-      'Lột xác đồ họa Đặt Boom Đại Chiến HD với 6 nhân vật người 2D phong cách anime chibi, 9 quái vật & 3 Boss 2D riêng biệt, 7 nền đấu trường vẽ tay độ phân giải 960x704 cùng tường nổi 2.5D, sóng xung kích, vết cháy sém và hạt hiệu ứng môi trường.',
-      'Thiết kế lại trang chủ dạng Danh Sách Game trực quan kèm bộ lọc thể loại, vào riêng sảnh từng game có nút Quay lại Danh sách game, nút Đổi game nhanh, hỗ trợ nút Back Android và đóng gói offline trọn bộ 129 tài nguyên đồ họa .webp.',
+      'Nâng cấp lớn Gunny II Boss ải 3 Vua Bom Mathias (3 pha chiến đấu, Khiên Dung Nham, Mưa Thiên Thạch, Tia Laser Dung Nham, Cuồng Nộ 2 hành động và cơ chế phá nộ chuẩn điểm yếu) kèm chuỗi hiệu ứng VFX/SFX chiến trường mới.',
+      'Bổ sung 2 Boss huyền thoại mới với sprite vẽ tay độ phân giải cao: Nữ Hoàng Băng Giá (ải 4, Băng Đảo Tuyết Sơn) và Hắc Long Hủy Diệt (ải 5, Cầu Treo Gà Rừng), cùng 5 chế độ Boss PvE (Chiến Dịch, Liên Đấu 3/5 Boss, Ác Mộng, Đột Kích 20 Lượt, Biến Thể Hỗn Loạn).',
+      'Mở rộng toàn game Gunny II lên tối đa 4 người chơi cho cả PvP (1v1, 2v2, 3P FFA, 4P FFA) và PvE Co-op 1-4 người có tự động cân bằng Boss theo đội hình, đóng gói offline trọn bộ 131 tài nguyên đồ họa .webp.',
     ],
   },
 };
@@ -89,7 +89,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '5.10 MB';
+    return '5.24 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

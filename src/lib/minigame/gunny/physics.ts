@@ -3,6 +3,7 @@ import type { GunnyTerrain } from '@/lib/minigame/gunny/terrain';
 import type {
   GunnyActorState,
   GunnyCrystalWall,
+  GunnyTeam,
   MapId,
 } from '@/lib/minigame/gunny/types';
 import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
@@ -159,7 +160,7 @@ export interface ProjectileSimInput {
   ball: BallPhysicsParams;
   controlBall?: boolean;
   shooterId: string;
-  shooterTeam: 1 | 2;
+  shooterTeam: GunnyTeam;
   ignoreEntities?: boolean;
   /** The Go engine probes terrain at whole pixels; set to match it exactly. */
   roundTerrainProbe?: boolean;

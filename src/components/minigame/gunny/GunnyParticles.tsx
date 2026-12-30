@@ -1,4 +1,4 @@
-import type { MapSpec } from '@/lib/minigame/gunny/types';
+import type { GunnyBallStyle, MapSpec } from '@/lib/minigame/gunny/types';
 import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 
 import {
@@ -151,30 +151,38 @@ export class GunnyParticleSystem {
   public spawnTrail(
     x: number,
     y: number,
-    style: 'normal' | 'pow' | 'fly' | 'frost' | 'acid' | 'boss_cannon',
+    style: GunnyBallStyle,
     color: string,
   ): void {
-    const count = style === 'pow' ? 3 : 1;
+    const count =
+      style === 'pow' || style === 'meteor' || style === 'dragon_fire' ? 3 : 1;
     for (let i = 0; i < count; i += 1) {
       this.particles.push({
         x: x + (Math.random() - 0.5) * 6,
         y: y + (Math.random() - 0.5) * 6,
         vx: (Math.random() - 0.5) * 28,
         vy: (Math.random() - 0.5) * 28 - 10,
-        size: style === 'pow' ? 6 + Math.random() * 5 : 3.5 + Math.random() * 3,
+        size:
+          style === 'pow' || style === 'meteor' || style === 'dragon_fire'
+            ? 6 + Math.random() * 5
+            : 3.5 + Math.random() * 3,
         color:
-          style === 'frost'
+          style === 'frost' || style === 'cryo'
             ? '#67e8f9'
             : style === 'acid'
               ? '#a3e635'
-              : style === 'fly'
-                ? '#e0f2fe'
-                : color,
+              : style === 'dragon_fire'
+                ? '#c084fc'
+                : style === 'meteor'
+                  ? '#f97316'
+                  : style === 'fly'
+                    ? '#e0f2fe'
+                    : color,
         alpha: 0.85,
-        life: style === 'pow' ? 0.42 : 0.28,
-        maxLife: style === 'pow' ? 0.42 : 0.28,
+        life: style === 'pow' || style === 'meteor' ? 0.42 : 0.28,
+        maxLife: style === 'pow' || style === 'meteor' ? 0.42 : 0.28,
         gravity: style === 'fly' ? 10 : -20,
-        kind: style === 'frost' ? 'ice' : 'spark',
+        kind: style === 'frost' || style === 'cryo' ? 'ice' : 'spark',
         rotation: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 6,
       });
@@ -185,7 +193,7 @@ export class GunnyParticleSystem {
     x: number,
     y: number,
     radius: number,
-    style: 'normal' | 'pow' | 'fly' | 'frost' | 'acid' | 'boss_cannon',
+    style: GunnyBallStyle,
     soilColor = '#92400e',
   ): void {
     const scale = Math.max(0.7, Math.min(1.8, radius / 38));
@@ -198,13 +206,15 @@ export class GunnyParticleSystem {
       vy: 0,
       size: Math.max(18, radius * 0.45),
       color:
-        style === 'frost'
+        style === 'frost' || style === 'cryo'
           ? '#38bdf8'
           : style === 'acid'
             ? '#84cc16'
-            : style === 'pow'
-              ? '#fde047'
-              : '#fb923c',
+            : style === 'dragon_fire'
+              ? '#c084fc'
+              : style === 'pow'
+                ? '#fde047'
+                : '#fb923c',
       alpha: 0.92,
       life: 0.36,
       maxLife: 0.36,
@@ -214,7 +224,7 @@ export class GunnyParticleSystem {
       spin: Math.max(220, radius * 6.5),
     });
 
-    if (style === 'frost') {
+    if (style === 'frost' || style === 'cryo') {
       for (let i = 0; i < 24; i += 1) {
         const ang = (Math.PI * 2 * i) / 24 + Math.random() * 0.2;
         const spd = 80 + Math.random() * 210;

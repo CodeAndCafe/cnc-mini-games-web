@@ -19,6 +19,13 @@ export type GunnySfxName =
   | 'item_use'
   | 'wind_shift'
   | 'boss_warning'
+  | 'boss_phase_roar'
+  | 'boss_laser'
+  | 'boss_meteor'
+  | 'boss_shield_break'
+  | 'boss_quake_heavy'
+  | 'boss_wave_fanfare'
+  | 'boss_telegraph'
   | 'walk_step'
   | 'victory_fanfare'
   | 'defeat_horn'
@@ -223,6 +230,80 @@ class GunnySoundEngine {
         }
         case 'boss_warning': {
           this.playChime(ctx, out, now, [220, 196, 220, 174.6], 0.11, 0.24);
+          break;
+        }
+        case 'boss_telegraph': {
+          this.playChime(ctx, out, now, [587.33, 440, 587.33], 0.08, 0.2);
+          break;
+        }
+        case 'boss_phase_roar': {
+          this.playBurstNoise(ctx, out, now, 0.55, 520, 0.36);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(155, now);
+          osc.frequency.exponentialRampToValueAtTime(52, now + 0.52);
+          gain.gain.setValueAtTime(0.34, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+          osc.connect(gain);
+          gain.connect(out);
+          osc.start(now);
+          osc.stop(now + 0.58);
+          this.playChime(ctx, out, now + 0.08, [220, 261.63, 329.63, 196], 0.09, 0.22);
+          break;
+        }
+        case 'boss_laser': {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(980, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.48);
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.connect(gain);
+          gain.connect(out);
+          osc.start(now);
+          osc.stop(now + 0.52);
+          this.playBurstNoise(ctx, out, now, 0.38, 1900, 0.24);
+          break;
+        }
+        case 'boss_meteor': {
+          this.playBurstNoise(ctx, out, now, 0.46, 620, 0.42);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(36, now + 0.42);
+          gain.gain.setValueAtTime(0.34, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+          osc.connect(gain);
+          gain.connect(out);
+          osc.start(now);
+          osc.stop(now + 0.48);
+          break;
+        }
+        case 'boss_shield_break': {
+          this.playBurstNoise(ctx, out, now, 0.24, 3400, 0.28);
+          this.playChime(ctx, out, now, [1318.51, 987.77, 783.99, 1046.5], 0.055, 0.24);
+          break;
+        }
+        case 'boss_quake_heavy': {
+          this.playBurstNoise(ctx, out, now, 0.58, 320, 0.44);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(24, now + 0.56);
+          gain.gain.setValueAtTime(0.42, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+          osc.connect(gain);
+          gain.connect(out);
+          osc.start(now);
+          osc.stop(now + 0.6);
+          break;
+        }
+        case 'boss_wave_fanfare': {
+          this.playChime(ctx, out, now, [392, 523.25, 659.25, 783.99, 1046.5], 0.09, 0.24);
           break;
         }
         case 'walk_step': {

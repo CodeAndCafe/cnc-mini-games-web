@@ -122,6 +122,21 @@ export function planBotTurn(
     tryQueueItem('heal');
   }
 
+  // 1.5 Dodge active telegraphed hazard zones if standing inside one
+  const hazardThreat = (state.hazardZones ?? []).find(
+    (z) =>
+      z.turnsLeft <= 1 &&
+      Math.abs(bot.x - z.x) <= (z.width ? z.width / 2 : z.radius) + 12,
+  );
+  if (hazardThreat && remainingEnergy >= 24) {
+    const dodgeDir: -1 | 1 = bot.x < hazardThreat.x ? -1 : 1;
+    const steps = Math.min(24, Math.floor(remainingEnergy / 2));
+    if (steps >= 6) {
+      actions.push({ type: 'move', direction: dodgeDir, steps });
+      remainingEnergy = Math.max(0, remainingEnergy - steps * 2);
+    }
+  }
+
   // 2. Hard Bot escapes deep craters via Paper Airplane Fly!
   if (
     difficulty === 'hard' &&

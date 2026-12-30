@@ -20,18 +20,26 @@ import {
 import React, { useState } from 'react';
 
 import {
+  GUNNY_BOSS_LIST,
   GUNNY_BOSSES,
-  GUNNY_MAP_LIST,
-  GUNNY_MAPS,
-} from '@/lib/minigame/gunny/maps';
+} from '@/lib/minigame/gunny/bossCatalog';
+import {
+  GUNNY_PVE_MODE_LIST,
+  GUNNY_PVE_MODES,
+} from '@/lib/minigame/gunny/bossModes';
+import { GUNNY_MAP_LIST, GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
 import type {
   AvatarId,
   BossId,
+  GunnyPveMode,
+  GunnyPvpFormat,
   GunnyRoomPlayerSummary,
   GunnyRoomSnapshot,
+  GunnyTeam,
   MapId,
   WeaponId,
 } from '@/lib/minigame/gunny/types';
+import { GUNNY_TEAM_COLORS } from '@/lib/minigame/gunny/types';
 import {
   GUNNY_AVATAR_LIST,
   GUNNY_AVATARS,
@@ -53,9 +61,12 @@ export interface GunnyWaitingLobbyProps {
     avatarId?: AvatarId;
     mapId?: MapId;
     bossId?: BossId;
-    team?: 1 | 2;
+    pvpFormat?: GunnyPvpFormat;
+    pveMode?: GunnyPveMode;
+    bossRushCount?: 3 | 5;
+    team?: GunnyTeam;
   }) => void;
-  onStartMatch: () => void;
+  onStartMatch: (options?: { fillBots?: boolean }) => void;
   onLeaveRoom: () => void;
   onDeleteRoom?: () => void;
 }
@@ -75,6 +86,7 @@ function PlayerSlotCard({
 }) {
   const weapon = GUNNY_WEAPONS[player.weaponId] ?? GUNNY_WEAPONS.luudan;
   const avatar = GUNNY_AVATARS[player.avatarId] ?? GUNNY_AVATARS.knight;
+  const seatColor = GUNNY_TEAM_COLORS[player.team] ?? '#38bdf8';
 
   return (
     <div
@@ -84,6 +96,7 @@ function PlayerSlotCard({
           ? 'border-sky-500/60 bg-sky-500/10 ring-1 ring-sky-500/30'
           : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)]',
       )}
+      style={{ borderLeftWidth: 4, borderLeftColor: seatColor }}
     >
       <div className="flex min-w-0 items-center gap-3">
         <div className="relative h-12 w-12 shrink-0 rounded-xl border border-[var(--border-subtle)] bg-gradient-to-br from-sky-500/15 to-amber-500/15 p-1">
@@ -163,6 +176,11 @@ export function GunnyWaitingLobby({
   const mapSpec = GUNNY_MAPS[room.mapId] ?? GUNNY_MAPS.bridge;
   const bossSpec = room.bossId ? GUNNY_BOSSES[room.bossId] : null;
   const isBossRaid = room.mode === 'boss_raid';
+  const isFfa =
+    !isBossRaid && (room.pvpFormat === 'ffa' || room.maxPlayers === 3);
+  const pveModeSpec = room.pveMode
+    ? GUNNY_PVE_MODES[room.pveMode]
+    : GUNNY_PVE_MODES.campaign;
 
   const team1Players = room.players.filter((p) => p.team === 1);
   const team2Players = room.players.filter((p) => p.team === 2);
@@ -170,12 +188,16 @@ export function GunnyWaitingLobby({
     ? room.maxPlayers
     : Math.max(1, Math.floor(room.maxPlayers / 2));
 
-  const canStart =
+  const hasOpenSeats = room.players.length < room.maxPlayers;
+  const canStartNow =
     isHost &&
     !starting &&
     (isBossRaid
       ? room.players.length >= 1
-      : team1Players.length >= 1 && team2Players.length >= 1);
+      : isFfa
+        ? room.players.length >= 2
+        : team1Players.length >= 1 && team2Players.length >= 1);
+  const canStartWithBots = isHost && !starting && hasOpenSeats;
 
   const scheduleTimeout = useManagedTimeouts();
 
@@ -231,26 +253,31 @@ export function GunnyWaitingLobby({
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                 {mapSpec.nameVi}
               </span>
-              {bossSpec ? (
+              {isBossRaid ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/55 bg-rose-500/25 px-3 py-1 text-xs font-extrabold text-rose-100">
                   <Skull className="h-3.5 w-3.5" aria-hidden="true" />
-                  {bossSpec.nameVi} ({bossSpec.maxHp.toLocaleString('vi-VN')}{' '}
-                  HP)
+                  {pveModeSpec.shortLabel}
+                  {bossSpec ? ` · ${bossSpec.nameVi}` : ''}
+                </span>
+              ) : isFfa ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/55 bg-emerald-500/25 px-3 py-1 text-xs font-extrabold text-emerald-100">
+                  Hỗn Chiến FFA ({room.maxPlayers}P)
                 </span>
               ) : null}
             </div>
 
             <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
               {isBossRaid
-                ? `Phó Bản ${bossSpec?.nameVi ?? 'Boss Co-op'}`
-                : `Đấu Trường PvP (${room.players.length}/${room.maxPlayers})`}
+                ? `Phó Bản ${bossSpec?.nameVi ?? 'Boss Co-op'} (${room.players.length}/${room.maxPlayers})`
+                : isFfa
+                  ? `Hỗn Chiến FFA (${room.players.length}/${room.maxPlayers})`
+                  : `Đấu Trường PvP (${room.players.length}/${room.maxPlayers})`}
             </h2>
             <p className="max-w-xl text-xs text-slate-100/90 sm:text-sm">
               {mapSpec.descVi}
             </p>
           </div>
 
-          {/* Room Code Copy Card */}
           <div className="flex flex-col items-stretch gap-2 rounded-2xl border border-amber-400/50 bg-slate-950/75 p-4 text-center backdrop-blur-md sm:min-w-[240px]">
             <span className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
               Mã Phòng Gunny
@@ -288,31 +315,20 @@ export function GunnyWaitingLobby({
         </div>
       </section>
 
-      {/* Team Slots Grid */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Team 1 (Blue or Boss Raiders) */}
-        <div className="space-y-3 rounded-2xl border-2 border-sky-500/35 bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
+      {/* Team / FFA Slots Grid */}
+      {isFfa ? (
+        <section className="space-y-3 rounded-2xl border-2 border-emerald-500/35 bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wide text-sky-700 dark:text-sky-300">
+            <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
               <Swords className="h-4 w-4" aria-hidden="true" />
-              {isBossRaid ? 'Đội Săn Boss (Co-op)' : 'Đội Xanh (Team 1)'} (
-              {team1Players.length}/{teamCap})
+              Đấu Trường Hỗn Chiến FFA ({room.players.length}/{room.maxPlayers} Xạ Thủ)
             </h3>
-            {!isBossRaid && myPlayer && myPlayer.team !== 1 ? (
-              <button
-                type="button"
-                disabled={updatingLoadout || team1Players.length >= teamCap}
-                onClick={() => onUpdateLoadout({ team: 1 })}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-500/45 bg-sky-500/10 px-3 text-xs font-extrabold text-sky-700 transition hover:bg-sky-500/20 disabled:opacity-45 dark:text-sky-300"
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-                Sang Đội Xanh
-              </button>
-            ) : null}
+            <span className="text-xs font-semibold text-[var(--ink-secondary)]">
+              Mỗi xạ thủ 1 phe riêng, sống sót cuối cùng chiến thắng!
+            </span>
           </div>
-
-          <div className="space-y-2.5">
-            {team1Players.map((player) => (
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {room.players.map((player) => (
               <PlayerSlotCard
                 key={player.id}
                 player={player}
@@ -320,81 +336,46 @@ export function GunnyWaitingLobby({
               />
             ))}
             {Array.from({
-              length: Math.max(0, teamCap - team1Players.length),
+              length: Math.max(0, room.maxPlayers - room.players.length),
             }).map((_, idx) => (
               <div
-                key={`t1-empty-${idx}`}
+                key={`ffa-empty-${idx}`}
                 className="bg-[var(--surface-elevated)]/50 flex min-h-[74px] items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border-strong)] p-3 text-xs text-[var(--ink-muted)]"
               >
                 <Sparkles
-                  className="h-4 w-4 text-sky-500/70"
+                  className="h-4 w-4 text-emerald-500/70"
                   aria-hidden="true"
                 />
-                <span>Đang chờ Xạ Thủ tham gia...</span>
+                <span>Ô trống (chờ bạn bè hoặc bù Bot AI khi bắt đầu)</span>
               </div>
             ))}
           </div>
-        </div>
-
-        {/* Team 2 (Red Team OR Boss Encounter Card) */}
-        {isBossRaid && bossSpec ? (
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-rose-500/40 bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
-            <div className="flex items-start gap-4">
-              <img
-                src={bossSpec.spriteUrl}
-                alt={bossSpec.nameVi}
-                width={96}
-                height={96}
-                className="h-24 w-24 shrink-0 rounded-2xl border border-rose-500/35 bg-gradient-to-br from-rose-500/15 to-amber-500/15 object-contain p-1.5"
-              />
-              <div className="min-w-0 space-y-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-700 dark:text-rose-300">
-                  <Skull className="h-3.5 w-3.5" aria-hidden="true" />
-                  {bossSpec.titleVi}
-                </span>
-                <h3 className="text-lg font-black text-[var(--ink-primary)]">
-                  {bossSpec.nameVi}
-                </h3>
-                <p className="font-mono text-xs font-extrabold text-amber-700 dark:text-amber-300">
-                  HP: {bossSpec.maxHp.toLocaleString('vi-VN')} · Quái:{' '}
-                  {bossSpec.minionNameVi}
-                </p>
-              </div>
-            </div>
-            <ul className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-xs text-[var(--ink-secondary)]">
-              {bossSpec.mechanicsSummaryVi.map((line, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span
-                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500"
-                    aria-hidden="true"
-                  />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <div className="space-y-3 rounded-2xl border-2 border-rose-500/35 bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
+        </section>
+      ) : (
+        <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {/* Team 1 (Blue or Boss Raiders 1-4P) */}
+          <div className="space-y-3 rounded-2xl border-2 border-sky-500/35 bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wide text-rose-700 dark:text-rose-300">
+              <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wide text-sky-700 dark:text-sky-300">
                 <Swords className="h-4 w-4" aria-hidden="true" />
-                Đội Đỏ (Team 2) ({team2Players.length}/{teamCap})
+                {isBossRaid ? 'Đội Săn Boss Co-op' : 'Đội Xanh (Team 1)'} (
+                {team1Players.length}/{teamCap})
               </h3>
-              {myPlayer && myPlayer.team !== 2 ? (
+              {!isBossRaid && myPlayer && myPlayer.team !== 1 ? (
                 <button
                   type="button"
-                  disabled={updatingLoadout || team2Players.length >= teamCap}
-                  onClick={() => onUpdateLoadout({ team: 2 })}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-500/45 bg-rose-500/10 px-3 text-xs font-extrabold text-rose-700 transition hover:bg-rose-500/20 disabled:opacity-45 dark:text-rose-300"
+                  disabled={updatingLoadout || team1Players.length >= teamCap}
+                  onClick={() => onUpdateLoadout({ team: 1 })}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-500/45 bg-sky-500/10 px-3 text-xs font-extrabold text-sky-700 transition hover:bg-sky-500/20 disabled:opacity-45 dark:text-sky-300"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  Sang Đội Đỏ
+                  Sang Đội Xanh
                 </button>
               ) : null}
             </div>
 
             <div className="space-y-2.5">
-              {team2Players.map((player) => (
+              {team1Players.map((player) => (
                 <PlayerSlotCard
                   key={player.id}
                   player={player}
@@ -402,31 +383,157 @@ export function GunnyWaitingLobby({
                 />
               ))}
               {Array.from({
-                length: Math.max(0, teamCap - team2Players.length),
+                length: Math.max(0, teamCap - team1Players.length),
               }).map((_, idx) => (
                 <div
-                  key={`t2-empty-${idx}`}
+                  key={`t1-empty-${idx}`}
                   className="bg-[var(--surface-elevated)]/50 flex min-h-[74px] items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border-strong)] p-3 text-xs text-[var(--ink-muted)]"
                 >
                   <Sparkles
-                    className="h-4 w-4 text-rose-500/70"
+                    className="h-4 w-4 text-sky-500/70"
                     aria-hidden="true"
                   />
-                  <span>Đang chờ đối thủ nhập mã phòng...</span>
+                  <span>Đang chờ Xạ Thủ tham gia (hoặc bù Bot AI)...</span>
                 </div>
               ))}
             </div>
           </div>
-        )}
-      </section>
 
-      {/* Live Loadout Switcher (Weapon + Avatar + Host Map Picker) */}
+          {/* Team 2 (Red Team OR Boss Encounter Card) */}
+          {isBossRaid && bossSpec ? (
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-rose-500/40 bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
+              <div className="flex items-start gap-4">
+                <img
+                  src={bossSpec.spriteUrl}
+                  alt={bossSpec.nameVi}
+                  width={96}
+                  height={96}
+                  className="h-24 w-24 shrink-0 rounded-2xl border border-rose-500/35 bg-gradient-to-br from-rose-500/15 to-amber-500/15 object-contain p-1.5"
+                />
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-700 dark:text-rose-300">
+                      <Skull className="h-3.5 w-3.5" aria-hidden="true" />
+                      {bossSpec.titleVi}
+                    </span>
+                    <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-extrabold text-sky-700 dark:text-sky-300">
+                      {pveModeSpec.shortLabel}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-black text-[var(--ink-primary)]">
+                    {bossSpec.nameVi}
+                  </h3>
+                  <p className="font-mono text-xs font-extrabold text-amber-700 dark:text-amber-300">
+                    HP gốc: {bossSpec.maxHp.toLocaleString('vi-VN')} · Quái:{' '}
+                    {bossSpec.minionNameVi}
+                  </p>
+                </div>
+              </div>
+              <ul className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-xs text-[var(--ink-secondary)]">
+                {bossSpec.mechanicsSummaryVi.map((line, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500"
+                      aria-hidden="true"
+                    />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="space-y-3 rounded-2xl border-2 border-rose-500/35 bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wide text-rose-700 dark:text-rose-300">
+                  <Swords className="h-4 w-4" aria-hidden="true" />
+                  Đội Đỏ (Team 2) ({team2Players.length}/{teamCap})
+                </h3>
+                {myPlayer && myPlayer.team !== 2 ? (
+                  <button
+                    type="button"
+                    disabled={updatingLoadout || team2Players.length >= teamCap}
+                    onClick={() => onUpdateLoadout({ team: 2 })}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-500/45 bg-rose-500/10 px-3 text-xs font-extrabold text-rose-700 transition hover:bg-rose-500/20 disabled:opacity-45 dark:text-rose-300"
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    Sang Đội Đỏ
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="space-y-2.5">
+                {team2Players.map((player) => (
+                  <PlayerSlotCard
+                    key={player.id}
+                    player={player}
+                    isMe={player.id === myActorId}
+                  />
+                ))}
+                {Array.from({
+                  length: Math.max(0, teamCap - team2Players.length),
+                }).map((_, idx) => (
+                  <div
+                    key={`t2-empty-${idx}`}
+                    className="bg-[var(--surface-elevated)]/50 flex min-h-[74px] items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border-strong)] p-3 text-xs text-[var(--ink-muted)]"
+                  >
+                    <Sparkles
+                      className="h-4 w-4 text-rose-500/70"
+                      aria-hidden="true"
+                    />
+                    <span>Đang chờ đối thủ nhập mã phòng...</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Live Loadout Switcher + Host Room Controls */}
       <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-black uppercase tracking-wider text-[var(--ink-primary)]">
             Đổi Vũ Khí & Nhân Vật Ngay Tại Phòng Chờ
           </h3>
-          {isHost && !isBossRaid ? (
+
+          {isHost && isBossRaid ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={room.bossId ?? 'mathias'}
+                disabled={updatingLoadout}
+                onChange={(e) => {
+                  const nextBoss = e.target.value as BossId;
+                  onUpdateLoadout({
+                    bossId: nextBoss,
+                    mapId: GUNNY_BOSSES[nextBoss].mapId,
+                  });
+                }}
+                aria-label="Chọn Boss Gunny"
+                className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-bold text-[var(--ink-primary)]"
+              >
+                {GUNNY_BOSS_LIST.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    Ải {b.stageNumber}: {b.nameVi}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={room.pveMode ?? 'campaign'}
+                disabled={updatingLoadout}
+                onChange={(e) =>
+                  onUpdateLoadout({ pveMode: e.target.value as GunnyPveMode })
+                }
+                aria-label="Chọn chế độ Boss PvE"
+                className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-bold text-[var(--ink-primary)]"
+              >
+                {GUNNY_PVE_MODE_LIST.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nameVi}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : isHost && !isBossRaid ? (
             <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--ink-secondary)]">
               <span>Đấu trường:</span>
               <select
@@ -436,7 +543,7 @@ export function GunnyWaitingLobby({
                   onUpdateLoadout({ mapId: e.target.value as MapId })
                 }
                 aria-label="Chọn bản đồ Gunny"
-                className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-bold text-[var(--ink-primary)]"
+                className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-bold text-[var(--ink-primary)]"
               >
                 {GUNNY_MAP_LIST.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -512,7 +619,6 @@ export function GunnyWaitingLobby({
           })}
         </div>
 
-        {/* Footer Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -537,18 +643,22 @@ export function GunnyWaitingLobby({
           </div>
 
           {isHost ? (
-            <div className="flex flex-wrap items-center gap-3">
-              {!canStart ? (
-                <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                  {isBossRaid
-                    ? 'Cần tối thiểu 1 xạ thủ để mở cổng Phó Bản'
-                    : 'Cần có ít nhất 1 xạ thủ ở mỗi đội (Xanh & Đỏ)'}
-                </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {canStartWithBots ? (
+                <button
+                  type="button"
+                  disabled={starting}
+                  onClick={() => onStartMatch({ fillBots: true })}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-600/15 px-4 text-xs font-extrabold text-emerald-700 transition hover:bg-emerald-600/25 disabled:opacity-45 dark:text-emerald-300"
+                >
+                  <Bot className="h-4 w-4" aria-hidden="true" />
+                  Bù Bot AI & Bắt Đầu ({room.maxPlayers}P)
+                </button>
               ) : null}
               <button
                 type="button"
-                disabled={!canStart}
-                onClick={onStartMatch}
+                disabled={!canStartNow}
+                onClick={() => onStartMatch()}
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-6 text-sm font-extrabold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Play className="h-4 w-4" aria-hidden="true" />

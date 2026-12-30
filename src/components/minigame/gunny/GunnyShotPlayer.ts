@@ -4,7 +4,11 @@ import type {
   GunnyPlayback,
 } from '@/lib/minigame/gunny/matchController';
 import { launchPositionOf } from '@/lib/minigame/gunny/prediction';
-import { playGunnySfx, playWeaponFireSfx } from '@/lib/minigame/gunny/soundFx';
+import {
+  type GunnySfxName,
+  playGunnySfx,
+  playWeaponFireSfx,
+} from '@/lib/minigame/gunny/soundFx';
 import type {
   GunnyActorState,
   GunnyBossEvent,
@@ -17,6 +21,7 @@ import type {
 import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 import { GUNNY_WEAPONS } from '@/lib/minigame/gunny/weapons';
 
+import type { GunnyBossFxLayer } from '@/components/minigame/gunny/GunnyBossVfx';
 import type { GunnyParticleSystem } from '@/components/minigame/gunny/GunnyParticles';
 import type { TerrainCanvasSurface } from '@/components/minigame/gunny/GunnyTerrainSurface';
 
@@ -73,6 +78,7 @@ export class GunnyShotPlayer {
     private readonly particles: GunnyParticleSystem,
     private readonly surface: TerrainCanvasSurface,
     private readonly juice: GunnyJuice,
+    private readonly bossFx?: GunnyBossFxLayer,
   ) {
     const { replay, pre } = playback;
     this.actors = pre.actors;
@@ -326,6 +332,14 @@ export class GunnyShotPlayer {
         // Someone falling into the abyss stays visible until out of sight.
         alive: hit.abyssKo ? true : hit.newHp > 0,
         statuses: after?.statuses ?? before.statuses,
+        bossShieldHp: after?.bossShieldHp ?? before.bossShieldHp,
+        bossRageState: after?.bossRageState ?? before.bossRageState,
+        bossRageDamageTaken:
+          after?.bossRageDamageTaken ?? before.bossRageDamageTaken,
+        bossWeakPointRect:
+          after?.bossWeakPointRect !== undefined
+            ? after.bossWeakPointRect
+            : before.bossWeakPointRect,
       });
     }
     this.announceHit(hit, x, y);
@@ -333,6 +347,15 @@ export class GunnyShotPlayer {
 
   private announceHit(hit: GunnyShotHit, x: number, y: number): void {
     const { particles } = this;
+    if (hit.shieldBroken) {
+      particles.spawnPopup(x, y - 34, 'VỠ KHIÊN!', '#38bdf8', {
+        scale: 1.25,
+        subtext: '+25% SÁT THƯƠNG',
+        stroke: '#0c4a6e',
+      });
+      playGunnySfx('boss_shield_break');
+      this.kick(14, 0.05);
+    }
     if (hit.abyssKo) {
       particles.spawnPopup(x, y - 10, 'ĐÀO HỐ KO!', '#fde047', {
         scale: 1.25,
@@ -372,42 +395,119 @@ export class GunnyShotPlayer {
     const { replay, post } = this.playback;
     if (!replay.bossEvents || replay.bossEvents.length === 0 || !post) return;
     this.walls = post.crystalWalls;
-    // Freshly summoned minions join the picture.
     const known = new Set(this.actors.map((a) => a.id));
     const joined = post.actors.filter((a) => !known.has(a.id));
     if (joined.length > 0) this.actors = [...this.actors, ...joined];
-    for (const event of replay.bossEvents) this.showBossEvent(event);
+    // Sync active/latest wave boss phase / shield / enraged visuals right as events trigger
+    const postBosses = post.actors.filter((a) => a.playerType === 'boss');
+    const bossPost =
+      postBosses.find((b) => b.alive) ?? postBosses[postBosses.length - 1];
+    if (bossPost) {
+      this.patchActor(bossPost.id, {
+        bossPhase: bossPost.bossPhase,
+        bossShieldHp: bossPost.bossShieldHp,
+        bossShieldMaxHp: bossPost.bossShieldMaxHp,
+        bossEnraged: bossPost.bossEnraged,
+        bossRageState: bossPost.bossRageState,
+        bossWeakPointRect: bossPost.bossWeakPointRect,
+      });
+    }
+    for (const event of replay.bossEvents) this.showBossEvent(event, bossPost);
   }
 
-  private showBossEvent(ev: GunnyBossEvent): void {
+  private playBossCue(cue: string | undefined, fallback: GunnySfxName): void {
+    const valid = new Set<GunnySfxName>([
+      'boss_warning',
+      'boss_phase_roar',
+      'boss_laser',
+      'boss_meteor',
+      'boss_shield_break',
+      'boss_quake_heavy',
+      'boss_wave_fanfare',
+      'boss_telegraph',
+      'explosion_heavy',
+      'explosion_crater',
+      'ice_shatter',
+      'fire_dragon',
+      'heal_chime',
+      'crit_boom',
+      'walk_step',
+    ]);
+    playGunnySfx(
+      cue && valid.has(cue as GunnySfxName) ? (cue as GunnySfxName) : fallback,
+    );
+  }
+
+  private showBossEvent(ev: GunnyBossEvent, boss?: GunnyActorState): void {
     const { particles } = this;
     const soil = GUNNY_MAPS[this.playback.pre.mapId].palette.soilMid;
     const placed = ev.x !== undefined && ev.y !== undefined;
-    const x = ev.x ?? 0;
-    const y = ev.y ?? 0;
-    if (ev.kind === 'rage_charge') {
-      particles.triggerBossBanner('CẢNH BÁO BOSS!', ev.label, '#dc2626');
-      playGunnySfx('boss_warning');
-      this.kick(14);
-    } else if (ev.kind === 'rage_interrupt') {
+    const x = ev.x ?? 800;
+    const y = ev.y ?? 420;
+    this.bossFx?.triggerFromEvent(ev, boss);
+
+    if (ev.kind === 'phase_transition') {
+      const p = ev.phase ?? 2;
       particles.triggerBossBanner(
-        'NGẮT CHIÊU THÀNH CÔNG!',
+        p >= 3 ? 'BOSS CUỒNG NỘ!' : `CHUYỂN PHA ${p}!`,
         ev.label,
-        '#10b981',
+        p >= 3 ? '#dc2626' : '#ea580c',
       );
-      playGunnySfx('crit_boom');
+      this.playBossCue(ev.sfxCue, 'boss_phase_roar');
+      this.kick(p >= 3 ? 22 : 16, 0.08);
+    } else if (ev.kind === 'boss_wave_spawn') {
+      particles.triggerBossBanner('ĐỢT BOSS MỚI!', ev.label, '#0284c7');
+      this.playBossCue(ev.sfxCue, 'boss_wave_fanfare');
+      this.kick(14, 0.06);
+    } else if (ev.kind === 'mutator_trigger') {
+      particles.triggerBossBanner('BIẾN SỐ HỖN LOẠN!', ev.label, '#7c3aed');
+      this.playBossCue(ev.sfxCue, 'boss_warning');
+      this.kick(10);
+    } else if (ev.kind === 'telegraph') {
+      particles.triggerBossBanner('CẢNH BÁO VÙNG ĐỎ!', ev.label, '#ea580c');
+      this.playBossCue(ev.sfxCue, 'boss_telegraph');
+      this.kick(8);
+    } else if (ev.kind === 'meteor_impact') {
+      particles.spawnExplosion(x, y, Math.max(46, (ev.radius ?? 76) * 0.7), 'meteor', soil);
+      particles.triggerBossBanner('THIÊN THẠCH GIÁNG XUỐNG!', ev.label, '#dc2626');
+      this.playBossCue(ev.sfxCue, 'boss_meteor');
+      this.kick(19, 0.065);
+    } else if (ev.kind === 'laser_beam') {
+      particles.triggerBossBanner('SIÊU TIA HỦY DIỆT!', ev.label, '#dc2626');
+      this.playBossCue(ev.sfxCue, 'boss_laser');
+      this.kick(18, 0.06);
+    } else if (ev.kind === 'magma_shield') {
+      particles.spawnPopup(x, y - 40, 'KHIÊN NĂNG LƯỢNG!', '#fb923c', { scale: 1.2 });
+      this.playBossCue(ev.sfxCue, 'boss_phase_roar');
       this.kick(12);
+    } else if (ev.kind === 'rage_charge') {
+      particles.triggerBossBanner('CẢNH BÁO BOSS TỤ LỰC!', ev.label, '#dc2626');
+      this.playBossCue(ev.sfxCue, 'boss_warning');
+      this.kick(15);
+    } else if (ev.kind === 'rage_interrupt') {
+      particles.triggerBossBanner('NGẮT CHIÊU THÀNH CÔNG!', ev.label, '#10b981');
+      this.playBossCue(ev.sfxCue, 'boss_shield_break');
+      this.kick(14, 0.06);
     } else if (
       ev.kind === 'rage_wipe' ||
       ev.kind === 'shatter' ||
-      ev.kind === 'quake'
+      ev.kind === 'quake' ||
+      ev.kind === 'proximity_slam'
     ) {
+      if (ev.kind === 'shatter' && placed) {
+        particles.spawnExplosion(x, y, 56, 'cryo', soil);
+      } else if (ev.kind === 'rage_wipe') {
+        particles.spawnExplosion(x, y, 76, 'pow', soil);
+      }
       particles.triggerBossBanner('KỸ NĂNG BOSS!', ev.label, '#ea580c');
-      playGunnySfx('explosion_heavy');
-      this.kick(18);
+      this.playBossCue(
+        ev.sfxCue,
+        ev.kind === 'shatter' ? 'ice_shatter' : 'boss_quake_heavy',
+      );
+      this.kick(ev.intensity === 'ultimate' ? 24 : 16, 0.07);
     } else if (ev.kind === 'heal' && placed) {
       particles.spawnHealAura(x, y);
-      playGunnySfx('heal_chime');
+      this.playBossCue(ev.sfxCue, 'heal_chime');
       particles.spawnPopup(
         x,
         y - 30,
@@ -415,20 +515,25 @@ export class GunnyShotPlayer {
         '#34d399',
       );
     } else if (ev.kind === 'bombling_explode' && placed) {
-      particles.spawnExplosion(x, y, 44, 'pow', soil);
-      playGunnySfx('explosion_heavy');
+      particles.spawnExplosion(x, y, 48, 'pow', soil);
+      this.playBossCue(ev.sfxCue, 'explosion_heavy');
       this.kick(14);
-    } else if (ev.kind === 'sweep') {
-      particles.triggerBossBanner('QUÉT LỬA!', ev.label, '#ea580c');
-      playGunnySfx('fire_dragon');
-      this.kick(12);
+    } else if (ev.kind === 'flame_sweep' || ev.kind === 'sweep') {
+      particles.triggerBossBanner('QUÉT BIỂN LỬA!', ev.label, '#ea580c');
+      this.playBossCue(ev.sfxCue, 'fire_dragon');
+      this.kick(15, 0.045);
+    } else if (ev.kind === 'seal_curse') {
+      particles.spawnPopup(x, y - 34, '🔒 PHONG ẤN!', '#c084fc', { scale: 1.15 });
+      this.playBossCue(ev.sfxCue, 'boss_warning');
+    } else if (ev.kind === 'bombling_march') {
+      this.playBossCue(ev.sfxCue, 'walk_step');
     } else {
       particles.triggerBossBanner(
         this.playback.replay.shooterName,
         ev.label,
         '#ca8a04',
       );
-      playGunnySfx('boss_warning');
+      this.playBossCue(ev.sfxCue, 'boss_warning');
     }
   }
 }

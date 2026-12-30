@@ -1,0 +1,260 @@
+/* =============================================================================
+   Gunny II v2 - 4-Team CTB Turn Strip, Multi-Phase Boss Bar & Standings Styles
+   ============================================================================= */
+
+.gn-ctb-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gn-ctb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--gn-panel-elevated);
+  border: 1px solid var(--gn-panel-border);
+  white-space: nowrap;
+}
+
+.gn-ctb-chip--team1 {
+  border-left: 3.5px solid #38bdf8;
+}
+
+.gn-ctb-chip--team2 {
+  border-left: 3.5px solid #f43f5e;
+}
+
+.gn-ctb-chip--team3 {
+  border-left: 3.5px solid #10b981;
+}
+
+.gn-ctb-chip--team4 {
+  border-left: 3.5px solid #a855f7;
+}
+
+.gn-ctb-chip.is-active {
+  background: linear-gradient(
+    90deg,
+    rgba(234, 179, 8, 0.25),
+    rgba(249, 115, 22, 0.2)
+  );
+  border-color: #eab308;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.45);
+}
+
+.gn-ctb-order {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #0f172a;
+  color: #fef08a;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gn-ctb-hp {
+  font-size: 11px;
+  color: var(--gn-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Multi-Phase Boss Raid Bar */
+.gn-boss-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: linear-gradient(
+    90deg,
+    rgba(127, 29, 29, 0.94),
+    rgba(30, 27, 75, 0.94)
+  );
+  color: #f8fafc;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  box-shadow: 0 6px 20px rgba(127, 29, 29, 0.28);
+}
+
+.gn-boss-bar.is-enraged {
+  border-color: #ef4444;
+  background: linear-gradient(
+    90deg,
+    rgba(153, 27, 27, 0.97),
+    rgba(88, 28, 135, 0.95)
+  );
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.65), 0 8px 24px rgba(220, 38, 38, 0.4);
+}
+
+.gn-boss-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.gn-boss-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gn-boss-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: rgba(15, 23, 42, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fef08a;
+}
+
+.gn-boss-pill--enrage {
+  background: #dc2626;
+  border-color: #fecaca;
+  color: #ffffff;
+  animation: gnPulse 0.9s infinite alternate;
+}
+
+.gn-boss-pill--mode {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(125, 211, 252, 0.55);
+  color: #e0f2fe;
+}
+
+.gn-boss-pill--mutator {
+  background: rgba(168, 85, 247, 0.3);
+  border-color: rgba(216, 180, 254, 0.55);
+  color: #f3e8ff;
+}
+
+.gn-boss-pill--timer {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: rgba(110, 231, 183, 0.55);
+  color: #d1fae5;
+}
+
+.gn-boss-hp-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.gn-boss-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #dc2626, #f97316, #facc15);
+  transition: width 0.35s ease;
+}
+
+.gn-boss-phase-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 4px rgba(15, 23, 42, 0.95);
+  pointer-events: none;
+}
+
+.gn-boss-subbars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.gn-boss-subbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.gn-boss-subbar-track {
+  width: 112px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  overflow: hidden;
+}
+
+.gn-boss-shield-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #bae6fd);
+  transition: width 0.28s ease;
+}
+
+.gn-boss-rage-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #facc15, #ef4444);
+  transition: width 0.28s ease;
+}
+
+.gn-boss-alert {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fef08a;
+}
+
+/* 4-Player Victory Modal Standings Table */
+.gn-standings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.gn-standing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-size: 12px;
+}
+
+.gn-standing-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gn-standing-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.gn-standing-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: #cbd5e1;
+}

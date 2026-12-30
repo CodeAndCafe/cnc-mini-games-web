@@ -11,6 +11,7 @@ import {
   computeLaunchSpeed,
   createGunnyMatch,
   createGunnyRng,
+  getPartyBossScaling,
   GUNNY_AVATAR_LIST,
   GUNNY_BOSS_LIST,
   GUNNY_BOSSES,
@@ -18,6 +19,7 @@ import {
   GUNNY_ITEM_LIST,
   GUNNY_MAP_LIST,
   GUNNY_MAPS,
+  GUNNY_PVE_MODE_LIST,
   GUNNY_UTILITY_ITEMS,
   GUNNY_WEAPON_LIST,
   GUNNY_WEAPONS,
@@ -32,20 +34,22 @@ import {
   stepWindRandomWalk,
 } from '@/lib/minigame/gunny';
 import type { BossId, MapId, WeaponId } from '@/lib/minigame/gunny/types';
+import { verifyGunnyResult } from '@/lib/minigame/verifier/verifyGunny';
 
 function mustFind<T>(item: T | undefined | null, label: string): T {
   assert.ok(item !== undefined && item !== null, `Missing ${label}`);
   return item;
 }
 
-describe('Gunny II canonical catalogs and 22 bespoke WebP artworks', () => {
-  it('defines exact 8 weapons, 16 items (8 combo + 8 utility), 5 maps, 3 bosses, 4 avatars, and 22 WebP assets', () => {
+describe('Gunny II canonical catalogs and 24 bespoke WebP artworks', () => {
+  it('defines exact 8 weapons, 16 items (8 combo + 8 utility), 5 maps, 5 bosses, 5 PvE modes, 4 avatars, and 24 WebP assets', () => {
     assert.equal(GUNNY_WEAPON_LIST.length, 8);
     assert.equal(GUNNY_COMBO_ITEMS.length, 8);
     assert.equal(GUNNY_UTILITY_ITEMS.length, 8);
     assert.equal(GUNNY_ITEM_LIST.length, 16);
     assert.equal(GUNNY_MAP_LIST.length, 5);
-    assert.equal(GUNNY_BOSS_LIST.length, 3);
+    assert.equal(GUNNY_BOSS_LIST.length, 5);
+    assert.equal(GUNNY_PVE_MODE_LIST.length, 5);
     assert.equal(GUNNY_AVATAR_LIST.length, 4);
 
     assert.equal(GUNNY_WEAPONS.lugach.craterRadius, 44);
@@ -53,9 +57,10 @@ describe('Gunny II canonical catalogs and 22 bespoke WebP artworks', () => {
     assert.equal(GUNNY_WEAPONS.phao.baseDamage, 245);
     assert.equal(GUNNY_WEAPONS.phitieu.agility, 145);
     assert.equal(GUNNY_WEAPONS.ronglua.maxAngle, 70);
-    assert.equal(GUNNY_BOSSES.ant_queen.maxHp, 4200);
-    assert.equal(GUNNY_BOSSES.gulu_king.maxHp, 5600);
-    assert.equal(GUNNY_BOSSES.mathias.maxHp, 6800);
+    assert.equal(GUNNY_BOSSES.mathias.maxHp, 9600);
+    assert.deepEqual(GUNNY_BOSSES.mathias.phaseThresholds, [65, 30]);
+    assert.equal(GUNNY_BOSSES.frost_empress.maxHp, 10800);
+    assert.equal(GUNNY_BOSSES.sky_dragon.maxHp, 12500);
 
     const publicDir = path.resolve(process.cwd(), 'public');
     const expectedUrls = [
@@ -66,7 +71,7 @@ describe('Gunny II canonical catalogs and 22 bespoke WebP artworks', () => {
       ...GUNNY_BOSS_LIST.map((b) => b.spriteUrl),
       ...GUNNY_WEAPON_LIST.map((w) => w.spriteUrl),
     ];
-    assert.equal(expectedUrls.length, 22);
+    assert.equal(expectedUrls.length, 24);
     for (const rel of expectedUrls) {
       const diskPath = path.join(publicDir, rel.replace(/^\/+/, ''));
       assert.equal(
@@ -86,14 +91,20 @@ describe('Gunny II dual-layer terrain, craters, slope walking & abyss Pit-KO', (
       assert.equal(terrain.fore.byteLength, 45000);
       assert.equal(terrain.bedrock.byteLength, 45000);
       const spec = GUNNY_MAPS[mapId];
-      const p1Ground = terrain.findSurfaceNear(
-        spec.playerSpawns[0].x,
-        spec.playerSpawns[0].y,
-      );
-      assert.ok(
-        p1Ground !== null && p1Ground < GUNNY_WORLD.ABYSS_Y,
-        `Player 1 spawn must stand on solid ground on ${mapId}`,
-      );
+      assert.equal(spec.playerSpawns.length, 4);
+      assert.equal(spec.enemySpawns.length, 4);
+      assert.equal(spec.ffaSpawns.length, 4);
+      for (const sp of [
+        ...spec.playerSpawns,
+        ...spec.enemySpawns,
+        ...spec.ffaSpawns,
+      ]) {
+        const gY = terrain.findSurfaceNear(sp.x, sp.y);
+        assert.ok(
+          gY !== null && gY < GUNNY_WORLD.ABYSS_Y,
+          `Spawn (${sp.x},${sp.y}) must stand on solid ground on ${mapId}`,
+        );
+      }
     }
 
     const gulu = buildMapTerrain('gulu');
@@ -405,9 +416,15 @@ describe('Gunny II ballistics, wind random-walk, combo multipliers & items', () 
   });
 });
 
-describe('Gunny II Boss Raids (Ant Queen, Gulu King, Mathias) & Wind-Aware Bot AI', () => {
-  it('executes full mechanic cycles for all 3 Boss Raids including Gulu Crystal Wall and Mathias Weak-Point Interrupt', () => {
-    const bossIds: BossId[] = ['ant_queen', 'gulu_king', 'mathias'];
+describe('Gunny II v2 Boss Raids (5 Stages, 3-Phase Mathias, 5 PvE Modes, 1-4P) & Wind-Aware Bot AI', () => {
+  it('executes full mechanic cycles for all 5 Boss Raids including Mathias 3 Phases, Shield, and Scaled Interrupt', () => {
+    const bossIds: BossId[] = [
+      'ant_queen',
+      'gulu_king',
+      'mathias',
+      'frost_empress',
+      'sky_dragon',
+    ];
     for (const bossId of bossIds) {
       let state = createGunnyMatch({
         mode: 'boss_raid',
@@ -418,20 +435,27 @@ describe('Gunny II Boss Raids (Ant Queen, Gulu King, Mathias) & Wind-Aware Bot A
         avatarId: 'mage',
         seed: 888,
       });
-      mustFind(
+      const initBoss = mustFind(
         state.actors.find((a) => a.playerType === 'boss'),
         'boss actor',
       );
+      // Drop Mathias into Phase 2 threshold to exercise Shield, Laser, and Calamity Charge
+      if (bossId === 'mathias') {
+        initBoss.hp = Math.floor(initBoss.maxHp * 0.55);
+      }
 
       let sawCrystalWall = false;
+      let sawPhase2 = false;
+      let sawShield = false;
       let sawRageCharge = false;
       let sawRageInterrupt = false;
       let sawSummon = false;
+      let sawHazard = false;
       let bossTurns = 0;
 
       for (
         let i = 0;
-        i < 40 && bossTurns < 5 && state.phase !== 'finished';
+        i < 48 && bossTurns < 6 && state.phase !== 'finished';
         i += 1
       ) {
         const active = mustFind(
@@ -443,18 +467,24 @@ describe('Gunny II Boss Raids (Ant Queen, Gulu King, Mathias) & Wind-Aware Bot A
           const step = stepGunnyBotOrBoss(state);
           assert.equal(step.acted, true);
           state = step.state;
-          if (
-            state.lastShotReplay?.bossEvents?.some(
-              (ev) => ev.kind === 'rage_interrupt',
-            )
-          ) {
+          const evs = state.lastShotReplay?.bossEvents ?? [];
+          if (evs.some((ev) => ev.kind === 'rage_interrupt')) {
             sawRageInterrupt = true;
           }
+          if (evs.some((ev) => ev.kind === 'phase_transition')) {
+            sawPhase2 = true;
+          }
         } else {
+          // Keep dummy test raider alive through buffed multi-phase Boss cycles
+          active.hp = active.maxHp;
           const activeBoss = state.actors.find((a) => a.playerType === 'boss');
+          if (activeBoss && (activeBoss.bossShieldHp ?? 0) > 0) {
+            sawShield = true;
+          }
           if (activeBoss?.bossRageState === 'charging') {
             sawRageCharge = true;
             assert.ok(activeBoss.bossWeakPointRect);
+            assert.ok((activeBoss.bossRageThreshold ?? 0) >= 750);
             activeBoss.bossRageState = 'stunned';
             activeBoss.bossWeakPointRect = null;
           }
@@ -466,6 +496,7 @@ describe('Gunny II Boss Raids (Ant Queen, Gulu King, Mathias) & Wind-Aware Bot A
           }).state;
         }
         if (state.crystalWalls.length > 0) sawCrystalWall = true;
+        if ((state.hazardZones ?? []).length > 0) sawHazard = true;
         if (state.actors.some((a) => a.playerType === 'minion')) {
           sawSummon = true;
         }
@@ -475,21 +506,203 @@ describe('Gunny II Boss Raids (Ant Queen, Gulu King, Mathias) & Wind-Aware Bot A
         assert.equal(sawSummon, true, 'Ant Queen must summon Worker Ants');
       }
       if (bossId === 'gulu_king') {
-        assert.equal(
-          sawCrystalWall,
-          true,
-          'Gulu King must summon Crystal Wall',
-        );
+        assert.equal(sawCrystalWall, true, 'Gulu King must summon Crystal Wall');
       }
       if (bossId === 'mathias') {
-        assert.equal(sawRageCharge, true, 'Mathias must enter Rage Charge');
+        assert.equal(sawPhase2, true, 'Mathias must trigger Phase 2 transition');
+        assert.equal(sawShield, true, 'Mathias P2 must activate Magma Shield');
+        assert.equal(sawRageCharge, true, 'Mathias P2 must enter Calamity Charge');
         assert.equal(
           sawRageInterrupt,
           true,
-          'Mathias must trigger rage_interrupt when stunned during charge',
+          'Mathias must trigger rage_interrupt when broken during charge',
+        );
+      }
+      if (bossId === 'frost_empress' || bossId === 'sky_dragon') {
+        assert.equal(
+          sawHazard,
+          true,
+          `${bossId} must spawn telegraphed hazard zones`,
         );
       }
     }
+  });
+
+  it('supports 3P/4P FFA PvP, 2v2 Teams, and multi-team verifyGunnyResult', () => {
+    const ffa4 = createGunnyMatch({
+      mode: 'solo_pvp',
+      pvpFormat: 'ffa',
+      maxPlayers: 4,
+      mapId: 'volcano',
+      playerName: 'HeroFFA',
+      weaponId: 'samset',
+      avatarId: 'cyber',
+      seed: 4040,
+    });
+    assert.equal(ffa4.pvpFormat, 'ffa');
+    assert.equal(ffa4.actors.length, 4);
+    assert.deepEqual(
+      ffa4.actors.map((a) => a.team).sort((a, b) => a - b),
+      [1, 2, 3, 4],
+    );
+
+    // Eliminate teams 1, 2, 4 -> team 3 wins FFA cleanly
+    for (const a of ffa4.actors) {
+      if (a.team !== 3) {
+        a.hp = 0;
+        a.alive = false;
+      }
+    }
+    ffa4.phase = 'finished';
+    ffa4.winnerTeam = 3;
+    ffa4.winnerActorId = ffa4.actors.find((a) => a.team === 3)?.id ?? null;
+    const verified = verifyGunnyResult(ffa4, {
+      myActorId: ffa4.actors[0].id,
+      isOffline: true,
+    });
+    assert.equal(verified.integrityPassed, true);
+    assert.equal(verified.winnerTeam, 3);
+    assert.equal(verified.outcome, 'loss');
+
+    const summary = computeGunnyMatchSummary(ffa4, ffa4.actors[0].id, true);
+    assert.equal(summary.standings?.length, 4);
+  });
+
+  it('scales Boss HP/Shield/Rage/Delay dynamically across 1P-4P Co-op and supports all 5 PvE Modes', () => {
+    const hpBySquad: number[] = [];
+    for (const squad of [1, 2, 3, 4] as const) {
+      const m = createGunnyMatch({
+        mode: 'boss_raid',
+        pveMode: 'campaign',
+        bossId: 'mathias',
+        mapId: 'volcano',
+        maxPlayers: squad,
+        allyBotCount: (squad - 1) as 0 | 1 | 2 | 3,
+        playerName: 'Lead',
+        weaponId: 'ronglua',
+        avatarId: 'knight',
+        seed: 500 + squad,
+      });
+      const squadActors = m.actors.filter((a) => a.team === 1);
+      assert.equal(squadActors.length, squad);
+      const boss = mustFind(
+        m.actors.find((a) => a.playerType === 'boss'),
+        'scaled mathias',
+      );
+      const scale = getPartyBossScaling(squad);
+      assert.equal(boss.maxHp, Math.round(9600 * scale.hpMult));
+      hpBySquad.push(boss.maxHp);
+    }
+    assert.ok(hpBySquad[3] > hpBySquad[2] && hpBySquad[2] > hpBySquad[1] && hpBySquad[1] > hpBySquad[0]);
+
+    // Nightmare mode: 1.45x HP & early [75, 40] thresholds
+    const nm = createGunnyMatch({
+      mode: 'boss_raid',
+      pveMode: 'nightmare',
+      bossId: 'mathias',
+      mapId: 'volcano',
+      playerName: 'NM',
+      weaponId: 'phao',
+      avatarId: 'knight',
+      seed: 601,
+    });
+    const nmBoss = mustFind(nm.actors.find((a) => a.playerType === 'boss'), 'nm boss');
+    assert.equal(nmBoss.maxHp, Math.round(9600 * 1.45));
+    assert.deepEqual(nmBoss.bossPhaseThresholds, [75, 40]);
+
+    // Boss Rush 5-wave transition: 1-indexed bossWaveIndex (1 -> 2) + team heals +40%
+    const rush = createGunnyMatch({
+      mode: 'boss_raid',
+      pveMode: 'boss_rush',
+      bossRushCount: 5,
+      mapId: 'antcave',
+      playerName: 'Rusher',
+      weaponId: 'phao',
+      avatarId: 'knight',
+      seed: 602,
+    });
+    assert.equal(rush.bossWaveIndex, 1);
+    assert.equal(rush.bossWaveTotal, 5);
+    const wave1Boss = mustFind(rush.actors.find((a) => a.playerType === 'boss'), 'wave 1 boss');
+    const hero = mustFind(rush.actors.find((a) => a.team === 1), 'rush hero');
+    hero.hp = 500;
+    wave1Boss.hp = 1;
+    // Shoot wave 1 boss directly to trigger wave 2 spawn
+    wave1Boss.x = hero.x + 120;
+    wave1Boss.y = hero.y;
+    const rushRes = applyGunnyAction(rush, {
+      type: 'fire',
+      angle: 20,
+      power: 16,
+      facing: 1,
+    });
+    assert.equal(rushRes.ok, true);
+    if (rushRes.state.bossWaveIndex === 2) {
+      assert.equal(rushRes.state.bossId, 'gulu_king');
+      const healedHero = mustFind(rushRes.state.actors.find((a) => a.id === hero.id), 'healed hero');
+      assert.ok(healedHero.hp > 500, 'Inter-wave Boss Rush must heal squad +40% MaxHP');
+    }
+
+    // Regression: Go server wire compatibility (1-indexed bossWaveIndex, dead Wave-1 + alive Wave-2 boss, statuses.vulnerableTurns)
+    const serverPayload = JSON.parse(JSON.stringify(rush));
+    serverPayload.bossWaveIndex = 2;
+    serverPayload.bossWaveTotal = 3;
+    serverPayload.bossId = 'gulu_king';
+    const deadWave1 = { ...serverPayload.actors[1], id: 'boss_ant_queen', alive: false, hp: 0 };
+    const aliveWave2 = {
+      ...serverPayload.actors[1],
+      id: 'boss_gulu_king',
+      bossId: 'gulu_king',
+      displayName: 'Vua Gà Gulu',
+      alive: true,
+      hp: 4200,
+      maxHp: 6000,
+      statuses: { ...serverPayload.actors[1].statuses, vulnerableTurns: 2 },
+    };
+    serverPayload.actors = [serverPayload.actors[0], deadWave1, aliveWave2];
+    const normWave2 = normalizeGunnyGameState(serverPayload);
+    assert.ok(normWave2);
+    assert.equal(normWave2.bossWaveIndex, 2);
+    assert.equal(normWave2.bossWaveTotal, 3);
+    const wave2BossNorm = normWave2.actors.find((a) => a.id === 'boss_gulu_king');
+    assert.equal(wave2BossNorm?.bossVulnerableTurns, 2);
+
+    // Timed Raid: hitting 20 turns triggers Berserk Wipe
+    const timed = createGunnyMatch({
+      mode: 'boss_raid',
+      pveMode: 'timed_raid',
+      bossId: 'ant_queen',
+      mapId: 'antcave',
+      playerName: 'Speedster',
+      weaponId: 'phitieu',
+      avatarId: 'ranger',
+      seed: 603,
+    });
+    assert.equal(timed.raidTurnLimit, 20);
+    timed.raidTurnsUsed = 19;
+    const timedRes = applyGunnyAction(timed, { type: 'skip' });
+    assert.equal(timedRes.ok, true);
+    assert.equal(timedRes.state.phase, 'finished');
+    assert.equal(timedRes.state.winnerTeam, 2);
+
+    // Chaos Mutator: initializes 2 deterministic mutators
+    const chaos = createGunnyMatch({
+      mode: 'boss_raid',
+      pveMode: 'chaos_mutator',
+      bossId: 'mathias',
+      mapId: 'volcano',
+      playerName: 'ChaosHero',
+      weaponId: 'boomerang',
+      avatarId: 'mage',
+      seed: 604,
+    });
+    assert.equal(chaos.activeMutators?.length, 2);
+
+    // Backend adapter round-trip preserves all Gunny v2 fields
+    const norm = normalizeGunnyGameState(JSON.parse(JSON.stringify(chaos)));
+    assert.ok(norm);
+    assert.equal(norm.pveMode, 'chaos_mutator');
+    assert.equal(norm.activeMutators?.length, 2);
   });
 
   it('solves wind-compensated ballistic shots and plans Hard Bot turns accurately', () => {

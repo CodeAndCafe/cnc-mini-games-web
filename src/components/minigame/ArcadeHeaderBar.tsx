@@ -27,6 +27,8 @@ import type {
   BossId,
   GunnyBotDifficulty,
   GunnyMode,
+  GunnyPveMode,
+  GunnyPvpFormat,
   GunnyRoomSnapshot,
   MapId,
   WeaponId,
@@ -54,11 +56,16 @@ export const MONOPOLY_BOT_NAMES = [
 
 export interface GunnyLocalLaunchState {
   mode: Extract<GunnyMode, 'solo_pvp' | 'boss_raid'>;
+  pvpFormat?: GunnyPvpFormat;
+  pveMode?: GunnyPveMode;
+  bossRushCount?: 3 | 5;
   mapId: MapId;
   bossId?: BossId;
   weaponId: WeaponId;
   avatarId: AvatarId;
-  teamSize: 1 | 2;
+  teamSize: 1 | 2 | 3 | 4;
+  maxPlayers?: 1 | 2 | 3 | 4;
+  allyBotCount?: 0 | 1 | 2 | 3;
   botDifficulty: GunnyBotDifficulty;
 }
 
@@ -190,9 +197,11 @@ export function ArcadeNoticeBanners({
 export function resolveGunnyTeamSize(
   room: GunnyRoomSnapshot | null,
   local: GunnyLocalLaunchState | null,
-): 1 | 2 {
+): 1 | 2 | 3 | 4 {
   if (!room) return local?.teamSize ?? 1;
-  if (room.mode === 'boss_raid') return room.maxPlayers >= 2 ? 2 : 1;
+  if (room.mode === 'boss_raid') {
+    return Math.max(1, Math.min(4, room.maxPlayers)) as 1 | 2 | 3 | 4;
+  }
   return room.maxPlayers >= 4 ? 2 : 1;
 }
 

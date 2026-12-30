@@ -4,8 +4,11 @@ import { Award, RotateCcw, ShieldCheck, Skull, Trophy, X } from 'lucide-react';
 import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-import { GUNNY_BOSSES, GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
+import { GUNNY_BOSSES } from '@/lib/minigame/gunny/bossCatalog';
+import { GUNNY_PVE_MODES } from '@/lib/minigame/gunny/bossModes';
+import { GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
 import type { GunnyMatchFinishSummary } from '@/lib/minigame/gunny/types';
+import { GUNNY_TEAM_COLORS } from '@/lib/minigame/gunny/types';
 import { resolveGunnyAssetUrl } from '@/lib/minigame/gunny/weapons';
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog';
 
@@ -40,6 +43,9 @@ export function GunnyVictoryModal({
 
   const mapSpec = GUNNY_MAPS[summary.mapId];
   const bossSpec = summary.bossId ? GUNNY_BOSSES[summary.bossId] : null;
+  const pveModeSpec = summary.pveMode
+    ? GUNNY_PVE_MODES[summary.pveMode]
+    : null;
   const trophyUrl = resolveGunnyAssetUrl('trophy.webp');
 
   const isDraw = summary.isDraw || summary.winnerTeam === null;
@@ -94,8 +100,12 @@ export function GunnyVictoryModal({
           <h2 className="gn-victory-title">{titleText}</h2>
           <p className="gn-victory-sub">
             {mapSpec.nameVi}
-            {bossSpec ? ` • Boss ${bossSpec.nameVi}` : ''} •{' '}
-            {summary.totalTurns} lượt
+            {bossSpec ? ` • Boss ${bossSpec.nameVi}` : ''}
+            {pveModeSpec ? ` • ${pveModeSpec.shortLabel}` : ''}
+            {summary.pvpFormat === 'ffa' && summary.mode !== 'boss_raid'
+              ? ' • Hỗn Chiến FFA'
+              : ''}
+            {` • ${summary.totalTurns} lượt`}
             {isDraw ? ' • Đồng Quy Vu Tận' : ''}
           </p>
           <div className="gn-victory-badges">
@@ -163,6 +173,33 @@ export function GunnyVictoryModal({
             )}
           </div>
         </div>
+
+        {summary.standings && summary.standings.length > 1 ? (
+          <div className="gn-standings-list" aria-label="Bảng thành tích đấu sĩ">
+            {summary.standings.map((row) => (
+              <div key={row.actorId} className="gn-standing-row">
+                <div className="gn-standing-left">
+                  <span className="font-mono text-xs font-black text-amber-300">
+                    #{row.rank}
+                  </span>
+                  <span
+                    className="gn-standing-dot"
+                    style={{
+                      backgroundColor: GUNNY_TEAM_COLORS[row.team] ?? '#38bdf8',
+                    }}
+                  />
+                  <span className="truncate font-bold text-white">
+                    {row.displayName}
+                  </span>
+                </div>
+                <div className="gn-standing-metrics">
+                  <span>{row.damageDealt.toLocaleString('vi-VN')} DMG</span>
+                  <span>{row.kills} KO</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         <div className="gn-victory-actions">
           <button

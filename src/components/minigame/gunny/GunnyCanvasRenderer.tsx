@@ -1,12 +1,16 @@
-import { GUNNY_BOSSES } from '@/lib/minigame/gunny/maps';
+import { GUNNY_BOSSES } from '@/lib/minigame/gunny/bossCatalog';
 import type {
   GunnyActorState,
+  GunnyBallStyle,
   GunnyCrystalWall,
+  GunnyMinionKind,
+  GunnyTeam,
   WeaponId,
 } from '@/lib/minigame/gunny/types';
-import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
+import { GUNNY_TEAM_COLORS, GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 import { GUNNY_AVATARS, GUNNY_WEAPONS } from '@/lib/minigame/gunny/weapons';
 
+import { renderBossAuraAndShield } from '@/components/minigame/gunny/GunnyBossVfx';
 import {
   type GunnyTextStyle,
   artSprite,
@@ -23,6 +27,13 @@ const AURA_GLOW = [
 ] as const;
 
 const PLATE_STROKE = 'rgba(15, 23, 42, 0.92)';
+
+const TEAM_NAME_TINT: Record<GunnyTeam, string> = {
+  1: '#bae6fd',
+  2: '#fecdd3',
+  3: '#a7f3d0',
+  4: '#e9d5ff',
+};
 
 export function renderCrystalWalls(
   ctx: CanvasRenderingContext2D,
@@ -92,12 +103,11 @@ export function renderActor(
     y: number;
     isActive: boolean;
     isMine: boolean;
-    myTeam: 1 | 2;
+    myTeam: GunnyTeam;
     aimAngle: number;
     aimPower: number;
     isCharging: boolean;
     timeSec: number;
-    /** Bitmap pixels per world unit for cached sprites. */
     spriteScale: number;
   },
 ): void {
@@ -111,24 +121,38 @@ export function renderActor(
   const isBoss = actor.playerType === 'boss';
   const isMinion = actor.playerType === 'minion';
   const breath = Math.sin(timeSec * 3.4 + x * 0.02) * 0.035;
+  const teamColor = GUNNY_TEAM_COLORS[actor.team] ?? '#38bdf8';
 
   ctx.save();
   if (actor.statuses.hideTurns > 0) {
     ctx.globalAlpha = 0.42;
   }
 
+  // Ground shadow + 4-team seat ring under human/bot gunners
   ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
   ctx.beginPath();
   ctx.ellipse(
     x,
     y + 2,
-    isBoss ? 52 : isMinion ? 18 : 22,
-    isBoss ? 11 : 6,
+    isBoss ? 56 : isMinion ? 18 : 22,
+    isBoss ? 12 : 6,
     0,
     0,
     Math.PI * 2,
   );
   ctx.fill();
+
+  if (!isBoss && !isMinion) {
+    ctx.strokeStyle = teamColor;
+    ctx.lineWidth = options.isActive ? 3 : 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, 23, 6.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (isBoss) {
+    renderBossAuraAndShield(ctx, actor, x, y, timeSec);
+  }
 
   if (actor.dander >= GUNNY_WORLD.MAX_DANDER || actor.powActive) {
     const baseAlpha = ctx.globalAlpha;
@@ -194,7 +218,7 @@ export function renderActor(
     if (avatarImg) {
       ctx.drawImage(avatarImg.canvas, -33, -64, 66, 66);
     } else {
-      drawChibiFallback(ctx, avatarSpec.accentColor, actor.team);
+      drawChibiFallback(ctx, avatarSpec.accentColor, teamColor);
     }
     ctx.restore();
 
@@ -250,8 +274,11 @@ export function renderActor(
     const cx = wp.x + wp.width / 2;
     const cy = wp.y + wp.height / 2;
     const pulseR = 28 + Math.sin(timeSec * 12) * 6;
+    const threshold = actor.bossRageThreshold ?? 750;
+    const left = Math.max(0, threshold - (actor.bossRageDamageTaken ?? 0));
+
     ctx.save();
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -271,7 +298,7 @@ export function renderActor(
     drawCentered(
       ctx,
       textSprite(
-        'ĐIỂM YẾU! BẮN NGAY!',
+        `ĐIỂM YẾU x2! CÒN ${left}`,
         {
           weight: 900,
           size: 13,
@@ -296,6 +323,7 @@ export function renderActor(
     options.isActive,
     timeSec,
     options.spriteScale,
+    teamColor,
   );
   ctx.restore();
 }
@@ -423,9 +451,10 @@ function renderActorHudPlate(
   isActive: boolean,
   timeSec: number,
   spriteScale: number,
+  teamColor: string,
 ): void {
   const plateY = y + 14;
-  const barW = isBoss ? 116 : 62;
+  const barW = isBoss ? 124 : 62;
   const barH = isBoss ? 10 : 7;
   const hpRatio = Math.max(0, Math.min(1, actor.hp / Math.max(1, actor.maxHp)));
 
@@ -435,23 +464,30 @@ function renderActorHudPlate(
   ctx.fill();
 
   if (hpRatio > 0) {
-    ctx.fillStyle =
-      actor.team === 1
-        ? hpRatio > 0.35
-          ? '#22c55e'
-          : '#f97316'
-        : isBoss
-          ? '#ef4444'
-          : '#f43f5e';
+    ctx.fillStyle = isBoss
+      ? actor.bossEnraged
+        ? '#dc2626'
+        : '#ef4444'
+      : teamColor;
     ctx.beginPath();
     ctx.roundRect(x - barW / 2, plateY, barW * hpRatio, barH, 3);
     ctx.fill();
   }
 
+  // Boss shield mini overlay on world plate
+  if (isBoss && (actor.bossShieldHp ?? 0) > 0 && (actor.bossShieldMaxHp ?? 0) > 0) {
+    const sRatio = Math.min(
+      1,
+      (actor.bossShieldHp ?? 0) / Math.max(1, actor.bossShieldMaxHp ?? 1),
+    );
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x - barW / 2, plateY - 4, barW * sRatio, 3);
+  }
+
   const nameStyle: GunnyTextStyle = {
     weight: isBoss ? 800 : 700,
     size: isBoss ? 13 : 11,
-    color: isActive ? '#fef08a' : actor.team === 1 ? '#bfdbfe' : '#fecaca',
+    color: isActive ? '#fef08a' : TEAM_NAME_TINT[actor.team] ?? '#bfdbfe',
     stroke: PLATE_STROKE,
     strokeWidth: 3.5,
   };
@@ -473,6 +509,7 @@ function renderActorHudPlate(
   if (statuses.sealTurns > 0) badges.push('🔒 PHONG ẤN');
   if (statuses.noHoleTurns > 0) badges.push('🛡 MIỄN HỐ');
   if (statuses.hideTurns > 0) badges.push('👁 ẨN');
+  if ((actor.bossVulnerableTurns ?? 0) > 0) badges.push('⚡ YẾU THẾ');
 
   if (badges.length > 0) {
     drawCentered(
@@ -489,7 +526,7 @@ function renderActorHudPlate(
         spriteScale,
       ),
       x,
-      y - (isBoss ? 142 : 76) + Math.sin(timeSec * 4) * 2 + 5,
+      y - (isBoss ? 148 : 76) + Math.sin(timeSec * 4) * 2 + 5,
     );
   }
 }
@@ -500,7 +537,7 @@ export function renderProjectile(
   y: number,
   vx: number,
   vy: number,
-  style: 'normal' | 'pow' | 'fly' | 'frost' | 'acid' | 'boss_cannon',
+  style: GunnyBallStyle,
   weaponId: WeaponId,
   timeSec: number,
 ): void {
@@ -522,16 +559,17 @@ export function renderProjectile(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else if (style === 'frost') {
+  } else if (style === 'frost' || style === 'cryo') {
     ctx.rotate(timeSec * 8);
-    ctx.fillStyle = '#67e8f9';
+    ctx.fillStyle = style === 'cryo' ? '#38bdf8' : '#67e8f9';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
+    const r = style === 'cryo' ? 14 : 12;
     for (let i = 0; i < 6; i += 1) {
       const a = (i * Math.PI) / 3;
-      const px = Math.cos(a) * 12;
-      const py = Math.sin(a) * 12;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
@@ -539,13 +577,22 @@ export function renderProjectile(
     ctx.fill();
     ctx.stroke();
   } else {
-    const r = style === 'pow' ? 14 : style === 'boss_cannon' ? 12 : 9;
+    const r =
+      style === 'pow' || style === 'meteor' || style === 'dragon_fire'
+        ? 14
+        : style === 'boss_cannon'
+          ? 12
+          : 9;
     const glow =
       style === 'acid'
         ? '#bef264'
-        : style === 'pow'
-          ? '#fef08a'
-          : weapon.trailColor;
+        : style === 'dragon_fire'
+          ? '#c084fc'
+          : style === 'meteor'
+            ? '#f97316'
+            : style === 'pow'
+              ? '#fef08a'
+              : weapon.trailColor;
     drawDisc(
       ctx,
       glowSprite([
@@ -561,9 +608,11 @@ export function renderProjectile(
     ctx.fillStyle =
       style === 'acid'
         ? '#84cc16'
-        : style === 'boss_cannon'
-          ? '#ef4444'
-          : weapon.ballColor;
+        : style === 'dragon_fire'
+          ? '#a855f7'
+          : style === 'meteor' || style === 'boss_cannon'
+            ? '#ef4444'
+            : weapon.ballColor;
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -582,7 +631,7 @@ export function renderProjectile(
 function drawChibiFallback(
   ctx: CanvasRenderingContext2D,
   accent: string,
-  team: 1 | 2,
+  teamColor: string,
 ): void {
   ctx.fillStyle = accent;
   ctx.strokeStyle = '#0f172a';
@@ -596,7 +645,7 @@ function drawChibiFallback(
   ctx.arc(0, -39, 16, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = team === 1 ? '#2563eb' : '#dc2626';
+  ctx.fillStyle = teamColor;
   ctx.beginPath();
   ctx.arc(0, -44, 15, Math.PI, 0);
   ctx.fill();
@@ -640,7 +689,7 @@ function drawBossFallback(
 
 function drawMinionSprite(
   ctx: CanvasRenderingContext2D,
-  kind: 'worker_ant' | 'gulu_guard' | 'bombling',
+  kind: GunnyMinionKind,
   facing: -1 | 1,
   timeSec: number,
 ): void {
@@ -663,6 +712,44 @@ function drawMinionSprite(
     ctx.fillStyle = '#f97316';
     ctx.beginPath();
     ctx.arc(-4, -36, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'ice_golem') {
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -38);
+    ctx.lineTo(17, -22);
+    ctx.lineTo(12, 0);
+    ctx.lineTo(-12, 0);
+    ctx.lineTo(-17, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(5, -22, 3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'flame_drake') {
+    const flap = Math.sin(timeSec * 12) * 6;
+    ctx.fillStyle = '#7c3aed';
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-4, -22);
+    ctx.lineTo(-22, -32 + flap);
+    ctx.lineTo(-10, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(0, -20, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(6, -22, 3, 0, Math.PI * 2);
     ctx.fill();
   } else {
     ctx.fillStyle = kind === 'worker_ant' ? '#b45309' : '#eab308';

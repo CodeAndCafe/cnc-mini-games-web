@@ -33,11 +33,34 @@ export type ItemId =
 
 export type MapId = 'bridge' | 'gulu' | 'antcave' | 'icepeak' | 'volcano';
 
-export type BossId = 'ant_queen' | 'gulu_king' | 'mathias';
+export type BossId =
+  | 'ant_queen'
+  | 'gulu_king'
+  | 'mathias'
+  | 'frost_empress'
+  | 'sky_dragon';
 
 export type AvatarId = 'knight' | 'mage' | 'ranger' | 'cyber';
 
 export type GunnyMode = 'solo_pvp' | 'boss_raid' | 'online_pvp';
+
+export type GunnyPvpFormat = 'teams' | 'ffa';
+
+export type GunnyPveMode =
+  | 'campaign'
+  | 'boss_rush'
+  | 'nightmare'
+  | 'timed_raid'
+  | 'chaos_mutator';
+
+export type GunnyMutatorId =
+  | 'gale_force'
+  | 'fragile_earth'
+  | 'glass_cannon'
+  | 'overcharge_dander'
+  | 'meteor_shower';
+
+export type GunnyTeam = 1 | 2 | 3 | 4;
 
 export type GunnyBotDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -47,11 +70,30 @@ export type GunnyRoomStatus = 'waiting' | 'playing' | 'finished';
 
 export type GunnyPhase = 'aiming' | 'resolving' | 'finished';
 
-export type GunnyMinionKind = 'worker_ant' | 'gulu_guard' | 'bombling';
+export type GunnyMinionKind =
+  | 'worker_ant'
+  | 'gulu_guard'
+  | 'bombling'
+  | 'ice_golem'
+  | 'flame_drake';
 
 export type GunnyLeaderboardFilter = 'all' | 'member' | 'guest';
 
 export type GunnyLeaderboardSort = 'elo' | 'wins' | 'boss_clears' | 'pit_kos';
+
+export const GUNNY_TEAM_COLORS: Record<GunnyTeam, string> = {
+  1: '#38bdf8',
+  2: '#f43f5e',
+  3: '#10b981',
+  4: '#a855f7',
+};
+
+export const GUNNY_TEAM_LABELS: Record<GunnyTeam, string> = {
+  1: 'Đội Xanh',
+  2: 'Đội Đỏ',
+  3: 'Đội Lục',
+  4: 'Đội Tím',
+};
 
 export const GUNNY_WORLD = {
   WORLD_WIDTH: 1600,
@@ -174,12 +216,13 @@ export interface MapSpec {
   palette: MapThemePalette;
   playerSpawns: Array<{ x: number; y: number }>;
   enemySpawns: Array<{ x: number; y: number }>;
+  ffaSpawns: Array<{ x: number; y: number }>;
   bossSpawn: { x: number; y: number };
 }
 
 export interface BossSpec {
   id: BossId;
-  stageNumber: 1 | 2 | 3;
+  stageNumber: 1 | 2 | 3 | 4 | 5;
   name: string;
   nameVi: string;
   nameEn: string;
@@ -197,6 +240,9 @@ export interface BossSpec {
   hitboxHalfW: number;
   hitboxHeight: number;
   proximityRange: number;
+  phaseThresholds: number[];
+  baseShieldHp: number;
+  baseRageThreshold: number;
   minionKind: GunnyMinionKind;
   minionNameVi: string;
   minionHp: number;
@@ -221,6 +267,19 @@ export interface GunnyCrystalWall {
   height: number;
   hp: number;
   maxHp: number;
+}
+
+export interface GunnyHazardZone {
+  id: string;
+  kind: 'meteor' | 'laser' | 'flame_sweep' | 'frost_nova' | 'dragon_breath';
+  x: number;
+  y: number;
+  radius: number;
+  width?: number;
+  turnsLeft: number;
+  damage: number;
+  ownerId: string;
+  label: string;
 }
 
 export interface GunnyActorStatuses {
@@ -251,7 +310,7 @@ export interface GunnyActorState {
   playerType: GunnyPlayerType;
   playerId: string | null;
   displayName: string;
-  team: 1 | 2;
+  team: GunnyTeam;
   isBot: boolean;
   botDifficulty?: GunnyBotDifficulty;
   weaponId: WeaponId;
@@ -291,7 +350,15 @@ export interface GunnyActorState {
   bossCycleIndex?: number;
   bossRageState?: 'idle' | 'charging' | 'stunned';
   bossRageDamageTaken?: number;
+  bossRageThreshold?: number;
   bossSweepSide?: -1 | 1;
+  bossPhase?: number;
+  bossMaxPhases?: number;
+  bossPhaseThresholds?: number[];
+  bossShieldHp?: number;
+  bossShieldMaxHp?: number;
+  bossEnraged?: boolean;
+  bossVulnerableTurns?: number;
   bossWeakPointRect?: {
     x: number;
     y: number;
@@ -313,15 +380,27 @@ export interface GunnyShotHit {
   killed?: boolean;
   abyssKo?: boolean;
   weakPointHit?: boolean;
+  shieldBroken?: boolean;
   newHp: number;
   newX: number;
   newY: number;
 }
 
+export type GunnyBallStyle =
+  | 'normal'
+  | 'pow'
+  | 'fly'
+  | 'frost'
+  | 'acid'
+  | 'boss_cannon'
+  | 'meteor'
+  | 'cryo'
+  | 'dragon_fire';
+
 export interface GunnyProjectileReplay {
   index: number;
   delayMs: number;
-  ballStyle: 'normal' | 'pow' | 'fly' | 'frost' | 'acid' | 'boss_cannon';
+  ballStyle: GunnyBallStyle;
   guidedLock?: boolean;
   points: Array<{ x: number; y: number; t: number }>;
   impact: {
@@ -334,23 +413,43 @@ export interface GunnyProjectileReplay {
   };
 }
 
+export type GunnyBossEventKind =
+  | 'phase_transition'
+  | 'telegraph'
+  | 'meteor_impact'
+  | 'laser_beam'
+  | 'flame_sweep'
+  | 'magma_shield'
+  | 'seal_curse'
+  | 'rage_charge'
+  | 'rage_interrupt'
+  | 'rage_wipe'
+  | 'quake'
+  | 'crystal_wall'
+  | 'shatter'
+  | 'summon'
+  | 'heal'
+  | 'proximity_slam'
+  | 'bombling_explode'
+  | 'bombling_march'
+  | 'boss_wave_spawn'
+  | 'mutator_trigger'
+  | 'sweep';
+
 export interface GunnyBossEvent {
-  kind:
-    | 'quake'
-    | 'summon'
-    | 'crystal_wall'
-    | 'shatter'
-    | 'sweep'
-    | 'rage_charge'
-    | 'rage_interrupt'
-    | 'rage_wipe'
-    | 'heal'
-    | 'bombling_explode';
+  kind: GunnyBossEventKind;
   label: string;
   x?: number;
   y?: number;
   damage?: number;
   targetIds?: string[];
+  phase?: number;
+  targetX?: number;
+  targetY?: number;
+  radius?: number;
+  width?: number;
+  intensity?: 'normal' | 'heavy' | 'ultimate';
+  sfxCue?: string;
 }
 
 export interface GunnyShotReplay {
@@ -381,6 +480,9 @@ export interface GunnyBattleLogEntry {
 export interface GunnyGameState {
   matchId: string;
   mode: GunnyMode;
+  pvpFormat?: GunnyPvpFormat;
+  pveMode?: GunnyPveMode;
+  bossRushCount?: 3 | 5;
   mapId: MapId;
   bossId?: BossId;
   terrainSeed: number;
@@ -397,9 +499,15 @@ export interface GunnyGameState {
   actors: GunnyActorState[];
   craters: CraterRecord[];
   crystalWalls: GunnyCrystalWall[];
+  hazardZones?: GunnyHazardZone[];
+  activeMutators?: GunnyMutatorId[];
+  bossWaveIndex?: number;
+  bossWaveTotal?: number;
+  raidTurnLimit?: number;
+  raidTurnsUsed?: number;
   lastShotReplay: GunnyShotReplay | null;
   bossBannerAlert?: string | null;
-  winnerTeam: 1 | 2 | null;
+  winnerTeam: GunnyTeam | null;
   winnerActorId: string | null;
   finishedReason?: string | null;
   battleLog: GunnyBattleLogEntry[];
@@ -437,7 +545,7 @@ export interface GunnyRoomPlayerSummary {
   playerType: 'user' | 'guest' | 'bot';
   playerId: string | null;
   displayName: string;
-  team: 1 | 2;
+  team: GunnyTeam;
   weaponId: WeaponId;
   avatarId: AvatarId;
   isHost: boolean;
@@ -454,6 +562,10 @@ export interface GunnyRoomSnapshot {
   roomCode: string;
   status: GunnyRoomStatus;
   mode: GunnyMode;
+  pvpFormat?: GunnyPvpFormat;
+  pveMode?: GunnyPveMode;
+  bossRushCount?: 3 | 5;
+  allyBotCount?: number;
   mapId: MapId;
   bossId?: BossId;
   maxPlayers: number;
@@ -473,6 +585,11 @@ export interface GunnyRoomSnapshot {
 
 export interface CreateGunnyRoomRequest {
   mode: GunnyMode;
+  pvpFormat?: GunnyPvpFormat;
+  pveMode?: GunnyPveMode;
+  bossRushCount?: 3 | 5;
+  allyBotCount?: 0 | 1 | 2 | 3;
+  includeAllyBot?: boolean;
   mapId: MapId;
   bossId?: BossId;
   maxPlayers: number;
@@ -512,6 +629,8 @@ export interface GunnyMatchHistoryItem {
   id: string;
   roomCode: string;
   mode: GunnyMode;
+  pvpFormat?: GunnyPvpFormat;
+  pveMode?: GunnyPveMode;
   mapId: MapId;
   bossId?: BossId | null;
   won: boolean;
@@ -529,14 +648,30 @@ export interface GunnyMatchHistoryItem {
   finishedAt: string;
 }
 
+export interface GunnyFinishStandingRow {
+  actorId: string;
+  displayName: string;
+  team: GunnyTeam;
+  damageDealt: number;
+  kills: number;
+  pitKos: number;
+  alive: boolean;
+  isBot: boolean;
+  rank: number;
+  score: number;
+}
+
 export interface GunnyMatchFinishSummary {
   mode: GunnyMode;
+  pvpFormat?: GunnyPvpFormat;
+  pveMode?: GunnyPveMode;
+  bossRushCount?: 3 | 5;
   mapId: MapId;
   bossId?: BossId;
   won: boolean;
   isDraw: boolean;
   outcome: MatchOutcome;
-  winnerTeam: 1 | 2 | null;
+  winnerTeam: GunnyTeam | null;
   mvpName: string;
   myDamageDealt: number;
   myKills: number;
@@ -547,5 +682,6 @@ export interface GunnyMatchFinishSummary {
   eloDelta: number;
   totalTurns: number;
   isOffline: boolean;
+  standings?: GunnyFinishStandingRow[];
   verifiedResult?: GameResultEnvelope | null;
 }

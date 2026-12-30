@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { BOMBER_CHARACTER_LIST } from '@/lib/minigame/bomber/characters';
 import { BOMBER_STAGES } from '@/lib/minigame/bomber/stages';
 import type { BomberRoomSnapshot } from '@/lib/minigame/bomber/types';
+import { createGunnyMatch } from '@/lib/minigame/gunny/engine';
 import { GUNNY_BOSS_LIST, GUNNY_MAP_LIST } from '@/lib/minigame/gunny/maps';
 import type { GunnyRoomSnapshot } from '@/lib/minigame/gunny/types';
 import {
@@ -49,6 +50,7 @@ import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
 import { BomberLeaderboardPanel } from '@/components/minigame/bomber/BomberLeaderboardPanel';
 import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
 import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
+import { GunnyTopBar } from '@/components/minigame/gunny/GunnyHud';
 import { GunnyLeaderboardPanel } from '@/components/minigame/gunny/GunnyLeaderboardPanel';
 import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
 import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
@@ -89,7 +91,32 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/MiniGameHub.tsx',
   'src/components/minigame/LeaderboardPanel.tsx',
   'src/components/minigame/RulesEncyclopedia.tsx',
+  'src/lib/minigame/gunny/types.ts',
+  'src/lib/minigame/gunny/bossCatalog.ts',
+  'src/lib/minigame/gunny/bossModes.ts',
+  'src/lib/minigame/gunny/bossShared.ts',
+  'src/lib/minigame/gunny/bossMathias.ts',
+  'src/lib/minigame/gunny/bossStages.ts',
+  'src/lib/minigame/gunny/bosses.ts',
+  'src/lib/minigame/gunny/matchSetup.ts',
+  'src/lib/minigame/gunny/engine.ts',
+  'src/lib/minigame/gunny/maps.ts',
+  'src/lib/minigame/gunny/combat.ts',
+  'src/lib/minigame/gunny/items.ts',
+  'src/lib/minigame/gunny/backendAdapter.ts',
+  'src/lib/minigame/gunny/api.ts',
+  'src/lib/minigame/gunny/soundFx.ts',
+  'src/lib/minigame/verifier/verifyGunny.ts',
+  'src/components/minigame/gunny/GunnyBossVfx.ts',
+  'src/components/minigame/gunny/GunnyCanvasRenderer.tsx',
+  'src/components/minigame/gunny/GunnyShotPlayer.ts',
+  'src/components/minigame/gunny/GunnyStage.ts',
+  'src/components/minigame/gunny/GunnyHud.tsx',
+  'src/components/minigame/gunny/GunnyVictoryModal.tsx',
+  'src/components/minigame/gunny/gunny-cockpit.css',
+  'src/components/minigame/gunny/gunny-boss-hud.css',
   'src/components/minigame/gunny/GunnyArmorySection.tsx',
+  'src/components/minigame/gunny/GunnyOnlineSection.tsx',
   'src/components/minigame/gunny/GunnyHubView.tsx',
   'src/components/minigame/gunny/GunnyLeaderboardPanel.tsx',
   'src/components/minigame/gunny/GunnyRulesSection.tsx',
@@ -994,6 +1021,91 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     assert.ok(html.includes('Đội Xanh (Team 1)'));
     assert.ok(html.includes('Đội Đỏ (Team 2)'));
     assert.ok(html.includes('Bắt Đầu Bắn Ngay'));
+
+    // Also render 4P FFA & 4P Boss Co-op Waiting Lobby cleanly
+    const ffaHtml = renderToStaticMarkup(
+      React.createElement(GunnyWaitingLobby, {
+        room: { ...mockRoom, pvpFormat: 'ffa', maxPlayers: 4 },
+        myActorId: 'p1',
+        starting: false,
+        updatingLoadout: false,
+        onUpdateLoadout: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+      }),
+    );
+    assert.ok(ffaHtml.includes('Hỗn Chiến FFA'));
+    assert.ok(ffaHtml.includes('Bù Bot AI'));
+
+    const bossCoopHtml = renderToStaticMarkup(
+      React.createElement(GunnyWaitingLobby, {
+        room: {
+          ...mockRoom,
+          mode: 'boss_raid',
+          bossId: 'sky_dragon',
+          pveMode: 'nightmare',
+          maxPlayers: 4,
+          players: [mockRoom.players[0]],
+        },
+        myActorId: 'p1',
+        starting: false,
+        updatingLoadout: false,
+        onUpdateLoadout: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+      }),
+    );
+    assert.ok(bossCoopHtml.includes('Hắc Long Hủy Diệt'));
+    assert.ok(bossCoopHtml.includes('Ác Mộng'));
+
+    // Regression: GunnyTopBar picks living Wave-2 boss (not dead Wave-1) and shows 1-indexed Đợt 2/3
+    const rushState = createGunnyMatch({
+      mode: 'boss_raid',
+      pveMode: 'boss_rush',
+      bossRushCount: 3,
+      mapId: 'antcave',
+      playerName: 'Hero',
+      weaponId: 'phao',
+      avatarId: 'knight',
+      seed: 991,
+    });
+    const wave1 = rushState.actors.find((a) => a.playerType === 'boss');
+    assert.ok(wave1);
+    const deadWave1 = { ...wave1, id: 'boss_ant_queen', alive: false, hp: 0 };
+    const aliveWave2 = {
+      ...wave1,
+      id: 'boss_gulu_king',
+      bossId: 'gulu_king' as const,
+      displayName: 'Vua Gà Gulu',
+      alive: true,
+      hp: 4500,
+      maxHp: 6000,
+    };
+    const topBarHtml = renderToStaticMarkup(
+      React.createElement(GunnyTopBar, {
+        gameState: {
+          ...rushState,
+          bossId: 'gulu_king',
+          bossWaveIndex: 2,
+          bossWaveTotal: 3,
+          actors: [rushState.actors[0], deadWave1, aliveWave2],
+        },
+        turnStartedAtMs: Date.now(),
+        timerPaused: true,
+        isOffline: false,
+        muted: true,
+        overviewMode: false,
+        windChangedPulse: false,
+        onToggleMute: () => undefined,
+        onToggleOverview: () => undefined,
+        onOpenArmory: () => undefined,
+        onOpenRules: () => undefined,
+        onExit: () => undefined,
+      }),
+    );
+    assert.ok(topBarHtml.includes('BOSS: Vua Gà Gulu'));
+    assert.ok(topBarHtml.includes('Đợt 2/3'));
+    assert.equal(topBarHtml.includes('BOSS: Kiến Chúa'), false);
   });
 
   it('renders Monopoly 40-Tile Rules, Gunny II Field Manual, and UNO Studio-HD Rules Encyclopedia', () => {

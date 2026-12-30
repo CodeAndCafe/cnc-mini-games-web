@@ -1,5 +1,6 @@
-import { GUNNY_BOSSES } from '@/lib/minigame/gunny/maps';
-import type { GunnyGameState } from '@/lib/minigame/gunny/types';
+import { GUNNY_BOSSES } from '@/lib/minigame/gunny/bossCatalog';
+import { computePveScoreMultiplier } from '@/lib/minigame/gunny/bossModes';
+import type { GunnyGameState, GunnyTeam } from '@/lib/minigame/gunny/types';
 import { computeCanonicalResultDigest } from '@/lib/minigame/verifier/digest';
 import {
   type GameResultEnvelope,
@@ -31,7 +32,6 @@ export function verifyGunnyResult(
     if (!passed) violations.push(`${code}: ${detail}`);
   };
 
-  // 1. Match finished phase
   recordCheck(
     'gunny.phase_finished',
     state.phase === 'finished',
@@ -40,7 +40,6 @@ export function verifyGunnyResult(
       : `Trạng thái hiện tại "${state.phase}" chưa hoàn tất.`,
   );
 
-  // 2. HP bounds & non-negative combat stats
   const badHp = state.actors.filter(
     (a) =>
       !Number.isFinite(a.hp) ||
@@ -60,7 +59,6 @@ export function verifyGunnyResult(
       : `Chỉ số HP/sát thương không hợp lệ ở ${badHp.map((a) => a.id).join(', ')}.`,
   );
 
-  // 3. Alive / dead & Pit-KO consistency
   const inconsistentAlive = state.actors.filter(
     (a) => (a.alive && a.hp <= 0) || (!a.alive && a.hp > 0),
   );
@@ -72,26 +70,32 @@ export function verifyGunnyResult(
       : `Mâu thuẫn trạng thái alive/HP ở ${inconsistentAlive.map((a) => a.id).join(', ')}.`,
   );
 
-  // 4. Winner / Mutual-KO Draw consistency
-  const team1Alive = state.actors.some((a) => a.team === 1 && a.alive);
-  const team2Alive = state.actors.some((a) => a.team === 2 && a.alive);
-  const boss =
+  const livingTeams = new Set<GunnyTeam>();
+  for (const a of state.actors) {
+    if (a.alive) livingTeams.add(a.team);
+  }
+  const team1Alive = livingTeams.has(1);
+  const bosses =
     state.mode === 'boss_raid'
-      ? state.actors.find((a) => a.playerType === 'boss')
-      : undefined;
+      ? state.actors.filter((a) => a.playerType === 'boss')
+      : [];
+  const boss = bosses.find((b) => b.alive) ?? bosses[bosses.length - 1];
   const isDraw = state.winnerTeam === null;
 
   let winnerConsistent = true;
   if (isDraw) {
-    // True mutual-KO draw requires neither side to remain standing
-    winnerConsistent = !team1Alive && !team2Alive;
+    winnerConsistent = livingTeams.size === 0;
   } else if (state.mode === 'boss_raid') {
     winnerConsistent =
       state.winnerTeam === 1 ? Boolean(boss && !boss.alive) : !team1Alive;
-  } else if (state.winnerTeam === 1) {
-    winnerConsistent = !team2Alive && team1Alive;
-  } else if (state.winnerTeam === 2) {
-    winnerConsistent = !team1Alive && team2Alive;
+  } else if (
+    state.winnerTeam === 1 ||
+    state.winnerTeam === 2 ||
+    state.winnerTeam === 3 ||
+    state.winnerTeam === 4
+  ) {
+    winnerConsistent =
+      livingTeams.size === 1 && livingTeams.has(state.winnerTeam);
   } else {
     winnerConsistent = false;
   }
@@ -101,12 +105,11 @@ export function verifyGunnyResult(
     winnerConsistent,
     winnerConsistent
       ? isDraw
-        ? 'Xác nhận HÒA TRẬN (đồng quy vu tận - cả hai phe cùng gục ngã).'
+        ? 'Xác nhận HÒA TRẬN (đồng quy vu tận - không còn phe nào trụ lại).'
         : `Đội chiến thắng (Team ${state.winnerTeam}) nhất quán với sinh tồn trên bản đồ.`
-      : `Kết quả winnerTeam=${String(state.winnerTeam)} mâu thuẫn trạng thái sinh tồn (T1=${team1Alive}, T2=${team2Alive}).`,
+      : `Kết quả winnerTeam=${String(state.winnerTeam)} mâu thuẫn các phe còn sống ([${Array.from(livingTeams).join(',')}]).`,
   );
 
-  // 5. Turn count validity
   const turnsOk = Number.isInteger(state.turnNumber) && state.turnNumber >= 0;
   recordCheck(
     'gunny.turn_count_valid',
@@ -116,7 +119,6 @@ export function verifyGunnyResult(
       : `Số lượt không hợp lệ (${state.turnNumber}).`,
   );
 
-  // 6. Cross-verify server verifiedResult
   if (serverVerified) {
     const serverOk =
       serverVerified.gameSlug === 'gunny' &&
@@ -135,6 +137,10 @@ export function verifyGunnyResult(
   const bossCleared = state.mode === 'boss_raid' && state.winnerTeam === 1;
   const bossReward =
     bossCleared && state.bossId ? GUNNY_BOSSES[state.bossId].rewardScore : 0;
+  const pveMult =
+    state.mode === 'boss_raid'
+      ? computePveScoreMultiplier(state.pveMode, state.bossRushCount)
+      : 1.0;
 
   const sortedActors = [...state.actors].sort((a, b) => {
     const aWin = !isDraw && a.team === state.winnerTeam ? 1 : 0;
@@ -153,12 +159,13 @@ export function verifyGunnyResult(
       : actor.team === state.winnerTeam
         ? 'win'
         : 'loss';
-    const localScore =
+    const rawScore =
       Math.round(actor.damageDealt * 0.4) +
       actor.kills * 250 +
       actor.pitKos * 350 +
       (actorOutcome === 'win' ? 400 : actorOutcome === 'draw' ? 200 : 100) +
       (actorOutcome === 'win' ? bossReward : 0);
+    const localScore = Math.round(rawScore * pveMult);
 
     return {
       playerId: actor.id,
@@ -211,12 +218,17 @@ export function verifyGunnyResult(
       })),
     });
 
+  const ruleMode =
+    state.mode === 'boss_raid'
+      ? `boss:${state.bossId ?? 'ant_queen'}:${state.pveMode ?? 'campaign'}`
+      : `${state.mapId}:${state.pvpFormat ?? 'teams'}`;
+
   return {
     schemaVersion: 1,
     gameSlug: 'gunny',
     matchId: serverVerified?.matchId || state.matchId || 'gunny-local',
     mode: state.mode,
-    ruleMode: state.bossId ? `boss:${state.bossId}` : state.mapId,
+    ruleMode,
     outcome: serverVerified
       ? resolveViewerOutcomeFromEnvelope(serverVerified, me?.id ?? myActorId)
       : localOutcome,

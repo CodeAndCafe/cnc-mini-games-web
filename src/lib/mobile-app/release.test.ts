@@ -78,18 +78,18 @@ afterEach(() => {
 describe('Mobile App Release Manifest Parsing & Utilities', () => {
   it('formats APK sizes and normalizes SHA-256 hex (plain and colon-separated)', () => {
     assert.equal(formatApkSize(3_886_368), '3.71 MB');
-    assert.equal(formatApkSize(5_348_306), '5.10 MB');
-    assert.equal(formatApkSize(0), '5.10 MB');
-    assert.equal(formatApkSize(Number.NaN), '5.10 MB');
+    assert.equal(formatApkSize(5_490_118), '5.24 MB');
+    assert.equal(formatApkSize(0), '5.24 MB');
+    assert.equal(formatApkSize(Number.NaN), '5.24 MB');
     assert.equal(normalizeSha256Hex(VALID_SHA.toUpperCase()), VALID_SHA);
     assert.equal(normalizeSha256Hex(VALID_SIGNER_COLON), VALID_SIGNER);
     assert.equal(normalizeSha256Hex('not-a-sha'), null);
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.2');
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 3);
-    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 5_348_306);
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.3');
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 4);
+    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 5_490_118);
     assert.equal(
       FALLBACK_MOBILE_RELEASE.sha256,
-      'db77e88740e9ea04f375b0c1186d14b63517e8dce6469f0343e1badb5b68be34',
+      'fe275de2051028c813dd447fe152a7060c40806f981d51c0c7df708d307b0c7f',
     );
     assert.equal(
       FALLBACK_MOBILE_RELEASE.signerSha256,
@@ -437,9 +437,9 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
   it('renders MobileAppClient SSR markup with APK specs, QR code, SHA-256, 6 games, and install guide', () => {
     const mockRelease: IMobileAppRelease = {
       ...FALLBACK_MOBILE_RELEASE,
-      versionName: '1.0.2',
-      versionCode: 3,
-      sizeBytes: 5_348_306,
+      versionName: '1.0.3',
+      versionCode: 4,
+      sizeBytes: 5_490_118,
       sha256: VALID_SHA,
       signerSha256: VALID_SIGNER,
     };
@@ -449,14 +449,14 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
     );
 
     assert.ok(html.includes('Code &amp; Cafe Mini-Games'));
-    assert.ok(html.includes('Tải APK v1.0.2'));
-    assert.ok(html.includes('5.10 MB'));
+    assert.ok(html.includes('Tải APK v1.0.3'));
+    assert.ok(html.includes('5.24 MB'));
     assert.ok(html.includes('com.codeandcafe.minigames'));
     assert.ok(html.includes(VALID_SHA));
     assert.ok(html.includes('/brand/app-apk-qr.svg'));
     assert.ok(html.includes('Mã QR tải trực tiếp Code &amp; Cafe Mini-Games'));
     assert.ok(html.includes('cả 6 tựa game'));
-    assert.ok(html.includes('129 tài nguyên'));
+    assert.ok(html.includes('131 tài nguyên'));
     assert.ok(html.includes(ANDROID_RELEASE_DEFAULT_APK_URL));
     assert.ok(html.includes(ANDROID_RELEASE_LATEST_APK_URL));
     assert.ok(html.includes(ANDROID_RELEASE_MANIFEST_URL));

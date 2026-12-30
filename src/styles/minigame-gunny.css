@@ -4,4 +4,5 @@
    ============================================================================= */
 
 @import '../components/minigame/gunny/gunny-cockpit.css';
+@import '../components/minigame/gunny/gunny-boss-hud.css';
 @import '../components/minigame/gunny/gunny-modals.css';

@@ -505,7 +505,7 @@ export function MiniGamePage({
           onUpdateLoadout={(patch) =>
             void gunny.handleUpdateGunnyLobbyLoadout(patch)
           }
-          onStartMatch={() => void gunny.handleStartGunnyLobbyMatch()}
+          onStartMatch={(opts) => void gunny.handleStartGunnyLobbyMatch(opts)}
           onLeaveRoom={() => void gunny.handleLeaveGunnyLobby()}
           onDeleteRoom={() => void gunny.handleDeleteGunnyLobby()}
         />
@@ -513,11 +513,7 @@ export function MiniGamePage({
         <Suspense fallback={<GunnyArenaSkeleton />}>
           <LazyGunnyGameShell
             key={`${gunny.activeGunnyRoom?.id ?? 'local'}-${gunny.gunnySessionId}`}
-            mode={
-              gunny.activeGunnyRoom?.mode ??
-              gunny.activeGunnyLocal?.mode ??
-              'solo_pvp'
-            }
+            {...gunny.gunnyShellMeta}
             initialState={gunny.activeGunnyRoom?.gameState ?? undefined}
             initialVerifiedResult={
               gunny.activeGunnyRoom?.verifiedResult ?? null
@@ -526,30 +522,6 @@ export function MiniGamePage({
             roomCode={gunny.activeGunnyRoom?.roomCode}
             myPlayerId={gunny.gunnyRoomMyActorId ?? undefined}
             authToken={viewer.token}
-            mapId={
-              gunny.activeGunnyRoom?.mapId ??
-              gunny.activeGunnyLocal?.mapId ??
-              'bridge'
-            }
-            bossId={
-              gunny.activeGunnyRoom?.bossId ?? gunny.activeGunnyLocal?.bossId
-            }
-            weaponId={
-              gunny.gunnyRoomMyPlayer?.weaponId ??
-              gunny.activeGunnyLocal?.weaponId ??
-              gunny.gunnyWeapon
-            }
-            avatarId={
-              gunny.gunnyRoomMyPlayer?.avatarId ??
-              gunny.activeGunnyLocal?.avatarId ??
-              gunny.gunnyAvatar
-            }
-            teamSize={gunny.gunnyTeamSize}
-            botDifficulty={
-              gunny.activeGunnyRoom?.botDifficulty ??
-              gunny.activeGunnyLocal?.botDifficulty ??
-              'medium'
-            }
             playerName={resolvedPlayerName}
             isGuest={!viewer.isAuthenticated}
             replaying={gunny.gunnyReplaying}

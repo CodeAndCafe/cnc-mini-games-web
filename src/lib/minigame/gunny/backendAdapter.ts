@@ -4,25 +4,33 @@ import type {
   CraterRecord,
   GunnyAction,
   GunnyActorState,
+  GunnyBallStyle,
   GunnyBattleLogEntry,
   GunnyBossEvent,
+  GunnyBossEventKind,
   GunnyBotDifficulty,
   GunnyCrystalWall,
   GunnyGameState,
+  GunnyHazardZone,
   GunnyLeaderboardEntry,
   GunnyLeaderboardFilter,
   GunnyLeaderboardResponse,
   GunnyLeaderboardSort,
   GunnyMatchHistoryItem,
+  GunnyMinionKind,
   GunnyMode,
+  GunnyMutatorId,
   GunnyPhase,
   GunnyPlayerType,
   GunnyProjectileReplay,
+  GunnyPveMode,
+  GunnyPvpFormat,
   GunnyRoomPlayerSummary,
   GunnyRoomSnapshot,
   GunnyRoomStatus,
   GunnyShotHit,
   GunnyShotReplay,
+  GunnyTeam,
   ItemId,
   MapId,
   WeaponId,
@@ -52,7 +60,49 @@ const VALID_MAPS = new Set<MapId>([
   'volcano',
 ]);
 
-const VALID_BOSSES = new Set<BossId>(['ant_queen', 'gulu_king', 'mathias']);
+const VALID_BOSSES = new Set<BossId>([
+  'ant_queen',
+  'gulu_king',
+  'mathias',
+  'frost_empress',
+  'sky_dragon',
+]);
+
+const VALID_MINIONS = new Set<GunnyMinionKind>([
+  'worker_ant',
+  'gulu_guard',
+  'bombling',
+  'ice_golem',
+  'flame_drake',
+]);
+
+const VALID_PVE_MODES = new Set<GunnyPveMode>([
+  'campaign',
+  'boss_rush',
+  'nightmare',
+  'timed_raid',
+  'chaos_mutator',
+]);
+
+const VALID_MUTATORS = new Set<GunnyMutatorId>([
+  'gale_force',
+  'fragile_earth',
+  'glass_cannon',
+  'overcharge_dander',
+  'meteor_shower',
+]);
+
+const VALID_BALL_STYLES = new Set<GunnyBallStyle>([
+  'normal',
+  'pow',
+  'fly',
+  'frost',
+  'acid',
+  'boss_cannon',
+  'meteor',
+  'cryo',
+  'dragon_fire',
+]);
 
 const VALID_AVATARS = new Set<AvatarId>(['knight', 'mage', 'ranger', 'cyber']);
 
@@ -94,6 +144,19 @@ function asBool(val: unknown, fallback = false): boolean {
   return typeof val === 'boolean' ? val : fallback;
 }
 
+export function normalizeTeam(val: unknown): GunnyTeam {
+  const n = Math.floor(asNum(val, 1));
+  if (n === 2 || n === 3 || n === 4) return n;
+  return 1;
+}
+
+export function normalizeWinnerTeam(val: unknown): GunnyTeam | null {
+  if (val === null || val === undefined || val === 0) return null;
+  const n = Math.floor(asNum(val, 0));
+  if (n === 1 || n === 2 || n === 3 || n === 4) return n;
+  return null;
+}
+
 export function normalizeWeaponId(val: unknown): WeaponId {
   const s = asStr(val, 'luudan') as WeaponId;
   return VALID_WEAPONS.has(s) ? s : 'luudan';
@@ -107,6 +170,17 @@ export function normalizeMapId(val: unknown): MapId {
 export function normalizeBossId(val: unknown): BossId | undefined {
   const s = asStr(val) as BossId;
   return VALID_BOSSES.has(s) ? s : undefined;
+}
+
+export function normalizePveMode(val: unknown): GunnyPveMode | undefined {
+  const s = asStr(val) as GunnyPveMode;
+  return VALID_PVE_MODES.has(s) ? s : undefined;
+}
+
+export function normalizePvpFormat(val: unknown): GunnyPvpFormat | undefined {
+  const s = asStr(val);
+  if (s === 'ffa' || s === 'teams') return s;
+  return undefined;
 }
 
 export function normalizeAvatarId(val: unknown): AvatarId {
@@ -138,6 +212,46 @@ function normalizeItemList(raw: unknown): ItemId[] {
   return out;
 }
 
+function normalizeMutatorList(raw: unknown): GunnyMutatorId[] {
+  if (!Array.isArray(raw)) return [];
+  const out: GunnyMutatorId[] = [];
+  for (const x of raw) {
+    const id = asStr(x) as GunnyMutatorId;
+    if (VALID_MUTATORS.has(id)) out.push(id);
+  }
+  return out;
+}
+
+function normalizeHazardZones(raw: unknown): GunnyHazardZone[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item, idx) => {
+    const r = asRec(item) ?? {};
+    const kindRaw = asStr(r.kind, 'meteor');
+    const kind: GunnyHazardZone['kind'] =
+      kindRaw === 'laser' || kindRaw === 'laser_line'
+        ? 'laser'
+        : kindRaw === 'flame_sweep'
+          ? 'flame_sweep'
+          : kindRaw === 'frost_nova' || kindRaw === 'subzero_nova'
+            ? 'frost_nova'
+            : kindRaw === 'dragon_breath'
+              ? 'dragon_breath'
+              : 'meteor';
+    return {
+      id: asStr(r.id, `hz_${idx}`),
+      kind,
+      x: asNum(r.x, 400),
+      y: asNum(r.y, 480),
+      radius: asNum(r.radius, 72),
+      ...(typeof r.width === 'number' ? { width: r.width } : {}),
+      turnsLeft: Math.max(0, Math.floor(asNum(r.turnsLeft, 1))),
+      damage: asNum(r.damage, 420),
+      ownerId: asStr(r.ownerId),
+      label: asStr(r.label, 'Vùng Nguy Hiểm'),
+    };
+  });
+}
+
 function normalizeItemCharges(raw: unknown): Partial<Record<ItemId, number>> {
   const base = createInitialItemCharges();
   const rec = asRec(raw);
@@ -166,17 +280,23 @@ function normalizeActor(raw: unknown, idx: number): GunnyActorState {
   const buffsRec = asRec(r.turnBuffs) ?? {};
   const weakRec = asRec(r.bossWeakPointRect);
   const facingRaw = asNum(r.facing, 1);
-  const teamRaw = asNum(r.team, 1);
   const rageRaw = asStr(r.bossRageState);
   const koRaw = asStr(r.koReason);
   const ballModeRaw = asStr(buffsRec.ballMode, 'normal');
+  const minionRaw = asStr(r.minionKind);
+  const normalizedMinion: GunnyMinionKind | undefined =
+    minionRaw === 'fire_wyrm'
+      ? 'flame_drake'
+      : VALID_MINIONS.has(minionRaw as GunnyMinionKind)
+        ? (minionRaw as GunnyMinionKind)
+        : undefined;
 
   return {
     id: asStr(r.id, `actor_${idx}`),
     playerType,
     playerId: typeof r.playerId === 'string' ? r.playerId : null,
     displayName: asStr(r.displayName, `Xạ Thủ ${idx + 1}`),
-    team: teamRaw === 2 ? 2 : 1,
+    team: normalizeTeam(r.team),
     isBot: asBool(r.isBot, playerType !== 'user' && playerType !== 'guest'),
     botDifficulty: r.botDifficulty
       ? normalizeDifficulty(r.botDifficulty)
@@ -184,12 +304,7 @@ function normalizeActor(raw: unknown, idx: number): GunnyActorState {
     weaponId: normalizeWeaponId(r.weaponId),
     avatarId: normalizeAvatarId(r.avatarId),
     bossId: normalizeBossId(r.bossId),
-    minionKind:
-      r.minionKind === 'worker_ant' ||
-      r.minionKind === 'gulu_guard' ||
-      r.minionKind === 'bombling'
-        ? r.minionKind
-        : undefined,
+    minionKind: normalizedMinion,
     x: asNum(r.x, 300),
     y: asNum(r.y, 450),
     facing: facingRaw < 0 ? -1 : 1,
@@ -256,17 +371,42 @@ function normalizeActor(raw: unknown, idx: number): GunnyActorState {
     bossCycleIndex:
       typeof r.bossCycleIndex === 'number' ? r.bossCycleIndex : undefined,
     bossRageState:
-      rageRaw === 'idle' || rageRaw === 'charging' || rageRaw === 'stunned'
+      rageRaw === 'idle' || rageRaw === 'charging'
         ? rageRaw
-        : undefined,
+        : rageRaw === 'stunned' || rageRaw === 'interrupted'
+          ? 'stunned'
+          : undefined,
     bossRageDamageTaken:
       typeof r.bossRageDamageTaken === 'number'
         ? r.bossRageDamageTaken
         : undefined,
+    bossRageThreshold:
+      typeof r.bossRageThreshold === 'number' ? r.bossRageThreshold : undefined,
     bossSweepSide:
       r.bossSweepSide === -1 || r.bossSweepSide === 1
         ? r.bossSweepSide
         : undefined,
+    bossPhase: typeof r.bossPhase === 'number' ? r.bossPhase : undefined,
+    bossMaxPhases:
+      typeof r.bossMaxPhases === 'number' ? r.bossMaxPhases : undefined,
+    bossPhaseThresholds: Array.isArray(r.bossPhaseThresholds)
+      ? r.bossPhaseThresholds
+          .map((n) => Math.round(asNum(n, 0)))
+          .filter((n) => n > 0 && n < 100)
+      : undefined,
+    bossShieldHp:
+      typeof r.bossShieldHp === 'number' ? Math.max(0, r.bossShieldHp) : undefined,
+    bossShieldMaxHp:
+      typeof r.bossShieldMaxHp === 'number'
+        ? Math.max(0, r.bossShieldMaxHp)
+        : undefined,
+    bossEnraged: typeof r.bossEnraged === 'boolean' ? r.bossEnraged : undefined,
+    bossVulnerableTurns:
+      typeof statusesRec.vulnerableTurns === 'number'
+        ? Math.max(0, Math.floor(statusesRec.vulnerableTurns))
+        : typeof r.bossVulnerableTurns === 'number'
+          ? Math.max(0, Math.floor(r.bossVulnerableTurns))
+          : undefined,
     bossWeakPointRect: weakRec
       ? {
           x: asNum(weakRec.x, 0),
@@ -289,19 +429,12 @@ function normalizeShotReplay(raw: unknown): GunnyShotReplay | null {
     const imp = asRec(pr.impact) ?? {};
     const ptsRaw = Array.isArray(pr.points) ? pr.points : [];
     const hitsRaw = Array.isArray(imp.hits) ? imp.hits : [];
-    const styleRaw = asStr(pr.ballStyle, 'normal');
+    const styleRaw = asStr(pr.ballStyle, 'normal') as GunnyBallStyle;
     const hitTypeRaw = asStr(imp.hitType, 'terrain');
     return {
       index: asNum(pr.index, idx),
       delayMs: asNum(pr.delayMs, idx * 240),
-      ballStyle:
-        styleRaw === 'pow' ||
-        styleRaw === 'fly' ||
-        styleRaw === 'frost' ||
-        styleRaw === 'acid' ||
-        styleRaw === 'boss_cannon'
-          ? styleRaw
-          : 'normal',
+      ballStyle: VALID_BALL_STYLES.has(styleRaw) ? styleRaw : 'normal',
       guidedLock: asBool(pr.guidedLock, false),
       points: ptsRaw.map((pt) => {
         const ptr = asRec(pt) ?? {};
@@ -335,6 +468,7 @@ function normalizeShotReplay(raw: unknown): GunnyShotReplay | null {
             killed: hr.killed === true ? true : undefined,
             abyssKo: hr.abyssKo === true ? true : undefined,
             weakPointHit: hr.weakPointHit === true ? true : undefined,
+            shieldBroken: hr.shieldBroken === true ? true : undefined,
             newHp: asNum(hr.newHp, 0),
             newX: asNum(hr.newX, 0),
             newY: asNum(hr.newY, 0),
@@ -349,8 +483,13 @@ function normalizeShotReplay(raw: unknown): GunnyShotReplay | null {
     bossEventsRaw.length > 0
       ? bossEventsRaw.map((ev) => {
           const er = asRec(ev) ?? {};
+          const intRaw = asStr(er.intensity);
+          const rawKind = asStr(er.kind, 'quake');
+          const mappedKind = (
+            rawKind === 'timed_raid_expired' ? 'rage_wipe' : rawKind
+          ) as GunnyBossEventKind;
           return {
-            kind: asStr(er.kind, 'quake') as GunnyBossEvent['kind'],
+            kind: mappedKind,
             label: asStr(er.label, ''),
             x: typeof er.x === 'number' ? er.x : undefined,
             y: typeof er.y === 'number' ? er.y : undefined,
@@ -358,6 +497,18 @@ function normalizeShotReplay(raw: unknown): GunnyShotReplay | null {
             targetIds: Array.isArray(er.targetIds)
               ? er.targetIds.map((id) => String(id))
               : undefined,
+            phase: typeof er.phase === 'number' ? er.phase : undefined,
+            targetX: typeof er.targetX === 'number' ? er.targetX : undefined,
+            targetY: typeof er.targetY === 'number' ? er.targetY : undefined,
+            radius: typeof er.radius === 'number' ? er.radius : undefined,
+            width: typeof er.width === 'number' ? er.width : undefined,
+            intensity:
+              intRaw === 'heavy' || intRaw === 'ultimate'
+                ? intRaw
+                : intRaw === 'normal'
+                  ? 'normal'
+                  : undefined,
+            sfxCue: typeof er.sfxCue === 'string' ? er.sfxCue : undefined,
           };
         })
       : undefined;
@@ -436,11 +587,15 @@ export function normalizeGunnyGameState(raw: unknown): GunnyGameState | null {
       ? r.windTenths
       : asNum(r.wind, 0) * 10,
   );
-  const winnerTeamRaw = asNum(r.winnerTeam, 0);
+  const bossRushCountRaw = asNum(r.bossRushCount, 0);
 
   return {
     matchId: asStr(r.matchId, `gunny_${Date.now()}`),
     mode: normalizeMode(r.mode),
+    pvpFormat: normalizePvpFormat(r.pvpFormat),
+    pveMode: normalizePveMode(r.pveMode),
+    bossRushCount:
+      bossRushCountRaw === 5 ? 5 : bossRushCountRaw === 3 ? 3 : undefined,
     mapId: normalizeMapId(r.mapId),
     bossId: normalizeBossId(r.bossId),
     terrainSeed: asNum(r.terrainSeed, 1337),
@@ -460,10 +615,20 @@ export function normalizeGunnyGameState(raw: unknown): GunnyGameState | null {
     actors,
     craters,
     crystalWalls,
+    hazardZones: normalizeHazardZones(r.hazardZones),
+    activeMutators: normalizeMutatorList(r.activeMutators),
+    bossWaveIndex:
+      typeof r.bossWaveIndex === 'number' ? r.bossWaveIndex : undefined,
+    bossWaveTotal:
+      typeof r.bossWaveTotal === 'number' ? r.bossWaveTotal : undefined,
+    raidTurnLimit:
+      typeof r.raidTurnLimit === 'number' ? r.raidTurnLimit : undefined,
+    raidTurnsUsed:
+      typeof r.raidTurnsUsed === 'number' ? r.raidTurnsUsed : undefined,
     lastShotReplay: normalizeShotReplay(r.lastShotReplay),
     bossBannerAlert:
       typeof r.bossBannerAlert === 'string' ? r.bossBannerAlert : null,
-    winnerTeam: winnerTeamRaw === 1 ? 1 : winnerTeamRaw === 2 ? 2 : null,
+    winnerTeam: normalizeWinnerTeam(r.winnerTeam),
     winnerActorId:
       typeof r.winnerActorId === 'string' ? r.winnerActorId : null,
     finishedReason:
@@ -498,7 +663,7 @@ export function normalizeGunnyRoomSnapshot(
           : 'bot',
       playerId: typeof pr.playerId === 'string' ? pr.playerId : null,
       displayName: asStr(pr.displayName, `Xạ Thủ ${idx + 1}`),
-      team: asNum(pr.team, 1) === 2 ? 2 : 1,
+      team: normalizeTeam(pr.team),
       weaponId: normalizeWeaponId(pr.weaponId),
       avatarId: normalizeAvatarId(pr.avatarId),
       isHost: asBool(pr.isHost, idx === 0),
@@ -526,16 +691,27 @@ export function normalizeGunnyRoomSnapshot(
     typeof r.hostPlayerId === 'string' && r.hostPlayerId.trim()
       ? r.hostPlayerId.trim()
       : hostPlayer?.playerId ?? null;
+  const mode = normalizeMode(r.mode);
+  const minPlayers = mode === 'boss_raid' ? 1 : 2;
+  const bossRushCountRaw = asNum(r.bossRushCount, 0);
 
   return {
     id,
     version: typeof r.version === 'number' ? r.version : null,
     roomCode: asStr(r.roomCode, id.slice(0, 6).toUpperCase()),
     status,
-    mode: normalizeMode(r.mode),
+    mode,
+    pvpFormat: normalizePvpFormat(r.pvpFormat),
+    pveMode: normalizePveMode(r.pveMode),
+    bossRushCount:
+      bossRushCountRaw === 5 ? 5 : bossRushCountRaw === 3 ? 3 : undefined,
+    allyBotCount:
+      typeof r.allyBotCount === 'number'
+        ? Math.max(0, Math.min(3, Math.floor(r.allyBotCount)))
+        : undefined,
     mapId: normalizeMapId(r.mapId),
     bossId: normalizeBossId(r.bossId),
-    maxPlayers: Math.max(2, Math.min(4, Math.floor(asNum(r.maxPlayers, 2)))),
+    maxPlayers: Math.max(minPlayers, Math.min(4, Math.floor(asNum(r.maxPlayers, 2)))),
     botDifficulty: normalizeDifficulty(r.botDifficulty),
     isPrivate: asBool(r.isPrivate, false),
     hostActorId: asStr(r.hostActorId, players[0]?.id ?? ''),
@@ -619,6 +795,8 @@ export function normalizeGunnyHistoryPayload(
       id: asStr(r.id, `match_${idx}`),
       roomCode: asStr(r.roomCode, ''),
       mode: normalizeMode(r.mode),
+      pvpFormat: normalizePvpFormat(r.pvpFormat),
+      pveMode: normalizePveMode(r.pveMode),
       mapId: normalizeMapId(r.mapId),
       bossId: normalizeBossId(r.bossId) ?? null,
       won: asBool(r.won, asNum(r.placement, 2) === 1),

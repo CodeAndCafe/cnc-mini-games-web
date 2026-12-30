@@ -13,7 +13,10 @@ import type {
   GunnyLeaderboardResponse,
   GunnyLeaderboardSort,
   GunnyMatchHistoryItem,
+  GunnyPveMode,
+  GunnyPvpFormat,
   GunnyRoomSnapshot,
+  GunnyTeam,
   MapId,
   WeaponId,
 } from '@/lib/minigame/gunny/types';
@@ -70,6 +73,11 @@ export async function createGunnyRoom(
     method: 'POST',
     body: {
       mode: req.mode,
+      ...(req.pvpFormat ? { pvpFormat: req.pvpFormat } : {}),
+      ...(req.pveMode ? { pveMode: req.pveMode } : {}),
+      ...(req.bossRushCount ? { bossRushCount: req.bossRushCount } : {}),
+      ...(req.allyBotCount !== undefined ? { allyBotCount: req.allyBotCount } : {}),
+      ...(req.includeAllyBot !== undefined ? { includeAllyBot: req.includeAllyBot } : {}),
       mapId: req.mapId,
       ...(req.bossId ? { bossId: req.bossId } : {}),
       maxPlayers: req.maxPlayers,
@@ -119,7 +127,7 @@ export async function getGunnyRoom(
 
 export async function joinGunnyRoom(
   roomIdOrCode: string,
-  payload?: { weaponId?: WeaponId; avatarId?: AvatarId; team?: 1 | 2 },
+  payload?: { weaponId?: WeaponId; avatarId?: AvatarId; team?: GunnyTeam },
   options?: GunnyApiCallOptions,
 ): Promise<{
   room: GunnyRoomSnapshot | null;
@@ -146,7 +154,10 @@ export async function updateGunnyLoadout(
     avatarId?: AvatarId;
     mapId?: MapId;
     bossId?: BossId;
-    team?: 1 | 2;
+    pvpFormat?: GunnyPvpFormat;
+    pveMode?: GunnyPveMode;
+    bossRushCount?: 3 | 5;
+    team?: GunnyTeam;
   },
   options?: GunnyApiCallOptions,
 ): Promise<{
@@ -169,7 +180,7 @@ export async function updateGunnyLoadout(
 
 export async function startGunnyRoom(
   roomId: string,
-  options?: GunnyApiCallOptions,
+  options?: GunnyApiCallOptions & { fillBots?: boolean },
 ): Promise<{
   room: GunnyRoomSnapshot | null;
   offline: boolean;
@@ -177,7 +188,11 @@ export async function startGunnyRoom(
 }> {
   const res = await arcadeFetch(
     `${GUNNY_API_BASE}/rooms/${encodeURIComponent(roomId)}/start`,
-    { method: 'POST', body: {}, options },
+    {
+      method: 'POST',
+      body: options?.fillBots ? { fillBots: true } : {},
+      options,
+    },
   );
   if (!res.ok) {
     return { room: null, offline: res.offline, error: res.error };
