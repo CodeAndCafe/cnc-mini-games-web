@@ -18,12 +18,13 @@ import { getStoredGuestToken } from '@/lib/minigame/monopoly/guestSession';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
   type MiniGameSlug,
-  resolveMiniGameSearch,
+  resolveArcadeHomeSearch,
 } from '@/lib/minigame/registry';
 import { useAuthViewer } from '@/hooks/useAuthViewer';
 
+import { ArcadeCatalogHome } from '@/components/minigame/ArcadeCatalogHome';
+import { ArcadeGameTopBar } from '@/components/minigame/ArcadeGameTopBar';
 import {
-  ArcadeGameSwitcher,
   ArcadeNoticeBanners,
   BomberArenaSkeleton,
   GunnyArenaSkeleton,
@@ -81,17 +82,27 @@ export interface MiniGamePageProps {
   initialGame?: MiniGameSlug;
   initialTab?: HubTab;
   initialRoom?: string;
+  onNavigateSearch?: (
+    next: { game?: MiniGameSlug; tab?: HubTab; room?: string },
+    opts?: { replace?: boolean },
+  ) => void;
 }
 
 export function MiniGamePage({
   initialGame,
   initialTab,
   initialRoom,
+  onNavigateSearch,
 }: MiniGamePageProps) {
   const viewer = useAuthViewer();
 
-  const [activeGame, setActiveGame] = useState<MiniGameSlug>(
-    initialGame ?? 'monopoly',
+  const [selectedGame, setSelectedGame] = useState<MiniGameSlug | null>(
+    () =>
+      resolveArcadeHomeSearch({
+        game: initialGame,
+        room: initialRoom,
+        tab: initialTab,
+      }).selectedGame,
   );
   const [activeTab, setActiveTab] = useState<HubTab>(initialTab ?? 'lobby');
   const [guestProfile, setGuestProfile] = useState<GuestProfile | null>(null);
@@ -104,6 +115,9 @@ export function MiniGamePage({
 
   const urlInitializedRef = useRef(false);
   const deepLinkJoinedRef = useRef(false);
+  const prevRouteKeyRef = useRef(
+    `${initialGame ?? ''}|${initialRoom ?? ''}|${initialTab ?? ''}`,
+  );
   const guestInitPromiseRef = useRef<Promise<GuestProfile | null> | null>(null);
 
   const bumpLeaderboard = useCallback(
@@ -242,21 +256,60 @@ export function MiniGamePage({
     void ensureGuestReady();
   }, [ensureGuestReady, viewer.isAuthenticated, viewer.mounted]);
 
-  const handleSwitchGame = useCallback(
-    (slug: MiniGameSlug) => {
-      setActiveGame(slug);
-      setErrorMessage(null);
-      syncMiniGameUrlSearch(slug, activeTab);
+  const navigateSearch = useCallback(
+    (
+      game: MiniGameSlug | null,
+      tab: HubTab,
+      mode: 'push' | 'replace',
+    ) => {
+      if (onNavigateSearch) {
+        onNavigateSearch(
+          game === null
+            ? {}
+            : {
+                game,
+                tab: tab === 'lobby' ? undefined : tab,
+              },
+          { replace: mode === 'replace' },
+        );
+      } else {
+        syncMiniGameUrlSearch(game, tab, mode);
+      }
     },
-    [activeTab],
+    [onNavigateSearch],
   );
+
+  const handleSelectGame = useCallback(
+    (slug: MiniGameSlug) => {
+      setSelectedGame(slug);
+      setActiveTab('lobby');
+      setErrorMessage(null);
+      navigateSearch(slug, 'lobby', 'push');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    },
+    [navigateSearch],
+  );
+
+  const handleBackToCatalog = useCallback(() => {
+    setSelectedGame(null);
+    setActiveTab('lobby');
+    setErrorMessage(null);
+    navigateSearch(null, 'lobby', 'push');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [navigateSearch]);
 
   const handleTabChange = useCallback(
     (tab: HubTab) => {
       setActiveTab(tab);
-      syncMiniGameUrlSearch(activeGame, tab);
+      if (selectedGame) {
+        navigateSearch(selectedGame, tab, 'replace');
+      }
     },
-    [activeGame],
+    [navigateSearch, selectedGame],
   );
 
   const handleClaimGuest = useCallback(async () => {
@@ -291,6 +344,69 @@ export function MiniGamePage({
   const { handleJoinBomberOnline } = bomber;
   const { handleJoinLudoOnlineRoom } = ludo;
 
+  const closeActiveSessionsRef = useRef<() => void>(() => undefined);
+  closeActiveSessionsRef.current = () => {
+    if (inMonopolyArena) handleLeaveMonopolyToHub();
+    if (gunny.inGunnyWaitingLobby) void gunny.handleLeaveGunnyLobby();
+    else if (gunny.inGunnyArena) gunny.handleCloseGunnyShell();
+    if (uno.inUnoWaitingLobby) void uno.handleLeaveUnoLobby();
+    else if (uno.inUnoArena) uno.handleCloseUnoShell();
+    if (kittens.inKittensWaitingLobby) void kittens.handleLeaveKittensLobby();
+    else if (kittens.inKittensArena) kittens.handleCloseKittensShell();
+    if (bomber.inBomberWaitingLobby) void bomber.handleLeaveBomberLobby();
+    else if (bomber.inBomberArena) bomber.handleCloseBomberShell();
+    if (ludo.inLudoWaitingLobby) void ludo.handleLeaveLudoLobby();
+    else if (ludo.inLudoArena) ludo.handleCloseLudoShell();
+  };
+
+  // Sync selected game whenever TanStack Router search updates (Logo click or Back/Forward)
+  useEffect(() => {
+    const nextKey = `${initialGame ?? ''}|${initialRoom ?? ''}|${initialTab ?? ''}`;
+    if (prevRouteKeyRef.current === nextKey) return;
+    const [prevGamePart = '', prevRoomPart = ''] =
+      prevRouteKeyRef.current.split('|');
+    prevRouteKeyRef.current = nextKey;
+    const resolved = resolveArcadeHomeSearch({
+      game: initialGame,
+      room: initialRoom,
+      tab: initialTab,
+    });
+    const prevResolved = resolveArcadeHomeSearch({
+      game: prevGamePart || undefined,
+      room: prevRoomPart || undefined,
+    });
+    const gameChanged = prevResolved.selectedGame !== resolved.selectedGame;
+    if (gameChanged) {
+      closeActiveSessionsRef.current();
+    }
+    setSelectedGame(resolved.selectedGame);
+    setActiveTab(resolved.tab ?? 'lobby');
+    setErrorMessage(null);
+    if (typeof window !== 'undefined' && gameChanged) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [initialGame, initialRoom, initialTab]);
+
+  // Fallback popstate listener when mounted without router-driven onNavigateSearch
+  useEffect(() => {
+    if (onNavigateSearch || typeof window === 'undefined') return;
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const resolved = resolveArcadeHomeSearch({
+        game: params.get('game') ?? undefined,
+        room: params.get('room') ?? undefined,
+        tab: params.get('tab') ?? undefined,
+      });
+      closeActiveSessionsRef.current();
+      setSelectedGame(resolved.selectedGame);
+      setActiveTab(resolved.tab ?? 'lobby');
+      setErrorMessage(null);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [onNavigateSearch]);
+
   // URL Deep-Link Initialization (`?game=ludo|bomber|kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
   useEffect(() => {
     if (
@@ -302,30 +418,31 @@ export function MiniGamePage({
     }
     urlInitializedRef.current = true;
     const params = new URLSearchParams(window.location.search);
-    const normalized = resolveMiniGameSearch({
+    const normalized = resolveArcadeHomeSearch({
       game: initialGame ?? params.get('game') ?? undefined,
       room: initialRoom ?? params.get('room') ?? undefined,
       tab: initialTab ?? params.get('tab') ?? undefined,
     });
-    setActiveGame(normalized.game);
+    setSelectedGame(normalized.selectedGame);
     if (normalized.tab) setActiveTab(normalized.tab);
     if (normalized.room && !deepLinkJoinedRef.current) {
       deepLinkJoinedRef.current = true;
+      const targetGame = normalized.selectedGame ?? 'monopoly';
       void (async () => {
         await ensureGuestReady();
-        if (normalized.game === 'gunny') {
+        if (targetGame === 'gunny') {
           await handleJoinGunnyOnline(
             normalized.room as string,
             gunnyWeapon,
             gunnyAvatar,
           );
-        } else if (normalized.game === 'uno') {
+        } else if (targetGame === 'uno') {
           await handleJoinUnoOnline(normalized.room as string);
-        } else if (normalized.game === 'kittens') {
+        } else if (targetGame === 'kittens') {
           await handleJoinKittensOnline(normalized.room as string);
-        } else if (normalized.game === 'bomber') {
+        } else if (targetGame === 'bomber') {
           await handleJoinBomberOnline(normalized.room as string);
-        } else if (normalized.game === 'ludo') {
+        } else if (targetGame === 'ludo') {
           await handleJoinLudoOnlineRoom(normalized.room as string);
         } else {
           await handleJoinOnlineRoom(normalized.room as string, 'nonla');
@@ -591,7 +708,7 @@ export function MiniGamePage({
       ) : (
         <div className="space-y-5">
           <SharedIdentityBar
-            activeGame={activeGame}
+            activeGame={selectedGame}
             isAuthenticated={viewer.isAuthenticated}
             username={viewer.username}
             guestProfile={guestProfile}
@@ -607,148 +724,161 @@ export function MiniGamePage({
             onClearError={() => setErrorMessage(null)}
           />
 
-          <ArcadeGameSwitcher
-            activeGame={activeGame}
-            onSwitchGame={handleSwitchGame}
-          />
-
-          {activeGame === 'gunny' ? (
-            <GunnyHubView
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-              isAuthenticated={viewer.isAuthenticated}
-              authToken={viewer.token}
-              username={viewer.username}
-              viewerIdentityId={viewerIdentityId}
-              guestProfile={guestProfile}
-              busyAction={busyAction}
-              leaderboardRefreshKey={leaderboardRefreshKey}
-              selectedWeapon={gunny.gunnyWeapon}
-              selectedAvatar={gunny.gunnyAvatar}
-              onSelectWeapon={gunny.setGunnyWeapon}
-              onSelectAvatar={gunny.setGunnyAvatar}
-              onLaunchSolo={(cfg) => void gunny.handleLaunchGunnySolo(cfg)}
-              onLaunchBoss={(cfg) => void gunny.handleLaunchGunnyBoss(cfg)}
-              onCreateOnlineRoom={(cfg) =>
-                void gunny.handleCreateGunnyOnline(cfg)
-              }
-              onJoinOnlineRoom={(code, wpn, av) =>
-                void gunny.handleJoinGunnyOnline(code, wpn, av)
-              }
-            />
-          ) : activeGame === 'uno' ? (
-            <UnoHubView
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-              isAuthenticated={viewer.isAuthenticated}
-              authToken={viewer.token}
-              username={viewer.username}
-              viewerIdentityId={viewerIdentityId}
-              guestProfile={guestProfile}
-              busyAction={busyAction}
-              leaderboardRefreshKey={leaderboardRefreshKey}
-              selectedAvatar={uno.unoAvatar}
-              selectedTheme={uno.unoTheme}
-              onSelectAvatar={uno.setUnoAvatar}
-              onSelectTheme={uno.setUnoTheme}
-              onLaunchSolo={(cfg) => void uno.handleLaunchUnoSolo(cfg)}
-              onCreateOnlineRoom={(cfg) => void uno.handleCreateUnoOnline(cfg)}
-              onJoinOnlineRoom={(code, av) =>
-                void uno.handleJoinUnoOnline(code, av)
-              }
-            />
-          ) : activeGame === 'kittens' ? (
-            <KittensHubView
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-              isAuthenticated={viewer.isAuthenticated}
-              authToken={viewer.token}
-              username={viewer.username}
-              viewerIdentityId={viewerIdentityId}
-              guestProfile={guestProfile}
-              busyAction={busyAction}
-              leaderboardRefreshKey={leaderboardRefreshKey}
-              selectedAvatar={kittens.kittensAvatar}
-              selectedTheme={kittens.kittensTheme}
-              onSelectAvatar={kittens.setKittensAvatar}
-              onSelectTheme={kittens.setKittensTheme}
-              onLaunchSolo={(cfg) => void kittens.handleLaunchKittensSolo(cfg)}
-              onCreateOnlineRoom={(cfg) =>
-                void kittens.handleCreateKittensOnline(cfg)
-              }
-              onJoinOnlineRoom={(code, av) =>
-                void kittens.handleJoinKittensOnline(code, av)
-              }
-            />
-          ) : activeGame === 'bomber' ? (
-            <BomberHubView
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-              isAuthenticated={viewer.isAuthenticated}
-              authToken={viewer.token}
-              username={viewer.username}
-              viewerIdentityId={viewerIdentityId}
-              guestProfile={guestProfile}
-              busyAction={busyAction}
-              leaderboardRefreshKey={leaderboardRefreshKey}
-              selectedCharacter={bomber.bomberCharacter}
-              onSelectCharacter={bomber.setBomberCharacter}
-              onLaunchCampaign={(req) =>
-                void bomber.handleLaunchBomberCampaign(req)
-              }
-              onLaunchAiBattle={(req) =>
-                void bomber.handleLaunchBomberAiBattle(req)
-              }
-              onCreateOnlineRoom={(req) =>
-                void bomber.handleCreateBomberOnline(req)
-              }
-              onJoinOnlineRoom={(code, ch) =>
-                void bomber.handleJoinBomberOnline(code, ch)
-              }
-            />
-          ) : activeGame === 'ludo' ? (
-            <LudoHubView
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-              isAuthenticated={viewer.isAuthenticated}
-              authToken={viewer.token}
-              username={viewer.username}
-              viewerIdentityId={viewerIdentityId}
-              guestProfile={guestProfile}
-              busyAction={busyAction}
-              leaderboardRefreshKey={leaderboardRefreshKey}
-              selectedTheme={ludo.ludoTheme}
-              onSelectTheme={ludo.setLudoTheme}
-              onLaunchSolo={(req) => void ludo.handleLaunchLudoSolo(req)}
-              onCreateOnlineRoom={(req) =>
-                void ludo.handleCreateLudoOnlineRoom(req)
-              }
-              onJoinOnlineRoom={(code) =>
-                void ludo.handleJoinLudoOnlineRoom(code)
-              }
-            />
+          {selectedGame === null ? (
+            <ArcadeCatalogHome onSelectGame={handleSelectGame} />
           ) : (
             <div className="space-y-4">
-              <MonopolyCameraRibbon
-                preferredCameraMode={preferredCameraMode}
-                onSelectCameraMode={handleSelectCameraMode}
+              <ArcadeGameTopBar
+                activeGame={selectedGame}
+                onBackToCatalog={handleBackToCatalog}
+                onSwitchGame={handleSelectGame}
               />
-              <MiniGameHub
-                activeTab={activeTab}
-                onTabChange={handleTabChange}
-                isAuthenticated={viewer.isAuthenticated}
-                authToken={viewer.token}
-                username={viewer.username}
-                viewerIdentityId={viewerIdentityId}
-                guestProfile={guestProfile}
-                busyAction={busyAction}
-                leaderboardRefreshKey={leaderboardRefreshKey}
-                onStartSoloBot={(cfg) => void handleStartSoloBot(cfg)}
-                onCreateOnlineRoom={(cfg) => void handleCreateOnlineRoom(cfg)}
-                onJoinOnlineRoom={(code, token) =>
-                  void handleJoinOnlineRoom(code, token)
-                }
-              />
+
+              {selectedGame === 'gunny' ? (
+                <GunnyHubView
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  isAuthenticated={viewer.isAuthenticated}
+                  authToken={viewer.token}
+                  username={viewer.username}
+                  viewerIdentityId={viewerIdentityId}
+                  guestProfile={guestProfile}
+                  busyAction={busyAction}
+                  leaderboardRefreshKey={leaderboardRefreshKey}
+                  selectedWeapon={gunny.gunnyWeapon}
+                  selectedAvatar={gunny.gunnyAvatar}
+                  onSelectWeapon={gunny.setGunnyWeapon}
+                  onSelectAvatar={gunny.setGunnyAvatar}
+                  onLaunchSolo={(cfg) => void gunny.handleLaunchGunnySolo(cfg)}
+                  onLaunchBoss={(cfg) => void gunny.handleLaunchGunnyBoss(cfg)}
+                  onCreateOnlineRoom={(cfg) =>
+                    void gunny.handleCreateGunnyOnline(cfg)
+                  }
+                  onJoinOnlineRoom={(code, wpn, av) =>
+                    void gunny.handleJoinGunnyOnline(code, wpn, av)
+                  }
+                />
+              ) : selectedGame === 'uno' ? (
+                <UnoHubView
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  isAuthenticated={viewer.isAuthenticated}
+                  authToken={viewer.token}
+                  username={viewer.username}
+                  viewerIdentityId={viewerIdentityId}
+                  guestProfile={guestProfile}
+                  busyAction={busyAction}
+                  leaderboardRefreshKey={leaderboardRefreshKey}
+                  selectedAvatar={uno.unoAvatar}
+                  selectedTheme={uno.unoTheme}
+                  onSelectAvatar={uno.setUnoAvatar}
+                  onSelectTheme={uno.setUnoTheme}
+                  onLaunchSolo={(cfg) => void uno.handleLaunchUnoSolo(cfg)}
+                  onCreateOnlineRoom={(cfg) =>
+                    void uno.handleCreateUnoOnline(cfg)
+                  }
+                  onJoinOnlineRoom={(code, av) =>
+                    void uno.handleJoinUnoOnline(code, av)
+                  }
+                />
+              ) : selectedGame === 'kittens' ? (
+                <KittensHubView
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  isAuthenticated={viewer.isAuthenticated}
+                  authToken={viewer.token}
+                  username={viewer.username}
+                  viewerIdentityId={viewerIdentityId}
+                  guestProfile={guestProfile}
+                  busyAction={busyAction}
+                  leaderboardRefreshKey={leaderboardRefreshKey}
+                  selectedAvatar={kittens.kittensAvatar}
+                  selectedTheme={kittens.kittensTheme}
+                  onSelectAvatar={kittens.setKittensAvatar}
+                  onSelectTheme={kittens.setKittensTheme}
+                  onLaunchSolo={(cfg) =>
+                    void kittens.handleLaunchKittensSolo(cfg)
+                  }
+                  onCreateOnlineRoom={(cfg) =>
+                    void kittens.handleCreateKittensOnline(cfg)
+                  }
+                  onJoinOnlineRoom={(code, av) =>
+                    void kittens.handleJoinKittensOnline(code, av)
+                  }
+                />
+              ) : selectedGame === 'bomber' ? (
+                <BomberHubView
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  isAuthenticated={viewer.isAuthenticated}
+                  authToken={viewer.token}
+                  username={viewer.username}
+                  viewerIdentityId={viewerIdentityId}
+                  guestProfile={guestProfile}
+                  busyAction={busyAction}
+                  leaderboardRefreshKey={leaderboardRefreshKey}
+                  selectedCharacter={bomber.bomberCharacter}
+                  onSelectCharacter={bomber.setBomberCharacter}
+                  onLaunchCampaign={(req) =>
+                    void bomber.handleLaunchBomberCampaign(req)
+                  }
+                  onLaunchAiBattle={(req) =>
+                    void bomber.handleLaunchBomberAiBattle(req)
+                  }
+                  onCreateOnlineRoom={(req) =>
+                    void bomber.handleCreateBomberOnline(req)
+                  }
+                  onJoinOnlineRoom={(code, ch) =>
+                    void bomber.handleJoinBomberOnline(code, ch)
+                  }
+                />
+              ) : selectedGame === 'ludo' ? (
+                <LudoHubView
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  isAuthenticated={viewer.isAuthenticated}
+                  authToken={viewer.token}
+                  username={viewer.username}
+                  viewerIdentityId={viewerIdentityId}
+                  guestProfile={guestProfile}
+                  busyAction={busyAction}
+                  leaderboardRefreshKey={leaderboardRefreshKey}
+                  selectedTheme={ludo.ludoTheme}
+                  onSelectTheme={ludo.setLudoTheme}
+                  onLaunchSolo={(req) => void ludo.handleLaunchLudoSolo(req)}
+                  onCreateOnlineRoom={(req) =>
+                    void ludo.handleCreateLudoOnlineRoom(req)
+                  }
+                  onJoinOnlineRoom={(code) =>
+                    void ludo.handleJoinLudoOnlineRoom(code)
+                  }
+                />
+              ) : (
+                <div className="space-y-4">
+                  <MonopolyCameraRibbon
+                    preferredCameraMode={preferredCameraMode}
+                    onSelectCameraMode={handleSelectCameraMode}
+                  />
+                  <MiniGameHub
+                    activeTab={activeTab}
+                    onTabChange={handleTabChange}
+                    isAuthenticated={viewer.isAuthenticated}
+                    authToken={viewer.token}
+                    username={viewer.username}
+                    viewerIdentityId={viewerIdentityId}
+                    guestProfile={guestProfile}
+                    busyAction={busyAction}
+                    leaderboardRefreshKey={leaderboardRefreshKey}
+                    onStartSoloBot={(cfg) => void handleStartSoloBot(cfg)}
+                    onCreateOnlineRoom={(cfg) =>
+                      void handleCreateOnlineRoom(cfg)
+                    }
+                    onJoinOnlineRoom={(code, token) =>
+                      void handleJoinOnlineRoom(code, token)
+                    }
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>

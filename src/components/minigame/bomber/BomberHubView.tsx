@@ -399,7 +399,7 @@ export function BomberHubView({
                     type="button"
                     disabled={locked}
                     onClick={() => onSelectCharacter(ch.id)}
-                    className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition ${
+                    className={`group flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition ${
                       active
                         ? 'border-amber-500 bg-amber-500/15 ring-2 ring-amber-500/30'
                         : locked
@@ -407,16 +407,31 @@ export function BomberHubView({
                           : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:border-amber-500/50'
                     }`}
                   >
-                    <div className="flex w-full items-center justify-between">
+                    <div className="flex w-full items-center justify-between gap-2">
                       <span
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/20 shadow-sm"
-                        style={{ backgroundColor: ch.bodyHex }}
+                        className="relative inline-flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-white/25 shadow-md"
+                        style={{
+                          background: `radial-gradient(circle at 35% 25%, ${ch.bodyHex}, #0f172a 85%)`,
+                        }}
                       >
+                        <img
+                          src={ch.spriteUrl}
+                          alt={ch.nameVi}
+                          width={56}
+                          height={56}
+                          loading="lazy"
+                          className={`h-full w-full object-contain p-0.5 transition-transform duration-200 ${
+                            locked ? 'brightness-0 opacity-45' : 'group-hover:scale-105'
+                          }`}
+                        />
                         {locked ? (
-                          <Lock className="h-4 w-4 text-white" aria-hidden="true" />
-                        ) : (
-                          <Bomb className="h-4 w-4 text-white" aria-hidden="true" />
-                        )}
+                          <span className="absolute inset-0 flex items-center justify-center bg-slate-950/45">
+                            <Lock
+                              className="h-4 w-4 text-amber-200"
+                              aria-hidden="true"
+                            />
+                          </span>
+                        ) : null}
                       </span>
                       {active ? (
                         <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-black text-slate-950">
@@ -620,21 +635,34 @@ export function BomberHubView({
                     key={m.id}
                     type="button"
                     onClick={() => setSelectedMap(m.id)}
-                    className={`rounded-2xl border p-3.5 text-left transition ${
+                    className={`group overflow-hidden rounded-2xl border text-left transition ${
                       selectedMap === m.id
                         ? 'border-amber-500 bg-amber-500/15 ring-2 ring-amber-500/30'
                         : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:border-amber-500/50'
                     }`}
                   >
-                    <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-800 dark:text-amber-200">
-                      {m.mechanicTagVi}
-                    </span>
-                    <p className="mt-1.5 text-xs font-black text-[var(--ink-primary)]">
-                      {m.nameVi}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-                      {m.subtitleVi}
-                    </p>
+                    <div className="relative h-20 w-full overflow-hidden bg-slate-950">
+                      <img
+                        src={m.backdropUrl}
+                        alt={m.nameVi}
+                        width={240}
+                        height={176}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+                      <span className="absolute bottom-1.5 left-2 rounded-md bg-slate-950/75 px-2 py-0.5 text-[10px] font-black text-amber-300 backdrop-blur-sm">
+                        {m.mechanicTagVi}
+                      </span>
+                    </div>
+                    <div className="p-3">
+                      <p className="text-xs font-black text-[var(--ink-primary)]">
+                        {m.nameVi}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
+                        {m.subtitleVi}
+                      </p>
+                    </div>
                   </button>
                 ))}
               </div>

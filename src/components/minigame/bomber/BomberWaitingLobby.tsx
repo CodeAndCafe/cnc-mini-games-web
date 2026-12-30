@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 
-import { BOMBER_CHARACTER_LIST } from '@/lib/minigame/bomber/characters';
+import {
+  BOMBER_CHARACTER_LIST,
+  BOMBER_CHARACTERS,
+} from '@/lib/minigame/bomber/characters';
 import { BOMBER_MAP_LIST } from '@/lib/minigame/bomber/maps';
 import type {
   BomberRoomSnapshot,
@@ -106,29 +109,55 @@ export function BomberWaitingLobby({
             >
               {seat ? (
                 <>
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 truncate text-sm font-black text-[var(--ink-primary)]">
-                      {seat.isHost ? (
-                        <Crown
-                          className="h-4 w-4 shrink-0 text-amber-500"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                      <span>{seat.displayName}</span>
-                      {seat.id === myActorId ? (
-                        <span className="text-xs text-amber-600 dark:text-amber-300">
-                          (Bạn)
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-                      Nhân vật: {seat.characterId} ·{' '}
-                      {seat.isBot
-                        ? 'Bot AI'
-                        : seat.playerType === 'user'
-                          ? 'Thành viên'
-                          : 'Khách'}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 shadow-sm"
+                      style={{
+                        backgroundColor:
+                          BOMBER_CHARACTERS[seat.characterId]?.bodyHex ??
+                          '#1e293b',
+                      }}
+                    >
+                      <img
+                        src={
+                          BOMBER_CHARACTERS[seat.characterId]?.spriteUrl ??
+                          BOMBER_CHARACTERS.classic.spriteUrl
+                        }
+                        alt={
+                          BOMBER_CHARACTERS[seat.characterId]?.nameVi ??
+                          seat.characterId
+                        }
+                        width={44}
+                        height={44}
+                        className="h-full w-full object-contain p-0.5"
+                      />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 truncate text-sm font-black text-[var(--ink-primary)]">
+                        {seat.isHost ? (
+                          <Crown
+                            className="h-4 w-4 shrink-0 text-amber-500"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        <span>{seat.displayName}</span>
+                        {seat.id === myActorId ? (
+                          <span className="text-xs text-amber-600 dark:text-amber-300">
+                            (Bạn)
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+                        {BOMBER_CHARACTERS[seat.characterId]?.nameVi ??
+                          seat.characterId}{' '}
+                        ·{' '}
+                        {seat.isBot
+                          ? 'Bot AI'
+                          : seat.playerType === 'user'
+                            ? 'Thành viên'
+                            : 'Khách'}
+                      </p>
+                    </div>
                   </div>
                   <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
                     Sẵn sàng
@@ -170,16 +199,23 @@ export function BomberWaitingLobby({
           </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {BOMBER_CHARACTER_LIST.slice(0, 4).map((ch) => (
             <button
               key={ch.id}
               type="button"
               disabled={updatingConfig}
               onClick={() => onUpdateConfig({ characterId: ch.id })}
-              className="min-h-[38px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs font-bold text-[var(--ink-primary)] hover:border-amber-500/55"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 text-xs font-bold text-[var(--ink-primary)] hover:border-amber-500/55"
             >
-              {ch.nameVi}
+              <img
+                src={ch.spriteUrl}
+                alt={ch.nameVi}
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-lg bg-slate-900/80 object-contain p-0.5"
+              />
+              <span>{ch.nameVi}</span>
             </button>
           ))}
         </div>

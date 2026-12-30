@@ -1,4 +1,8 @@
 import {
+  BOMBER_BACKDROP_FILES,
+  resolveBomberAssetUrl,
+} from '@/lib/minigame/bomber/characters';
+import {
   type BomberMapId,
   type BomberTileKind,
   BOMBER_COLS,
@@ -23,6 +27,7 @@ export interface BomberMapSpec {
   nameVi: string;
   subtitleVi: string;
   mechanicTagVi: string;
+  backdropUrl: string;
   palette: BomberMapPalette;
   layout: readonly string[];
   crateFillRatio: number;
@@ -95,6 +100,7 @@ export const BOMBER_MAPS: Record<BomberMapId, BomberMapSpec> = {
     nameVi: 'Quán Cà Phê Phố Cổ',
     subtitleVi: 'Thùng dầu nổ lan 3x3 & gạch cổ điển',
     mechanicTagVi: 'Thùng Dầu 3x3',
+    backdropUrl: resolveBomberAssetUrl(BOMBER_BACKDROP_FILES.cafe_plaza),
     palette: {
       bgHex: '#1c1917',
       floorA: '#3f352c',
@@ -126,6 +132,7 @@ export const BOMBER_MAPS: Record<BomberMapId, BomberMapSpec> = {
     nameVi: 'Hang Băng Bắc Cực',
     subtitleVi: 'Sàn băng trơn trượt & bom trượt cực nhanh',
     mechanicTagVi: 'Sàn Băng Trơn',
+    backdropUrl: resolveBomberAssetUrl(BOMBER_BACKDROP_FILES.ice_cavern),
     palette: {
       bgHex: '#0c192c',
       floorA: '#1e3a5f',
@@ -157,6 +164,7 @@ export const BOMBER_MAPS: Record<BomberMapId, BomberMapSpec> = {
     nameVi: 'Nhà Máy Băng Chuyền',
     subtitleVi: 'Băng chuyền đẩy bom & công tắc mở cổng laser',
     mechanicTagVi: 'Băng Chuyền',
+    backdropUrl: resolveBomberAssetUrl(BOMBER_BACKDROP_FILES.conveyor_factory),
     palette: {
       bgHex: '#18181b',
       floorA: '#27272a',
@@ -188,6 +196,7 @@ export const BOMBER_MAPS: Record<BomberMapId, BomberMapSpec> = {
     nameVi: 'Phòng Thí Nghiệm Cổng Dịch Chuyển',
     subtitleVi: 'Cổng A <-> B dịch chuyển người chơi & bom đá',
     mechanicTagVi: 'Cổng Dịch Chuyển',
+    backdropUrl: resolveBomberAssetUrl(BOMBER_BACKDROP_FILES.portal_lab),
     palette: {
       bgHex: '#130f26',
       floorA: '#251e45',
@@ -219,6 +228,7 @@ export const BOMBER_MAPS: Record<BomberMapId, BomberMapSpec> = {
     nameVi: 'Hầm Mỏ Dung Nham',
     subtitleVi: 'Sàn nứt sập thành dung nham & mạch phun định kỳ',
     mechanicTagVi: 'Dung Nham',
+    backdropUrl: resolveBomberAssetUrl(BOMBER_BACKDROP_FILES.lava_forge),
     palette: {
       bgHex: '#1c0a0a',
       floorA: '#3b1c1a',
@@ -251,6 +261,7 @@ export const BOMBER_MAPS: Record<BomberMapId, BomberMapSpec> = {
     nameVi: 'Thành Phố Neon Cyberpunk',
     subtitleVi: 'Tổng hợp Cổng, Băng Chuyền, Băng & Tia Laser',
     mechanicTagVi: 'Đa Cơ Chế',
+    backdropUrl: resolveBomberAssetUrl(BOMBER_BACKDROP_FILES.neon_cyber),
     palette: {
       bgHex: '#090d1a',
       floorA: '#131b31',
@@ -283,6 +294,7 @@ export const BOMBER_MAPS: Record<BomberMapId, BomberMapSpec> = {
     nameVi: 'Phòng Server 404',
     subtitleVi: 'Đấu trường bí mật "Fix Bug 3 Giờ Sáng"',
     mechanicTagVi: 'Bí Mật 404',
+    backdropUrl: resolveBomberAssetUrl(BOMBER_BACKDROP_FILES.server_404),
     palette: {
       bgHex: '#030f0a',
       floorA: '#082016',

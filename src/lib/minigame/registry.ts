@@ -8,8 +8,11 @@ export type MiniGameSlug =
 
 export type MiniGameHubTab = 'lobby' | 'leaderboard' | 'rules';
 
+export type MiniGameCategory = 'board' | 'card' | 'action';
+
 export interface MiniGameCatalogEntry {
   slug: MiniGameSlug;
+  category: MiniGameCategory;
   titleVi: string;
   titleEn: string;
   titleJa: string;
@@ -36,6 +39,7 @@ export interface MiniGameCatalogEntry {
 export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
   {
     slug: 'monopoly',
+    category: 'board',
     titleVi: 'Ai Là Tỷ Phú?',
     titleEn: 'Who Wants to Be a Billionaire?',
     titleJa: '億万長者は誰だ？',
@@ -63,6 +67,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
   },
   {
     slug: 'gunny',
+    category: 'action',
     titleVi: 'Gunny II: Huyền Thoại Gà',
     titleEn: 'Gunny II: Legend of the Gunner',
     titleJa: 'Gunny II: 伝説のガンナー',
@@ -90,6 +95,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
   },
   {
     slug: 'uno',
+    category: 'card',
     titleVi: 'UNO Đại Chiến HD',
     titleEn: 'UNO Studio-HD',
     titleJa: 'UNO スタジオHD',
@@ -117,6 +123,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
   },
   {
     slug: 'kittens',
+    category: 'card',
     titleVi: 'Mèo Nổ Đại Chiến HD',
     titleEn: 'Exploding Kittens Studio-HD',
     titleJa: 'こねこ爆発スタジオHD',
@@ -144,6 +151,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
   },
   {
     slug: 'bomber',
+    category: 'action',
     titleVi: 'Đặt Boom Đại Chiến HD',
     titleEn: 'Bomber Arena HD',
     titleJa: 'ボンバー大戦HD',
@@ -171,6 +179,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
   },
   {
     slug: 'ludo',
+    category: 'board',
     titleVi: 'Cờ Cá Ngựa HD',
     titleEn: 'Ludo Championship HD',
     titleJa: 'ルドー大戦HD',
@@ -226,6 +235,38 @@ export interface NormalizedMiniGameSearch {
   game: MiniGameSlug;
   room?: string;
   tab?: MiniGameHubTab;
+}
+
+export interface ResolvedArcadeHomeSearch {
+  selectedGame: MiniGameSlug | null;
+  room?: string;
+  tab?: MiniGameHubTab;
+}
+
+/**
+ * Resolves Arcade Home (`/`) & `/mini-game` query parameters for the Catalog-First UX:
+ * - No `?game=` and no `?room=` -> `selectedGame: null` (clean 6-game Catalog Home).
+ * - Legacy `?room=CODE` without `?game=` -> `selectedGame: 'monopoly'` (backward compatible room invites).
+ * - Explicit `?game=<slug>` -> `selectedGame: <slug>` (dedicated single-game view).
+ */
+export function resolveArcadeHomeSearch(
+  search: Record<string, unknown>,
+): ResolvedArcadeHomeSearch {
+  const rawGame =
+    typeof search.game === 'string' ? search.game.trim().toLowerCase() : '';
+  const explicitGame = isValidMiniGameSlug(rawGame) ? rawGame : null;
+
+  const rawRoom = typeof search.room === 'string' ? search.room.trim() : '';
+  const room = rawRoom ? rawRoom.toUpperCase() : undefined;
+
+  const rawTab =
+    typeof search.tab === 'string' ? search.tab.trim().toLowerCase() : '';
+  const tab = isValidMiniGameHubTab(rawTab) ? rawTab : undefined;
+
+  const selectedGame: MiniGameSlug | null =
+    explicitGame ?? (room ? 'monopoly' : null);
+
+  return { selectedGame, room, tab };
 }
 
 /**

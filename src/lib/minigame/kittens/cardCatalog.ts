@@ -5,21 +5,71 @@ import type {
 } from '@/lib/minigame/kittens/types';
 
 export const KITTENS_ASSET_BASE = '/minigames/kittens';
+export const KITTENS_ART_VERSION = 2;
 
 export function resolveKittensAssetUrl(filename: string): string {
   const clean = filename.replace(/^\/+/, '');
   return `${KITTENS_ASSET_BASE}/${clean}`;
 }
 
+export function resolveKittensCardArtUrl(filename: string): string {
+  return `${resolveKittensAssetUrl(filename)}?v=${KITTENS_ART_VERSION}`;
+}
+
+export const KITTENS_ALL_CARD_ART_FILES: readonly string[] = [
+  'art_exploding_kitten.webp',
+  'art_imploding_kitten.webp',
+  'art_defuse.webp',
+  'art_nope.webp',
+  'art_attack.webp',
+  'art_targeted_attack.webp',
+  'art_skip.webp',
+  'art_super_skip.webp',
+  'art_reverse.webp',
+  'art_favor.webp',
+  'art_shuffle.webp',
+  'art_see_future.webp',
+  'art_alter_future.webp',
+  'art_draw_bottom.webp',
+  'art_swap_top_bottom.webp',
+  'art_bury.webp',
+  'art_catomic_bomb.webp',
+  'art_curse_cat_butt.webp',
+  'art_streaking_kitten.webp',
+  'art_feral_cat.webp',
+  'art_tacocat.webp',
+  'art_catermelon.webp',
+  'art_hairy_potato.webp',
+  'art_beard_cat.webp',
+  'art_rainbow_ralph.webp',
+];
+
 export const KITTENS_ART_URLS = {
-  explodingKitten: resolveKittensAssetUrl('art_exploding_kitten.webp'),
-  defuse: resolveKittensAssetUrl('art_defuse.webp'),
-  nope: resolveKittensAssetUrl('art_nope.webp'),
-  attack: resolveKittensAssetUrl('art_attack.webp'),
-  seeFuture: resolveKittensAssetUrl('art_see_future.webp'),
-  implodingKitten: resolveKittensAssetUrl('art_imploding_kitten.webp'),
-  catomicBomb: resolveKittensAssetUrl('art_catomic_bomb.webp'),
-  feralCat: resolveKittensAssetUrl('art_feral_cat.webp'),
+  explodingKitten: resolveKittensCardArtUrl('art_exploding_kitten.webp'),
+  implodingKitten: resolveKittensCardArtUrl('art_imploding_kitten.webp'),
+  defuse: resolveKittensCardArtUrl('art_defuse.webp'),
+  nope: resolveKittensCardArtUrl('art_nope.webp'),
+  attack: resolveKittensCardArtUrl('art_attack.webp'),
+  targetedAttack: resolveKittensCardArtUrl('art_targeted_attack.webp'),
+  skip: resolveKittensCardArtUrl('art_skip.webp'),
+  superSkip: resolveKittensCardArtUrl('art_super_skip.webp'),
+  reverse: resolveKittensCardArtUrl('art_reverse.webp'),
+  favor: resolveKittensCardArtUrl('art_favor.webp'),
+  shuffle: resolveKittensCardArtUrl('art_shuffle.webp'),
+  seeFuture: resolveKittensCardArtUrl('art_see_future.webp'),
+  alterFuture: resolveKittensCardArtUrl('art_alter_future.webp'),
+  drawBottom: resolveKittensCardArtUrl('art_draw_bottom.webp'),
+  swapTopBottom: resolveKittensCardArtUrl('art_swap_top_bottom.webp'),
+  bury: resolveKittensCardArtUrl('art_bury.webp'),
+  catomicBomb: resolveKittensCardArtUrl('art_catomic_bomb.webp'),
+  curseCatButt: resolveKittensCardArtUrl('art_curse_cat_butt.webp'),
+  streakingKitten: resolveKittensCardArtUrl('art_streaking_kitten.webp'),
+  feralCat: resolveKittensCardArtUrl('art_feral_cat.webp'),
+  tacocat: resolveKittensCardArtUrl('art_tacocat.webp'),
+  catermelon: resolveKittensCardArtUrl('art_catermelon.webp'),
+  hairyPotato: resolveKittensCardArtUrl('art_hairy_potato.webp'),
+  beardCat: resolveKittensCardArtUrl('art_beard_cat.webp'),
+  rainbowRalph: resolveKittensCardArtUrl('art_rainbow_ralph.webp'),
 } as const;
 
 export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
@@ -140,7 +190,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   targeted_attack: {
     code: 'targeted_attack',
     category: 'action',
-    artUrl: KITTENS_ART_URLS.attack,
+    artUrl: KITTENS_ART_URLS.targetedAttack,
     glyph: 'TARGET x2',
     accentColor: '#f97316',
     bgTint: '#431407',
@@ -163,7 +213,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   skip: {
     code: 'skip',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.skip,
     glyph: 'SKIP',
     accentColor: '#0284c7',
     bgTint: '#082f49',
@@ -183,7 +233,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   super_skip: {
     code: 'super_skip',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.superSkip,
     glyph: 'SUPER SKIP',
     accentColor: '#0ea5e9',
     bgTint: '#0c4a6e',
@@ -205,7 +255,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   reverse: {
     code: 'reverse',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.reverse,
     glyph: 'REVERSE',
     accentColor: '#2563eb',
     bgTint: '#172554',
@@ -227,7 +277,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   favor: {
     code: 'favor',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.favor,
     glyph: 'FAVOR',
     accentColor: '#1f2937',
     bgTint: '#1e293b',
@@ -249,7 +299,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   shuffle: {
     code: 'shuffle',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.shuffle,
     glyph: 'SHUFFLE',
     accentColor: '#6d28d9',
     bgTint: '#2e1065',
@@ -291,7 +341,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   alter_future: {
     code: 'alter_future',
     category: 'action',
-    artUrl: KITTENS_ART_URLS.seeFuture,
+    artUrl: KITTENS_ART_URLS.alterFuture,
     glyph: 'ALTER x3',
     accentColor: '#a21caf',
     bgTint: '#4a044e',
@@ -313,7 +363,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   draw_bottom: {
     code: 'draw_bottom',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.drawBottom,
     glyph: 'BOTTOM',
     accentColor: '#0d9488',
     bgTint: '#042f2e',
@@ -335,7 +385,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   swap_top_bottom: {
     code: 'swap_top_bottom',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.swapTopBottom,
     glyph: 'SWAP T/B',
     accentColor: '#0891b2',
     bgTint: '#083344',
@@ -357,7 +407,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   bury: {
     code: 'bury',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.bury,
     glyph: 'BURY',
     accentColor: '#b45309',
     bgTint: '#451a03',
@@ -402,7 +452,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   curse_cat_butt: {
     code: 'curse_cat_butt',
     category: 'action',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.curseCatButt,
     glyph: 'BLIND',
     accentColor: '#be185d',
     bgTint: '#500724',
@@ -424,7 +474,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   streaking_kitten: {
     code: 'streaking_kitten',
     category: 'passive',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.streakingKitten,
     glyph: 'STREAK',
     accentColor: '#06b6d4',
     bgTint: '#083344',
@@ -469,7 +519,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   tacocat: {
     code: 'tacocat',
     category: 'cat',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.tacocat,
     glyph: 'TACO',
     accentColor: '#d97706',
     bgTint: '#451a03',
@@ -490,7 +540,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   catermelon: {
     code: 'catermelon',
     category: 'cat',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.catermelon,
     glyph: 'MELON',
     accentColor: '#16a34a',
     bgTint: '#052e16',
@@ -511,7 +561,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   hairy_potato: {
     code: 'hairy_potato',
     category: 'cat',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.hairyPotato,
     glyph: 'POTATO',
     accentColor: '#a16207',
     bgTint: '#422006',
@@ -532,7 +582,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   beard_cat: {
     code: 'beard_cat',
     category: 'cat',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.beardCat,
     glyph: 'BEARD',
     accentColor: '#b91c1c',
     bgTint: '#450a0a',
@@ -553,7 +603,7 @@ export const KITTENS_CARD_CATALOG: Record<KittensCardCode, KittensCardSpec> = {
   rainbow_ralph: {
     code: 'rainbow_ralph',
     category: 'cat',
-    artUrl: null,
+    artUrl: KITTENS_ART_URLS.rainbowRalph,
     glyph: 'RAINBOW',
     accentColor: '#ec4899',
     bgTint: '#500724',

@@ -8,11 +8,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+  gap: 3px;
   border-radius: 14px;
-  border: 3px solid #ffffff;
+  border: 3px solid #fffdf7;
   overflow: hidden;
-  padding: 6px 5px 5px;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+  padding: 5px 5px 5px;
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.48),
+    inset 0 0 0 1.5px rgba(26, 18, 22, 0.85);
   transition:
     transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.16s ease,
@@ -22,60 +25,67 @@
 }
 
 .ek-card--xs {
-  width: 60px;
-  height: 88px;
-  border-radius: 9px;
+  width: 64px;
+  height: 94px;
+  border-radius: 10px;
   border-width: 2px;
-  padding: 4px 3px;
+  padding: 3px 3px 4px;
 }
 
 .ek-card--sm {
-  width: 82px;
-  height: 120px;
-  border-radius: 11px;
+  width: 86px;
+  height: 126px;
+  border-radius: 12px;
   border-width: 2.5px;
-  padding: 5px 4px;
+  padding: 4px 4px 4px;
 }
 
 .ek-card--md {
-  width: 102px;
-  height: 148px;
+  width: 108px;
+  height: 156px;
 }
 
 .ek-card--lg {
-  width: 122px;
-  height: 176px;
+  width: 130px;
+  height: 188px;
+  padding: 6px 6px 6px;
 }
 
-/* Category Vibrant Collector Gradients */
+/* Original Exploding Kittens Comic Card Stock Palettes */
 .ek-card--cat-hazard {
-  background: linear-gradient(155deg, #ef4444 0%, #991b1b 52%, #450a0a 100%);
-  border-color: #fecaca;
+  background: linear-gradient(165deg, #1f1419 0%, #7f1d1d 45%, #dc2626 100%);
+  border-color: #fff5f5;
 }
 
 .ek-card--cat-defense {
-  background: linear-gradient(155deg, #22c55e 0%, #15803d 52%, #052e16 100%);
-  border-color: #bbf7d0;
+  background: linear-gradient(165deg, #16a34a 0%, #15803d 55%, #064e3b 100%);
+  border-color: #f0fdf4;
 }
 
 .ek-card--cat-interrupt {
-  background: linear-gradient(155deg, #f43f5e 0%, #be123c 52%, #4c0519 100%);
-  border-color: #fecdd3;
+  background: linear-gradient(165deg, #9f1239 0%, #881337 55%, #4c0519 100%);
+  border-color: #fff1f2;
 }
 
 .ek-card--cat-action {
-  background: linear-gradient(155deg, #fb923c 0%, #c2410c 52%, #431407 100%);
-  border-color: #fed7aa;
+  background: linear-gradient(
+    165deg,
+    var(--ek-accent, #ea580c) 0%,
+    var(--ek-tint, #431407) 100%
+  );
+  border-color: #fffdf7;
 }
 
 .ek-card--cat-passive {
-  background: linear-gradient(155deg, #22d3ee 0%, #0e7490 52%, #083344 100%);
-  border-color: #cffafe;
+  background: linear-gradient(165deg, #f43f5e 0%, #e11d48 52%, #881337 100%);
+  border-color: #fff1f2;
 }
 
+/* Classic cream/ivory Exploding Kittens Cat Combo cards */
 .ek-card--cat-cat {
-  background: linear-gradient(155deg, #a855f7 0%, #6d28d9 52%, #2e1065 100%);
-  border-color: #e9d5ff;
+  background: linear-gradient(170deg, #fffdf5 0%, #fef3c7 62%, #fde68a 100%);
+  border-color: #fffdf7;
+  color: #1c1917;
 }
 
 .ek-card--cat-blind {
@@ -105,9 +115,9 @@
 
 .ek-card-frame {
   position: absolute;
-  inset: 4px;
-  border-radius: 9px;
-  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  inset: 2px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(26, 18, 22, 0.45);
   pointer-events: none;
 }
 
@@ -116,11 +126,12 @@
   inset: 0;
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.3) 0%,
-    rgba(255, 255, 255, 0.05) 38%,
-    transparent 55%
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.03) 34%,
+    transparent 52%
   );
   pointer-events: none;
+  z-index: 3;
 }
 
 .ek-card-header {
@@ -129,50 +140,60 @@
   width: 100%;
   display: flex;
   justify-content: center;
+  padding-top: 1px;
 }
 
 .ek-card-glyph-pill {
-  padding: 2px 6px;
+  padding: 1.5px 7px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 900;
   letter-spacing: 0.04em;
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  border: 1.5px solid #1a1216;
+  box-shadow: 0 2px 0 rgba(26, 18, 22, 0.45);
   white-space: nowrap;
+  text-transform: uppercase;
 }
 
+.ek-card--xs .ek-card-glyph-pill {
+  font-size: 7px;
+  padding: 1px 4px;
+}
+
+/* Large Full-Width Comic Illustration Frame */
 .ek-card-art-well {
   position: relative;
   z-index: 2;
-  width: 72%;
+  width: 92%;
   aspect-ratio: 1 / 1;
-  border-radius: 14px;
-  background: rgba(2, 6, 23, 0.45);
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: #fffdf7;
+  border: 2px solid #1a1216;
+  box-shadow:
+    0 2px 0 rgba(26, 18, 22, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  overflow: hidden;
+  padding: 0;
 }
 
 .ek-card-emblem {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+  object-fit: cover;
+  display: block;
 }
 
 .ek-card-vector-well {
-  width: 82%;
-  height: 82%;
-  border-radius: 10px;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 .ek-card-vector-icon {
@@ -191,7 +212,15 @@
   z-index: 2;
   width: 100%;
   text-align: center;
-  padding: 2px 2px 0;
+  padding: 2px 3px 1px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.ek-card--cat-cat .ek-card-footer {
+  background: #1c1917;
+  border-color: #1c1917;
 }
 
 .ek-card-title {
@@ -199,15 +228,24 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 900;
-  line-height: 1.15;
+  line-height: 1.12;
   color: #ffffff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.ek-card--xs .ek-card-title {
+  font-size: 7.5px;
+  -webkit-line-clamp: 1;
 }
 
 .ek-card--sm .ek-card-title {
-  font-size: 9px;
+  font-size: 8.5px;
+}
+
+.ek-card--lg .ek-card-title {
+  font-size: 11px;
 }
 
 .ek-card-selected-check {

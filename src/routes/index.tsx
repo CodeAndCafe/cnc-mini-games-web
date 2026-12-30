@@ -42,27 +42,28 @@ export function MiniGameSkeleton() {
   return (
     <section
       aria-label="Đang tải Trung tâm Mini Game"
-      className="mx-auto flex min-h-[calc(100dvh-140px)] w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8"
+      className="mx-auto flex min-h-[calc(100dvh-140px)] w-full max-w-[1440px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8"
     >
       <div className="h-16 w-full animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
+      <div className="h-36 w-full animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
-        <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
-        <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
-        <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
-        <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
-        <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
+        <div className="h-72 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
+        <div className="h-72 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
+        <div className="h-72 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
+        <div className="h-72 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
+        <div className="h-72 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
+        <div className="h-72 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
       </div>
-      <div className="h-52 w-full animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] sm:h-64" />
     </section>
   );
 }
 
 export const Route = createFileRoute('/')({
   validateSearch: parseMiniGameSearch,
-  loaderDeps: ({ search }) => ({ game: search.game }),
+  loaderDeps: ({ search }) => ({ game: search.game, room: search.room }),
   loader: async ({ deps }) => {
-    const includeMonopolyCss = !deps.game || deps.game === 'monopoly';
+    const includeMonopolyCss =
+      deps.game === 'monopoly' || (!deps.game && Boolean(deps.room));
     if (typeof window !== 'undefined' && includeMonopolyCss) {
       await preloadRouteStylesheets([minigameMonopolyCss]);
     }
@@ -109,12 +110,19 @@ export const Route = createFileRoute('/')({
 
 function HomeArcadeRoutePage() {
   const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <Suspense fallback={<MiniGameSkeleton />}>
       <LazyMiniGamePage
         initialGame={search.game}
         initialTab={search.tab}
         initialRoom={search.room}
+        onNavigateSearch={(next, opts) => {
+          void navigate({
+            search: () => next,
+            replace: Boolean(opts?.replace),
+          });
+        }}
       />
     </Suspense>
   );

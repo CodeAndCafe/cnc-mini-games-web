@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.1-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.2-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.1',
-  versionCode: 2,
+  versionName: '1.0.2',
+  versionCode: 3,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T05:01:39Z',
-  fileName: 'cnc-mini-games-v1.0.1-release.apk',
+  publishedAt: '2026-12-30T05:44:43Z',
+  fileName: 'cnc-mini-games-v1.0.2-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 4_327_615,
-  sha256: 'b374c579ee9b6ae0d4377bf17e84ae840652c6a8d856ac86aeaa1376fbff956f',
+  sizeBytes: 5_348_306,
+  sha256: 'db77e88740e9ea04f375b0c1186d14b63517e8dce6469f0343e1badb5b68be34',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Ra mắt trò chơi thứ 6 Cờ Cá Ngựa HD 60FPS với xúc xắc 3D nảy mượt, ngựa phi theo từng bước, hiệu ứng đá bay chuồng, leo thang khóa vương miện 6-5-4-3, 4 chủ đề bàn cờ, chế độ Truyền Thống VN (2 xúc xắc) & Turbo Siêu Tốc (1 xúc xắc + ô Tăng Tốc / Bí Ẩn) cùng đấu phòng Online SSE.',
-      'Nâng cấp trọn bộ 6 trò chơi offline & online (Ai Là Tỷ Phú, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD) với lưới chọn 3x2 cân đối và hiển thị phiên bản ứng dụng ngay tại màn hình Tài khoản.',
-      'Đóng gói offline toàn bộ 87 tài nguyên đồ họa .webp, kết nối trực tiếp https://api-mini-games.codeandcafe.com, bảo mật CNC SSO bằng Android Keystore và đồng bộ bảng xếp hạng ELO.',
+      'Nâng cấp toàn diện Mèo Nổ Đại Chiến HD với bộ 25/25 lá bài vẽ tay phong cách comic bản gốc (Mèo Nổ, Gỡ Bom, NOPE, Mèo Taco, Mèo Dưa Hấu, Mèo Khoai Tây, Mèo Râu Rậm, Mèo Cầu Vồng, Mèo Trần Truồng, Bom Nguyên Tử...) cùng khung bài comic sắc nét.',
+      'Lột xác đồ họa Đặt Boom Đại Chiến HD với 6 nhân vật người 2D phong cách anime chibi, 9 quái vật & 3 Boss 2D riêng biệt, 7 nền đấu trường vẽ tay độ phân giải 960x704 cùng tường nổi 2.5D, sóng xung kích, vết cháy sém và hạt hiệu ứng môi trường.',
+      'Thiết kế lại trang chủ dạng Danh Sách Game trực quan kèm bộ lọc thể loại, vào riêng sảnh từng game có nút Quay lại Danh sách game, nút Đổi game nhanh, hỗ trợ nút Back Android và đóng gói offline trọn bộ 129 tài nguyên đồ họa .webp.',
     ],
   },
 };
@@ -89,7 +89,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '4.13 MB';
+    return '5.10 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

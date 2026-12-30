@@ -18,9 +18,10 @@ const LazyMiniGamePage = lazy(
  */
 export const Route = createFileRoute('/mini-game')({
   validateSearch: parseMiniGameSearch,
-  loaderDeps: ({ search }) => ({ game: search.game }),
+  loaderDeps: ({ search }) => ({ game: search.game, room: search.room }),
   loader: async ({ deps }) => {
-    const includeMonopolyCss = !deps.game || deps.game === 'monopoly';
+    const includeMonopolyCss =
+      deps.game === 'monopoly' || (!deps.game && Boolean(deps.room));
     if (typeof window !== 'undefined' && includeMonopolyCss) {
       await preloadRouteStylesheets([minigameMonopolyCss]);
     }
@@ -59,12 +60,19 @@ export const Route = createFileRoute('/mini-game')({
 
 function MiniGameAliasRoutePage() {
   const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <Suspense fallback={<MiniGameSkeleton />}>
       <LazyMiniGamePage
         initialGame={search.game}
         initialTab={search.tab}
         initialRoom={search.room}
+        onNavigateSearch={(next, opts) => {
+          void navigate({
+            search: () => next,
+            replace: Boolean(opts?.replace),
+          });
+        }}
       />
     </Suspense>
   );

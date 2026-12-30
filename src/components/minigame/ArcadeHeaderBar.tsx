@@ -68,15 +68,30 @@ export function isValidCameraMode(
   return value === '3d' || value === '2.5d' || value === '2d';
 }
 
-export function syncMiniGameUrlSearch(game: MiniGameSlug, tab: MiniGameHubTab) {
+export function syncMiniGameUrlSearch(
+  game: MiniGameSlug | null,
+  tab: MiniGameHubTab = 'lobby',
+  mode: 'push' | 'replace' = 'replace',
+) {
   if (typeof window === 'undefined') return;
   try {
     const url = new URL(window.location.href);
-    url.searchParams.set('game', game);
-    if (tab === 'lobby') url.searchParams.delete('tab');
-    else url.searchParams.set('tab', tab);
-    url.searchParams.delete('room');
-    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+    if (game === null) {
+      url.searchParams.delete('game');
+      url.searchParams.delete('tab');
+      url.searchParams.delete('room');
+    } else {
+      url.searchParams.set('game', game);
+      if (tab === 'lobby') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', tab);
+      url.searchParams.delete('room');
+    }
+    const target = `${url.pathname}${url.search}`;
+    if (mode === 'push') {
+      window.history.pushState({}, '', target);
+    } else {
+      window.history.replaceState({}, '', target);
+    }
   } catch {
     // Ignore history API errors in restricted environments
   }
@@ -406,7 +421,7 @@ export function LudoArenaSkeleton() {
 }
 
 export interface SharedIdentityBarProps {
-  activeGame: MiniGameSlug;
+  activeGame: MiniGameSlug | null;
   isAuthenticated: boolean;
   username?: string;
   guestProfile: GuestProfile | null;
@@ -430,7 +445,7 @@ export function SharedIdentityBar({
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const ssoAccountUrl = getRuntimeSsoAccountUrl();
-  const loginReturnPath = `/?game=${activeGame}`;
+  const loginReturnPath = activeGame ? `/?game=${activeGame}` : '/';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

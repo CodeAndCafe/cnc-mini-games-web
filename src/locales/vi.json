@@ -1206,14 +1206,14 @@
       "fourGamesTitle": "6 Mini-Games trong 1 ứng dụng",
       "fourGamesDesc": "Chuyển đổi tức thì giữa Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD mà không cần cài nhiều app rời.",
       "offlineAiTitle": "Chơi ngay ngoại tuyến với Bot AI",
-      "offlineAiDesc": "Trọn bộ 87 tài nguyên đồ họa HD và logic Bot AI đóng gói sẵn trong APK giúp luyện tay mượt mà ngay cả khi không có mạng.",
+      "offlineAiDesc": "Trọn bộ 129 tài nguyên đồ họa HD và logic Bot AI đóng gói sẵn trong APK giúp luyện tay mượt mà ngay cả khi không có mạng.",
       "realtimeRoomsTitle": "Phòng đấu Online thời gian thực",
       "realtimeRoomsDesc": "Tạo phòng mã 6 ký tự, mời bạn bè qua link hoặc ghép bàn công khai đa nền tảng giữa điện thoại Android và trình duyệt Web.",
       "cncSsoTitle": "Đăng nhập 1 chạm CNC SSO & Khách",
       "cncSsoDesc": "Chơi ngay không cần đăng ký với chế độ Khách, hoặc đăng nhập Code & Cafe SSO qua Chrome Custom Tabs để lưu hạng vĩnh viễn.",
       "eloSyncTitle": "Đồng bộ Bảng Vàng ELO Web & Mobile",
       "eloSyncDesc": "Mọi ván thắng, điểm ELO, danh hiệu Diệt Boss và thành tích Khách đều đồng bộ trực tiếp về cùng một máy chủ Code & Cafe.",
-      "androidNativeTitle": "Nhẹ ~4.13 MB & tối ưu cảm ứng Android",
+      "androidNativeTitle": "Nhẹ ~5.10 MB & tối ưu cảm ứng Android",
       "androidNativeDesc": "Xây dựng trên ReactLynx kết hợp host Android Kotlin, nén R8 gọn nhẹ, tương thích rộng từ Android 8.0 (API 26) tới Android 15 (API 35)."
     },
     "changelogEyebrow": "Nhật ký phát hành",
@@ -1222,7 +1222,7 @@
     "platformSummaryTitle": "Kiến trúc & Bảo mật gói APK",
     "platformHighlights": [
       "Kiến trúc ReactLynx + Android Kotlin WebView Shell mượt mà, tối ưu cho màn hình cảm ứng.",
-      "Đóng gói sẵn 87 hình ảnh đồ họa WebP HD giúp tải bàn đấu tức thì và tiết kiệm băng thông.",
+      "Đóng gói sẵn 129 hình ảnh đồ họa WebP HD giúp tải bàn đấu tức thì và tiết kiệm băng thông.",
       "Ký phát hành chính thức bằng chứng chỉ RSA-4096 (v1/v2/v3), không bật debug và không chèn quảng cáo.",
       "Phân phối trực tiếp qua CDN SeaweedFS chính chủ (s3.codeandcafe.com) kèm kiểm chứng SHA-256 công khai."
     ],

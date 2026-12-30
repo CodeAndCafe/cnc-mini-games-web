@@ -14,6 +14,10 @@ import {
   normalizeBomberRoomSnapshot,
 } from '@/lib/minigame/bomber/backendAdapter';
 import {
+  BOMBER_ALL_GRAPHIC_ASSET_FILES,
+  BOMBER_CHARACTER_LIST,
+} from '@/lib/minigame/bomber/characters';
+import {
   BOMBER_EASTER_EGGS,
   isStage11Unlocked,
   unlockBomberEgg,
@@ -789,6 +793,55 @@ describe('Bomber HD All 12 Easter Eggs & Go Wire Adapter', () => {
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, 'https://api.example.com/api/minigames/bomber/rooms/rm-1/start');
     assert.deepEqual(JSON.parse(calls[0].body), { fillWithBots: true });
+  });
+
+  it('maps and ships all 25 Bomber 2D sprite & backdrop WebP assets on disk', () => {
+    assert.equal(BOMBER_ALL_GRAPHIC_ASSET_FILES.length, 25);
+    assert.equal(BOMBER_CHARACTER_LIST.length, 6);
+    assert.equal(BOMBER_MAP_LIST.length, 7);
+
+    for (const ch of BOMBER_CHARACTER_LIST) {
+      assert.ok(
+        ch.spriteUrl.startsWith('/minigames/bomber/char_'),
+        `Character ${ch.id} missing char_*.webp spriteUrl`,
+      );
+      const diskPath = path.resolve(
+        process.cwd(),
+        'public',
+        ch.spriteUrl.replace(/^\/+/, ''),
+      );
+      assert.equal(fs.existsSync(diskPath), true, `Missing ${diskPath}`);
+    }
+
+    for (const m of BOMBER_MAP_LIST) {
+      assert.ok(
+        m.backdropUrl.startsWith('/minigames/bomber/bg_'),
+        `Map ${m.id} missing bg_*.webp backdropUrl`,
+      );
+      const diskPath = path.resolve(
+        process.cwd(),
+        'public',
+        m.backdropUrl.replace(/^\/+/, ''),
+      );
+      assert.equal(fs.existsSync(diskPath), true, `Missing ${diskPath}`);
+    }
+
+    for (const file of BOMBER_ALL_GRAPHIC_ASSET_FILES) {
+      const diskPath = path.resolve(
+        process.cwd(),
+        'public/minigames/bomber',
+        file,
+      );
+      assert.equal(
+        fs.existsSync(diskPath),
+        true,
+        `Missing Bomber graphic asset on disk: ${diskPath}`,
+      );
+      assert.ok(
+        fs.statSync(diskPath).size > 2048,
+        `Bomber graphic asset looks empty: ${diskPath}`,
+      );
+    }
   });
 
   it('enforces headless engine purity (zero React/DOM/CSS imports), <=900 lines, and zero em/en dashes', () => {

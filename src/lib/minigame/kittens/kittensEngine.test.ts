@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
@@ -10,7 +12,10 @@ import {
   detectValidCombo,
   getDefaultKittensThemeForMode,
   getKittensCardBackUrl,
+  getKittensCardSpec,
+  KITTENS_ALL_CARD_ART_FILES,
   KITTENS_ALL_CARD_CODES,
+  KITTENS_ART_VERSION,
   KITTENS_AVATAR_LIST,
   KITTENS_EMOTE_LIST,
   KITTENS_MODE_LIST,
@@ -175,6 +180,36 @@ describe('Exploding Kittens Registry, Routing & Catalog Contracts', () => {
     assert.equal(KITTENS_TABLE_THEME_LIST.length, 3);
     assert.equal(KITTENS_EMOTE_LIST.length, 6);
     assert.equal(KITTENS_ALL_CARD_CODES.length, 25);
+    assert.equal(KITTENS_ALL_CARD_ART_FILES.length, 25);
+    const seenArtUrls = new Set<string>();
+    for (const code of KITTENS_ALL_CARD_CODES) {
+      const spec = getKittensCardSpec(code);
+      assert.ok(spec.artUrl, `Kittens card ${code} must have bespoke artUrl`);
+      assert.ok(
+        spec.artUrl.endsWith(`.webp?v=${KITTENS_ART_VERSION}`),
+        `Kittens card ${code} artUrl must include cache-busting ?v=${KITTENS_ART_VERSION}`,
+      );
+      assert.equal(
+        seenArtUrls.has(spec.artUrl),
+        false,
+        `Duplicate artUrl ${spec.artUrl} for ${code}`,
+      );
+      seenArtUrls.add(spec.artUrl);
+      const fileOnDisk = path.resolve(
+        process.cwd(),
+        'public',
+        spec.artUrl.replace(/^\/+/, '').split('?')[0],
+      );
+      assert.equal(
+        fs.existsSync(fileOnDisk),
+        true,
+        `Missing Kittens comic card asset on disk: ${fileOnDisk}`,
+      );
+      assert.ok(
+        fs.statSync(fileOnDisk).size > 2048,
+        `Kittens comic card asset looks empty: ${fileOnDisk}`,
+      );
+    }
     assert.equal(
       getKittensCardBackUrl('classic'),
       '/minigames/kittens/cardback_kittens_classic.webp',

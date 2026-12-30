@@ -2,6 +2,7 @@ import type { BomberMatchController } from '@/lib/minigame/bomber/matchControlle
 
 import { renderBomberFrame } from '@/components/minigame/bomber/BomberCanvasRenderer';
 import { BomberParticleSystem } from '@/components/minigame/bomber/BomberParticles';
+import { prewarmBomberSprites } from '@/components/minigame/bomber/BomberSpriteAtlas';
 import { FrameGovernor } from '@/components/minigame/gunny/frameGovernor';
 
 export class BomberStage {
@@ -32,6 +33,7 @@ export class BomberStage {
 
   public start(): void {
     this.canvas.dataset.bmArena = 'on';
+    prewarmBomberSprites();
     this.updateCanvasSize();
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -115,7 +117,7 @@ export class BomberStage {
     }
 
     const dtSec = dtMs / 1000;
-    this.fx.update(dtSec);
+    this.fx.update(dtSec, this.controller.state.mapId);
 
     if (this.fx.hitstopTimer <= 0) {
       this.controller.tick(dtSec, nowMs);

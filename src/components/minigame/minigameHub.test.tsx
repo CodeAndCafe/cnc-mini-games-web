@@ -31,6 +31,7 @@ import {
   buildMiniGameShareUrl,
   MINIGAME_BY_SLUG,
   MINIGAME_CATALOG,
+  resolveArcadeHomeSearch,
   resolveMiniGameSearch,
 } from '@/lib/minigame/registry';
 import {
@@ -42,6 +43,8 @@ import {
 } from '@/lib/minigame/uno/decks';
 import type { UnoRoomSnapshot } from '@/lib/minigame/uno/types';
 
+import { ArcadeCatalogHome } from '@/components/minigame/ArcadeCatalogHome';
+import { ArcadeGameTopBar } from '@/components/minigame/ArcadeGameTopBar';
 import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
 import { BomberLeaderboardPanel } from '@/components/minigame/bomber/BomberLeaderboardPanel';
 import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
@@ -79,6 +82,8 @@ function flattenKeys(
 const OWNED_NON_TEST_FILES = [
   'src/lib/minigame/registry.ts',
   'src/routes/mini-game.tsx',
+  'src/components/minigame/ArcadeCatalogHome.tsx',
+  'src/components/minigame/ArcadeGameTopBar.tsx',
   'src/components/minigame/ArcadeHeaderBar.tsx',
   'src/components/minigame/MiniGamePage.tsx',
   'src/components/minigame/MiniGameHub.tsx',
@@ -141,6 +146,8 @@ const OWNED_NON_TEST_FILES = [
   'src/lib/minigame/bomber/matchController.ts',
   'src/lib/minigame/verifier/verifyBomber.ts',
   'src/components/minigame/bomber/BomberParticles.ts',
+  'src/components/minigame/bomber/BomberSpriteAtlas.ts',
+  'src/components/minigame/bomber/BomberTilePainter.ts',
   'src/components/minigame/bomber/BomberCanvasRenderer.ts',
   'src/components/minigame/bomber/BomberStage.ts',
   'src/components/minigame/bomber/BomberCanvas.tsx',
@@ -344,6 +351,80 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       'https://codeandcafe.com/mini-game?game=ludo&room=LD8821',
     );
   });
+
+  it('resolves catalog-first Arcade Home search params while preserving legacy ?room=CODE links', () => {
+    assert.deepEqual(resolveArcadeHomeSearch({}), {
+      selectedGame: null,
+      room: undefined,
+      tab: undefined,
+    });
+    assert.deepEqual(resolveArcadeHomeSearch({ game: 'unknown' }), {
+      selectedGame: null,
+      room: undefined,
+      tab: undefined,
+    });
+    assert.deepEqual(resolveArcadeHomeSearch({ room: 'vn8824' }), {
+      selectedGame: 'monopoly',
+      room: 'VN8824',
+      tab: undefined,
+    });
+    assert.deepEqual(
+      resolveArcadeHomeSearch({ game: 'ludo', tab: 'leaderboard' }),
+      {
+        selectedGame: 'ludo',
+        room: undefined,
+        tab: 'leaderboard',
+      },
+    );
+    assert.deepEqual(
+      resolveArcadeHomeSearch({ game: 'bomber', room: 'bm4041' }),
+      {
+        selectedGame: 'bomber',
+        room: 'BM4041',
+        tab: undefined,
+      },
+    );
+  });
+
+  it('renders ArcadeCatalogHome (6 cards, filters, Play CTA) and ArcadeGameTopBar (Back + Quick Switch) cleanly', () => {
+    const catalogHtml = renderToStaticMarkup(
+      React.createElement(ArcadeCatalogHome, {
+        onSelectGame: () => undefined,
+      }),
+    );
+
+    assert.ok(catalogHtml.includes('Chọn Trò Chơi Để Bắt Đầu'));
+    assert.ok(catalogHtml.includes('Cờ &amp; Bàn Cờ'));
+    assert.ok(catalogHtml.includes('Bài &amp; Chiến Thuật'));
+    assert.ok(catalogHtml.includes('Hành Động &amp; Boss'));
+    assert.ok(catalogHtml.includes('Chơi Ngay'));
+    for (const entry of MINIGAME_CATALOG) {
+      assert.ok(
+        catalogHtml.includes(entry.titleVi),
+        `Catalog home missing game ${entry.titleVi}`,
+      );
+      assert.ok(
+        catalogHtml.includes(entry.heroBanner),
+        `Catalog home missing banner ${entry.heroBanner}`,
+      );
+    }
+    assert.equal(
+      catalogHtml.includes('Góc nhìn bàn cờ khi vào trận'),
+      false,
+      'Catalog home must not stack Monopoly lobby forms underneath',
+    );
+
+    const topBarHtml = renderToStaticMarkup(
+      React.createElement(ArcadeGameTopBar, {
+        activeGame: 'ludo',
+        onBackToCatalog: () => undefined,
+        onSwitchGame: () => undefined,
+      }),
+    );
+    assert.ok(topBarHtml.includes('Danh sách game'));
+    assert.ok(topBarHtml.includes('Cờ Cá Ngựa HD'));
+    assert.ok(topBarHtml.includes('Đổi game'));
+  });
 });
 
 describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', () => {
@@ -513,6 +594,7 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     assert.ok(html.includes('Sổ Tay Bí Mật'));
     for (const ch of BOMBER_CHARACTER_LIST.filter((c) => !c.unlockRequirementVi)) {
       assert.ok(html.includes(ch.nameVi), `missing Bomber skin ${ch.nameVi}`);
+      assert.ok(html.includes(ch.spriteUrl), `missing Bomber 2D portrait ${ch.spriteUrl}`);
     }
     for (const st of BOMBER_STAGES.filter((s) => !s.isSecret)) {
       const expected = st.nameVi.replace(/&/g, '&amp;');
@@ -1165,6 +1247,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(
       pageSrc.includes('urlInitializedRef.current'),
       'MiniGamePage URL initialization effect must run once without snapping back sub-tabs',
+    );
+    assert.ok(
+      pageSrc.includes('closeActiveSessionsRef.current()'),
+      'MiniGamePage must cleanly exit active arenas and waiting lobbies on Logo/Back route navigation',
     );
 
     const gunnyHookSrc = fs.readFileSync(

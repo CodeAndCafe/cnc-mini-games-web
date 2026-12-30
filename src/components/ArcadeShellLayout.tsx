@@ -159,6 +159,7 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
           <Link
             to="/"
+            search={{}}
             className="inline-flex min-w-0 items-center gap-2.5 rounded-xl py-1 text-sm font-black tracking-tight text-[var(--ink-primary)] transition hover:opacity-90"
           >
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-emerald-600 text-white shadow-sm">

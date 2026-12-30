@@ -181,15 +181,20 @@ export function KittensCardFace({
   const catClass = isBlind
     ? 'ek-card--cat-blind'
     : `ek-card--cat-${spec.category}`;
-  const iconSize =
-    size === 'xs' ? 28 : size === 'sm' ? 40 : size === 'lg' ? 66 : 52;
+  const artPx =
+    size === 'xs' ? 54 : size === 'sm' ? 76 : size === 'lg' ? 120 : 98;
+  const cardToneStyle: React.CSSProperties = {
+    ...(style ?? {}),
+    ['--ek-accent' as string]: spec.accentColor,
+    ['--ek-tint' as string]: spec.bgTint,
+  };
 
   const inner = (
     <>
       <span className="ek-card-frame" aria-hidden="true" />
       <span className="ek-card-gloss" aria-hidden="true" />
 
-      {/* Top badge bar */}
+      {/* Original Exploding Kittens comic header strip */}
       <span className="ek-card-header" aria-hidden="true">
         <span
           className="ek-card-glyph-pill"
@@ -199,14 +204,16 @@ export function KittensCardFace({
         </span>
       </span>
 
-      {/* Center artwork medallion */}
+      {/* Full-width comic illustration window */}
       <span className="ek-card-art-well" aria-hidden="true">
         {!isBlind && spec.artUrl ? (
           <img
             src={spec.artUrl}
             alt=""
-            width={iconSize}
-            height={iconSize}
+            width={artPx}
+            height={artPx}
+            loading="eager"
+            decoding="async"
             draggable={false}
             className="ek-card-emblem"
           />
@@ -220,7 +227,7 @@ export function KittensCardFace({
         )}
       </span>
 
-      {/* Card Title Footer */}
+      {/* Comic Title Banner Footer */}
       <span className="ek-card-footer" aria-hidden="true">
         <span className="ek-card-title">{spec.nameVi}</span>
       </span>
@@ -261,7 +268,7 @@ export function KittensCardFace({
         title={label}
         onClick={onClick}
         onDoubleClick={onDoubleClick}
-        style={style}
+        style={cardToneStyle}
         className={classes}
       >
         {inner}
@@ -270,7 +277,12 @@ export function KittensCardFace({
   }
 
   return (
-    <div aria-label={label} title={label} style={style} className={classes}>
+    <div
+      aria-label={label}
+      title={label}
+      style={cardToneStyle}
+      className={classes}
+    >
       {inner}
     </div>
   );
