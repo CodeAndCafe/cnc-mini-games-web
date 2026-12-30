@@ -1,3 +1,6 @@
+import type { RankTierInfo } from '@/lib/minigame/shared/rankTier';
+import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
+
 export type TileType =
   | 'go'
   | 'property'
@@ -81,8 +84,6 @@ export interface MonopolyCardSpec {
   perHotel?: number;
   passGoSalary?: boolean;
 }
-
-import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
 
 export type TokenId =
   | 'nonla'
@@ -496,11 +497,22 @@ export interface GuestProfile {
   updatedAt: string;
 }
 
-export type LeaderboardFilter = 'all' | 'registered' | 'guest';
+export type LeaderboardFilter = 'all' | 'registered' | 'member' | 'guest';
 
 export type LeaderboardRuleFilter = 'official' | 'all';
 
-export type LeaderboardSort = 'elo' | 'best_score' | 'wins' | 'peak_net_worth';
+export type MonopolyLeaderboardMode =
+  | 'all'
+  | 'solo_ai'
+  | 'online_pvp'
+  | 'online_mixed';
+
+export type LeaderboardSort =
+  | 'elo'
+  | 'best_score'
+  | 'wins'
+  | 'peak_net_worth'
+  | 'best_streak';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -511,16 +523,21 @@ export interface LeaderboardEntry {
   avatarUrl?: string | null;
   avatarSeed?: string | null;
   elo: number;
+  peakElo?: number;
   bestScore: number;
   totalScore: number;
   gamesPlayed: number;
   officialGamesPlayed: number;
   wins: number;
+  losses?: number;
   winRate: number;
+  currentStreak?: number;
+  bestStreak?: number;
   peakNetWorth: number;
   bankruptciesInflicted: number;
   bestTurnWin?: number | null;
   lastPlayedAt?: string | null;
+  rankTier?: RankTierInfo;
 }
 
 export interface LeaderboardResponse {

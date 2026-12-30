@@ -1,3 +1,4 @@
+import type { RankTierInfo } from '@/lib/minigame/shared/rankTier';
 import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
 
 export const BOMBER_COLS = 15;
@@ -415,6 +416,7 @@ export interface BomberLeaderboardEntry {
   matchesPlayed: number;
   wins: number;
   losses: number;
+  winRate?: number;
   campaignBestStage: number;
   campaignClears: number;
   survivalBestScore: number;
@@ -424,6 +426,7 @@ export interface BomberLeaderboardEntry {
   easterEggsTotal: number;
   currentStreak: number;
   bestStreak: number;
+  rankTier?: RankTierInfo;
 }
 
 export interface BomberMatchHistoryItem {

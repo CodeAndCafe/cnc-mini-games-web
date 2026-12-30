@@ -5,6 +5,11 @@ import { describe, it } from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import {
+  BAU_CUA_ASSETS,
+  BAU_CUA_MODE_LIST,
+} from '@/lib/minigame/baucua/rules';
+import type { BauCuaRoomSnapshot } from '@/lib/minigame/baucua/types';
 import { BOMBER_CHARACTER_LIST } from '@/lib/minigame/bomber/characters';
 import { BOMBER_STAGES } from '@/lib/minigame/bomber/stages';
 import type { BomberRoomSnapshot } from '@/lib/minigame/bomber/types';
@@ -18,6 +23,7 @@ import {
 } from '@/lib/minigame/gunny/weapons';
 import {
   type KittensRoomSnapshot,
+  createKittensMatch,
   KITTENS_AVATAR_LIST,
   KITTENS_MODE_LIST,
   KITTENS_POSTER_URL,
@@ -46,6 +52,9 @@ import type { UnoRoomSnapshot } from '@/lib/minigame/uno/types';
 
 import { ArcadeCatalogHome } from '@/components/minigame/ArcadeCatalogHome';
 import { ArcadeGameTopBar } from '@/components/minigame/ArcadeGameTopBar';
+import { BauCuaHubView } from '@/components/minigame/baucua/BauCuaHubView';
+import { BauCuaLeaderboardPanel } from '@/components/minigame/baucua/BauCuaLeaderboardPanel';
+import { BauCuaWaitingLobby } from '@/components/minigame/baucua/BauCuaWaitingLobby';
 import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
 import { BomberLeaderboardPanel } from '@/components/minigame/bomber/BomberLeaderboardPanel';
 import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
@@ -55,12 +64,15 @@ import { GunnyLeaderboardPanel } from '@/components/minigame/gunny/GunnyLeaderbo
 import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
 import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
 import { KittensLeaderboardPanel } from '@/components/minigame/kittens/KittensLeaderboardPanel';
+import { KittensTargetPickerModal } from '@/components/minigame/kittens/KittensModals';
+import { KittensTableStage } from '@/components/minigame/kittens/KittensTableStage';
 import { KittensWaitingLobby } from '@/components/minigame/kittens/KittensWaitingLobby';
 import { LudoHubView } from '@/components/minigame/ludo/LudoHubView';
 import { LudoLeaderboardPanel } from '@/components/minigame/ludo/LudoLeaderboardPanel';
 import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
 import { MiniGameHub } from '@/components/minigame/MiniGameHub';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
+import { LeaderboardMyRankCard } from '@/components/minigame/shared/LeaderboardPrimitives';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
 import { UnoLeaderboardPanel } from '@/components/minigame/uno/UnoLeaderboardPanel';
 import { UnoWaitingLobby } from '@/components/minigame/uno/UnoWaitingLobby';
@@ -83,8 +95,16 @@ function flattenKeys(
 
 const OWNED_NON_TEST_FILES = [
   'src/lib/minigame/registry.ts',
+  'src/lib/minigame/shared/rankTier.ts',
+  'src/lib/minigame/shared/arcadeLeaderboardApi.ts',
+  'src/lib/minigame/monopoly/leaderboardAdapter.ts',
+  'src/components/minigame/shared/LeaderboardBadges.tsx',
+  'src/components/minigame/shared/LeaderboardPrimitives.tsx',
+  'src/components/minigame/ArcadeGlobalLeaderboard.tsx',
   'src/routes/mini-game.tsx',
+  'src/components/minigame/ArcadeArenaSkeletons.tsx',
   'src/components/minigame/ArcadeCatalogHome.tsx',
+  'src/components/minigame/ArcadeGameHubSwitch.tsx',
   'src/components/minigame/ArcadeGameTopBar.tsx',
   'src/components/minigame/ArcadeHeaderBar.tsx',
   'src/components/minigame/MiniGamePage.tsx',
@@ -104,11 +124,15 @@ const OWNED_NON_TEST_FILES = [
   'src/lib/minigame/gunny/combat.ts',
   'src/lib/minigame/gunny/items.ts',
   'src/lib/minigame/gunny/backendAdapter.ts',
+  'src/lib/minigame/gunny/backendEventAdapter.ts',
   'src/lib/minigame/gunny/api.ts',
   'src/lib/minigame/gunny/soundFx.ts',
   'src/lib/minigame/verifier/verifyGunny.ts',
   'src/components/minigame/gunny/GunnyBossVfx.ts',
   'src/components/minigame/gunny/GunnyCanvasRenderer.tsx',
+  'src/components/minigame/gunny/GunnyParticles.tsx',
+  'src/components/minigame/gunny/gunnyRehearsal.ts',
+  'src/components/minigame/gunny/GunnyItemBar.tsx',
   'src/components/minigame/gunny/GunnyShotPlayer.ts',
   'src/components/minigame/gunny/GunnyStage.ts',
   'src/components/minigame/gunny/GunnyHud.tsx',
@@ -216,11 +240,33 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/ludo/LudoRulesSection.tsx',
   'src/components/minigame/ludo/useLudoSession.ts',
   'src/styles/minigame-ludo.css',
+  'src/lib/minigame/baucua/types.ts',
+  'src/lib/minigame/baucua/rules.ts',
+  'src/lib/minigame/baucua/engine.ts',
+  'src/lib/minigame/baucua/soundFx.ts',
+  'src/lib/minigame/baucua/backendAdapter.ts',
+  'src/lib/minigame/baucua/api.ts',
+  'src/lib/minigame/baucua/index.ts',
+  'src/lib/minigame/verifier/verifyBauCua.ts',
+  'src/components/minigame/baucua/BauCuaVfxCanvas.tsx',
+  'src/components/minigame/baucua/BauCua3DDiceStage.tsx',
+  'src/components/minigame/baucua/BauCuaBettingMat.tsx',
+  'src/components/minigame/baucua/BauCuaSideWidgets.tsx',
+  'src/components/minigame/baucua/BauCuaVictoryModal.tsx',
+  'src/components/minigame/baucua/BauCuaGameShell.tsx',
+  'src/components/minigame/baucua/BauCuaHubOnlineSection.tsx',
+  'src/components/minigame/baucua/BauCuaHubView.tsx',
+  'src/components/minigame/baucua/BauCuaWaitingLobby.tsx',
+  'src/components/minigame/baucua/BauCuaLeaderboardPanel.tsx',
+  'src/components/minigame/baucua/BauCuaRulesSection.tsx',
+  'src/components/minigame/baucua/useBauCuaSession.ts',
+  'src/components/minigame/baucua/baucua-stage.css',
+  'src/styles/minigame-baucua.css',
 ] as const;
 
 describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility', () => {
-  it('registers Monopoly, Gunny II, UNO Studio-HD, Exploding Kittens HD, Bomber HD, and Ludo HD with bespoke banner & trophy assets', () => {
-    assert.equal(MINIGAME_CATALOG.length, 6);
+  it('registers Monopoly, Gunny II, UNO Studio-HD, Exploding Kittens HD, Bomber HD, Ludo HD, and Bau Cua 3D with bespoke banner & trophy assets', () => {
+    assert.equal(MINIGAME_CATALOG.length, 7);
     assert.equal(
       MINIGAME_BY_SLUG.monopoly.heroBanner,
       '/minigames/monopoly/hero-banner.webp',
@@ -265,12 +311,21 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       MINIGAME_BY_SLUG.ludo.trophyIcon,
       '/minigames/ludo/trophy.webp',
     );
+    assert.equal(
+      MINIGAME_BY_SLUG.baucua.heroBanner,
+      '/minigames/baucua/poster.webp',
+    );
+    assert.equal(
+      MINIGAME_BY_SLUG.baucua.trophyIcon,
+      '/minigames/baucua/prop-jackpot-pouch.webp',
+    );
     assert.equal(MINIGAME_BY_SLUG.monopoly.liveBadgeVi, '3D / 2.5D');
     assert.equal(MINIGAME_BY_SLUG.gunny.liveBadgeVi, 'Bắn Tọa Độ HD');
     assert.equal(MINIGAME_BY_SLUG.uno.liveBadgeVi, 'Studio-HD');
     assert.equal(MINIGAME_BY_SLUG.kittens.liveBadgeVi, 'Mèo Nổ HD');
     assert.equal(MINIGAME_BY_SLUG.bomber.liveBadgeVi, 'Đặt Boom HD');
     assert.equal(MINIGAME_BY_SLUG.ludo.liveBadgeVi, 'Cờ Cá Ngựa HD');
+    assert.equal(MINIGAME_BY_SLUG.baucua.liveBadgeVi, 'Bầu Cua 3D');
   });
 
   it('resolves search params with strict backward compatibility for Monopoly, Gunny, UNO, and Kittens', () => {
@@ -345,6 +400,18 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       },
     );
     assert.deepEqual(
+      resolveMiniGameSearch({
+        game: 'baucua',
+        room: 'bc8888',
+        tab: 'leaderboard',
+      }),
+      {
+        game: 'baucua',
+        room: 'BC8888',
+        tab: 'leaderboard',
+      },
+    );
+    assert.deepEqual(
       resolveMiniGameSearch({ game: 'unknown', tab: 'invalid' }),
       {
         game: 'monopoly',
@@ -376,6 +443,10 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'ludo', 'ld8821'),
       'https://codeandcafe.com/mini-game?game=ludo&room=LD8821',
+    );
+    assert.equal(
+      buildMiniGameShareUrl('https://codeandcafe.com/', 'baucua', 'bc8888'),
+      'https://codeandcafe.com/mini-game?game=baucua&room=BC8888',
     );
   });
 
@@ -413,7 +484,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     );
   });
 
-  it('renders ArcadeCatalogHome (6 cards, filters, Play CTA) and ArcadeGameTopBar (Back + Quick Switch) cleanly', () => {
+  it('renders ArcadeCatalogHome (7 cards, filters, Play CTA) and ArcadeGameTopBar (Back + Quick Switch) cleanly', () => {
     const catalogHtml = renderToStaticMarkup(
       React.createElement(ArcadeCatalogHome, {
         onSelectGame: () => undefined,
@@ -421,7 +492,41 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     );
 
     assert.ok(catalogHtml.includes('Chọn Trò Chơi Để Bắt Đầu'));
+    assert.ok(catalogHtml.includes('Khám Phá 7 Game'));
+    assert.ok(catalogHtml.includes('Bảng Vàng Tổng'));
     assert.ok(catalogHtml.includes('Cờ &amp; Bàn Cờ'));
+
+    const globalLbHtml = renderToStaticMarkup(
+      React.createElement(ArcadeCatalogHome, {
+        onSelectGame: () => undefined,
+        initialView: 'leaderboard',
+      }),
+    );
+    assert.ok(globalLbHtml.includes('Bảng Vàng Tổng Code &amp; Cafe Arcade'));
+    assert.ok(globalLbHtml.includes('Hồ Sơ Xếp Hạng 7 Tựa Game Của Bạn'));
+    assert.ok(globalLbHtml.includes('Sức Mạnh Arcade'));
+
+    const searchFilteredRankHtml = renderToStaticMarkup(
+      React.createElement(LeaderboardMyRankCard, {
+        heading: 'Thứ hạng của bạn',
+        displayName: 'UnscopedPlayer',
+        playerType: 'user',
+        rank: 12,
+        totalPlayers: 1,
+        elo: 1350,
+        rankTier: {
+          id: 'gold',
+          labelVi: 'Vàng',
+          minElo: 1300,
+          nextTierElo: 1450,
+          progressPct: 33,
+        },
+        accent: 'amber',
+        metrics: [],
+      }),
+    );
+    assert.ok(searchFilteredRankHtml.includes('#12'));
+    assert.equal(searchFilteredRankHtml.includes('#12 / 1'), false);
     assert.ok(catalogHtml.includes('Bài &amp; Chiến Thuật'));
     assert.ok(catalogHtml.includes('Hành Động &amp; Boss'));
     assert.ok(catalogHtml.includes('Chơi Ngay'));
@@ -595,7 +700,7 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
       );
     }
     assert.ok(html.includes('Đấu Nhanh Solo vs Bot AI'));
-    assert.ok(html.includes('Phòng Đấu Online (2-5 Người)'));
+    assert.ok(html.includes('Phòng Đấu Online (2-10 Người)'));
   });
 
   it('renders BomberHubView with banner, 10+1 stages, character skins, and Codex trigger', () => {
@@ -775,6 +880,104 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     assert.ok(lbHtml.includes('Lịch Sử Trận Đấu Gần Đây'));
   });
 
+  it('renders BauCuaHubView, BauCuaWaitingLobby, and BauCuaLeaderboardPanel cleanly with all 12 webp assets present', () => {
+    const baucuaAssetFiles = [
+      'face-bau.webp',
+      'face-cua.webp',
+      'face-tom.webp',
+      'face-ca.webp',
+      'face-ga.webp',
+      'face-nai.webp',
+      'prop-bowl.webp',
+      'prop-plate.webp',
+      'prop-chip-gold.webp',
+      'prop-jackpot-pouch.webp',
+      'table-bg.webp',
+      'poster.webp',
+    ];
+    for (const file of baucuaAssetFiles) {
+      assert.equal(
+        fs.existsSync(path.resolve(process.cwd(), 'public/minigames/baucua', file)),
+        true,
+        `Missing Bau Cua asset: public/minigames/baucua/${file}`,
+      );
+    }
+
+    const hubHtml = renderToStaticMarkup(
+      React.createElement(BauCuaHubView, {
+        activeTab: 'lobby',
+        onTabChange: () => undefined,
+        isAuthenticated: false,
+        guestProfile: null,
+        busyAction: null,
+        leaderboardRefreshKey: 0,
+        onLaunchSolo: () => undefined,
+        onCreateOnlineRoom: () => undefined,
+        onJoinOnlineRoom: () => undefined,
+      }),
+    );
+    assert.ok(hubHtml.includes(BAU_CUA_ASSETS.poster));
+    assert.ok(hubHtml.includes('Bầu Cua Tôm Cá 3D'));
+    for (const m of BAU_CUA_MODE_LIST) {
+      assert.ok(hubHtml.includes(m.nameVi), `missing Bau Cua mode ${m.nameVi}`);
+    }
+
+    const mockRoom: BauCuaRoomSnapshot = {
+      id: 'bc-room-1',
+      roomCode: 'BC8888',
+      status: 'waiting',
+      mode: 'festival_chaos',
+      maxPlayers: 8,
+      isPrivate: false,
+      hostActorId: 'p1',
+      myActorId: 'p1',
+      players: [
+        {
+          id: 'p1',
+          seatIndex: 0,
+          playerType: 'user',
+          playerId: 'u1',
+          displayName: 'HostTet',
+          isHost: true,
+          isBot: false,
+          ready: true,
+          connected: true,
+        },
+      ],
+      gameState: null,
+      version: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const lobbyHtml = renderToStaticMarkup(
+      React.createElement(BauCuaWaitingLobby, {
+        room: mockRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    assert.ok(lobbyHtml.includes('BC8888'));
+    assert.ok(lobbyHtml.includes('HostTet'));
+    assert.ok(lobbyHtml.includes('Bắt Đầu Bầu Cua 3D'));
+    assert.ok(lobbyHtml.includes('Xóa Phòng'));
+
+    const lbHtml = renderToStaticMarkup(
+      React.createElement(BauCuaLeaderboardPanel, {
+        isAuthenticated: true,
+        username: 'hieulm',
+        guestProfile: null,
+      }),
+    );
+    assert.ok(lbHtml.includes(BAU_CUA_ASSETS.jackpotPouch));
+    assert.ok(lbHtml.includes('Thứ hạng Bầu Cua 3D của bạn'));
+    assert.ok(lbHtml.includes('Lịch Sử Trận Đấu Gần Đây'));
+  });
+
   it('renders KittensWaitingLobby with room code, seats, AI-fill indicator, and host start CTA', () => {
     const mockKittensRoom: KittensRoomSnapshot = {
       id: 'kittens-room-1',
@@ -837,6 +1040,104 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     assert.ok(html.includes('GuestNinjaCat'));
     assert.ok(html.includes('Bắt Đầu Trận Đấu'));
     assert.ok(html.includes('/minigames/kittens/table_bomb_bunker.webp'));
+    assert.ok(html.includes('10 ghế (Party x2)'));
+
+    const partyRoom: KittensRoomSnapshot = {
+      ...mockKittensRoom,
+      maxPlayers: 10,
+    };
+    const partyLobbyHtml = renderToStaticMarkup(
+      React.createElement(KittensWaitingLobby, {
+        room: partyRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+      }),
+    );
+    assert.ok(partyLobbyHtml.includes('Party Pack x2 (180 lá)'));
+    assert.ok(partyLobbyHtml.includes('lg:grid-cols-4'));
+    assert.equal(MINIGAME_BY_SLUG.kittens.playerRangeVi, '2-10 người');
+
+    const kittensHubHtml = renderToStaticMarkup(
+      React.createElement(KittensHubView, {
+        activeTab: 'lobby',
+        onTabChange: () => undefined,
+        isAuthenticated: false,
+        guestProfile: null,
+        busyAction: null,
+        leaderboardRefreshKey: 0,
+        selectedAvatar: 'bomber',
+        selectedTheme: 'cat_cafe',
+        onSelectAvatar: () => undefined,
+        onSelectTheme: () => undefined,
+        onLaunchSolo: () => undefined,
+        onCreateOnlineRoom: () => undefined,
+        onJoinOnlineRoom: () => undefined,
+      }),
+    );
+    assert.ok(kittensHubHtml.includes('10P'));
+    assert.ok(kittensHubHtml.includes('2-10 Người'));
+
+    const partyMatch = createKittensMatch({
+      mode: 'chaos',
+      playerCount: 10,
+      aiDifficulty: 'medium',
+      tableTheme: 'bomb_bunker',
+      avatarId: 'bomber',
+      playerName: 'HostCat',
+      seed: 1010,
+    });
+    const tableHtml = renderToStaticMarkup(
+      React.createElement(KittensTableStage, {
+        state: partyMatch,
+        myActorId: 'p1',
+        playableSingleIds: new Set<string>(),
+        selectedCardIds: [],
+        detectedCombo: null,
+        canPlayNope: false,
+        canPassNope: false,
+        hasPassedNope: false,
+        nopeRemainingMs: 0,
+        handSorted: true,
+        turnRemainingSec: 20,
+        turnLimitSec: 20,
+        busy: false,
+        onToggleCardSelect: () => undefined,
+        onQuickPlayCard: () => undefined,
+        onPlaySelectedSingle: () => undefined,
+        onPlaySelectedCombo: () => undefined,
+        onClearSelection: () => undefined,
+        onDrawCard: () => undefined,
+        onPlayNope: () => undefined,
+        onPassNope: () => undefined,
+        onOpenDiscardHistory: () => undefined,
+        onToggleSort: () => undefined,
+        onSendEmote: () => undefined,
+      }),
+    );
+    assert.ok(tableHtml.includes('ek-opponents-grid--party'));
+    assert.ok(tableHtml.includes('ek-opponents-grid--mega'));
+    assert.equal(
+      (tableHtml.match(/ek-seat--compact/g) ?? []).length,
+      9,
+      '10P Party table should render 9 compact opponent seats',
+    );
+
+    const targetModalHtml = renderToStaticMarkup(
+      React.createElement(KittensTargetPickerModal, {
+        open: true,
+        title: 'Chọn Mục Tiêu',
+        subtitle: 'Chọn 1 đối thủ',
+        targets: partyMatch.players.slice(1),
+        onSelectTarget: () => undefined,
+        onCancel: () => undefined,
+      }),
+    );
+    assert.ok(targetModalHtml.includes('sm:grid-cols-2'));
+    assert.ok(targetModalHtml.includes('max-h-[52vh]'));
   });
 
   it('renders KittensLeaderboardPanel with mode filters, bomb emblem, rank card, and match history', () => {
@@ -1159,6 +1460,14 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     assert.ok(ludoHtml.includes('Cẩm Nang Cờ Cá Ngựa HD'));
     assert.ok(ludoHtml.includes('Cổ Điển Việt Nam (2 Xúc Xắc)'));
     assert.ok(ludoHtml.includes('Siêu Tốc Turbo Arcade'));
+
+    const baucuaHtml = renderToStaticMarkup(
+      React.createElement(RulesEncyclopedia, { game: 'baucua' }),
+    );
+    assert.ok(baucuaHtml.includes('Cẩm Nang Bầu Cua Tôm Cá 3D'));
+    assert.ok(baucuaHtml.includes('Tết Truyền Thống'));
+    assert.ok(baucuaHtml.includes('Lễ Hội Nổ Hũ'));
+    assert.ok(baucuaHtml.includes('Làm Cái Tranh Tài'));
   });
 
   it('keeps Monopoly MiniGameHub rendering cleanly without regressions', () => {
@@ -1236,6 +1545,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(viKeys.some((k) => k.startsWith('ludo.hud.')));
     assert.ok(viKeys.some((k) => k.startsWith('ludo.leaderboard.')));
     assert.ok(viKeys.some((k) => k.startsWith('ludo.rules.')));
+    assert.ok(viKeys.some((k) => k.startsWith('baucua.modes.')));
+    assert.ok(viKeys.some((k) => k.startsWith('baucua.hud.')));
+    assert.ok(viKeys.some((k) => k.startsWith('baucua.leaderboard.')));
+    assert.ok(viKeys.some((k) => k.startsWith('baucua.rules.')));
 
     for (const legacyKey of [
       'title',
@@ -1332,6 +1645,21 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'MiniGamePage must lazy-load LudoGameShell',
     );
     assert.ok(
+      pageSrc.includes(
+        "import('@/components/minigame/baucua/BauCuaGameShell')",
+      ),
+      'MiniGamePage must lazy-load BauCuaGameShell',
+    );
+    assert.ok(
+      pageSrc.split(/\r?\n/).length <= 820,
+      'MiniGamePage.tsx must stay <= 820 lines',
+    );
+    assert.equal(
+      pageSrc.includes('minigame-baucua.css'),
+      false,
+      'minigame-baucua.css must be imported strictly inside lazy BauCuaGameShell',
+    );
+    assert.ok(
       pageSrc.includes('onExit={gunny.handleCloseGunnyShell}'),
       'LazyGunnyGameShell onExit must not duplicate leaveGunnyRoom()',
     );
@@ -1350,6 +1678,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(
       pageSrc.includes('onExit={ludo.handleCloseLudoShell}'),
       'LazyLudoGameShell onExit must not duplicate leaveLudoRoom()',
+    );
+    assert.ok(
+      pageSrc.includes('onExit={baucua.handleCloseBauCuaShell}'),
+      'LazyBauCuaGameShell onExit must not duplicate leaveBauCuaRoom()',
     );
     assert.ok(
       pageSrc.includes('await ensureGuestReady();'),
@@ -1455,6 +1787,22 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(
       ludoHookSrc.includes('myActorId: prev.myActorId ?? updated.myActorId'),
       'useLudoSession SSE handler must preserve local prev.myActorId',
+    );
+
+    const bauCuaHookSrc = fs.readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/components/minigame/baucua/useBauCuaSession.ts',
+      ),
+      'utf8',
+    );
+    assert.ok(
+      bauCuaHookSrc.includes('await ensureGuestReady();'),
+      'useBauCuaSession must bootstrap guest session before join/create',
+    );
+    assert.ok(
+      bauCuaHookSrc.includes('myActorId: prev.myActorId ?? updated.myActorId'),
+      'useBauCuaSession SSE handler must preserve local prev.myActorId',
     );
 
     const headerSrc = fs.readFileSync(

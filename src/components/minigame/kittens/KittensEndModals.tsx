@@ -146,7 +146,11 @@ export function KittensScoreboardModal({
                 : 'Tổng Kết Trận Đấu'}
           </h3>
           <p className="ek-modal-sub">
-            {KITTENS_MODES[state.mode].nameVi} · {state.turnNumber} lượt ·{' '}
+            {KITTENS_MODES[state.mode].nameVi}
+            {state.isPartyPack || state.players.length >= 6
+              ? ' · Party Pack x2'
+              : ''}{' '}
+            · {state.players.length} người · {state.turnNumber} lượt ·{' '}
             {state.defusesUsed} Gỡ Bom · {state.nopesPlayed} NOPE
           </p>
         </div>
@@ -157,7 +161,7 @@ export function KittensScoreboardModal({
           className="mt-3"
         />
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 max-h-[42vh] space-y-2 overflow-y-auto pr-1">
           {standings.map((row) => {
             const av = KITTENS_AVATARS[row.avatarId] ?? KITTENS_AVATARS.bomber;
             const isMe = row.playerId === myActorId;

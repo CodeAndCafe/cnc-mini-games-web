@@ -23,6 +23,7 @@ export interface KittensOpponentSeatProps {
   turnsRemaining: number;
   turnProgressPct: number;
   activeEmote: KittensEmoteEvent | null;
+  compact?: boolean;
 }
 
 export function KittensOpponentSeat({
@@ -33,6 +34,7 @@ export function KittensOpponentSeat({
   turnsRemaining,
   turnProgressPct,
   activeEmote,
+  compact = false,
 }: KittensOpponentSeatProps) {
   const av = KITTENS_AVATARS[player.avatarId] ?? KITTENS_AVATARS.bomber;
   const backUrl = getKittensCardBackUrl(mode);
@@ -53,9 +55,11 @@ export function KittensOpponentSeat({
 
   return (
     <div
+      data-player-id={player.id}
       className={cn(
         'ek-seat',
         `ek-seat--${slot}`,
+        compact && 'ek-seat--compact',
         isCurrentTurn && !isEliminated && 'ek-seat--active',
         isEliminated && 'ek-seat--eliminated',
         player.isBlind && !isEliminated && 'ek-seat--blind',
@@ -113,21 +117,23 @@ export function KittensOpponentSeat({
               <span className="ek-seat-elim-pill">{elimBadge}</span>
             ) : (
               <>
-                <div className="ek-mini-fan" aria-hidden="true">
-                  {Array.from({ length: fanPreviewCount }).map((_, idx) => (
-                    <img
-                      key={idx}
-                      src={backUrl}
-                      alt=""
-                      width={16}
-                      height={24}
-                      className="ek-mini-back"
-                      style={{
-                        transform: `rotate(${(idx - (fanPreviewCount - 1) / 2) * 8}deg)`,
-                      }}
-                    />
-                  ))}
-                </div>
+                {!compact ? (
+                  <div className="ek-mini-fan" aria-hidden="true">
+                    {Array.from({ length: fanPreviewCount }).map((_, idx) => (
+                      <img
+                        key={idx}
+                        src={backUrl}
+                        alt=""
+                        width={16}
+                        height={24}
+                        className="ek-mini-back"
+                        style={{
+                          transform: `rotate(${(idx - (fanPreviewCount - 1) / 2) * 8}deg)`,
+                        }}
+                      />
+                    ))}
+                  </div>
+                ) : null}
                 <span className="ek-seat-count">{player.cardCount} lá</span>
               </>
             )}
@@ -138,12 +144,13 @@ export function KittensOpponentSeat({
                 title="Đang trúng Lời Nguyền Bịt Mắt"
               >
                 <EyeOff className="h-3 w-3" aria-hidden="true" />
-                BLIND!
+                {compact ? 'MÙ' : 'BLIND!'}
               </span>
             ) : null}
           </div>
 
-          {!isEliminated &&
+          {!compact &&
+          !isEliminated &&
           (player.defusesUsed > 0 || player.nopesPlayed > 0) ? (
             <div className="ek-seat-stats-row">
               {player.defusesUsed > 0 ? (

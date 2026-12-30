@@ -274,7 +274,7 @@ export function renderActor(
     const cx = wp.x + wp.width / 2;
     const cy = wp.y + wp.height / 2;
     const pulseR = 28 + Math.sin(timeSec * 12) * 6;
-    const threshold = actor.bossRageThreshold ?? 750;
+    const threshold = actor.bossRageThreshold ?? 650;
     const left = Math.max(0, threshold - (actor.bossRageDamageTaken ?? 0));
 
     ctx.save();

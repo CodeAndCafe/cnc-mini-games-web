@@ -245,9 +245,9 @@ export function subscribeLudoRoomStream(
 
 export async function fetchLudoLeaderboard(
   params?: {
-    filter?: 'all' | 'registered' | 'guest';
+    filter?: 'all' | 'registered' | 'member' | 'guest';
     mode?: 'all' | 'classic_vn' | 'turbo_arcade';
-    sort?: 'elo' | 'wins' | 'captures' | 'horses';
+    sort?: 'elo' | 'wins' | 'captures' | 'horses' | 'best_streak';
     search?: string;
     limit?: number;
     offset?: number;

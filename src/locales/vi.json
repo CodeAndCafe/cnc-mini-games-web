@@ -32,7 +32,7 @@
   },
   "auth": {
     "title": "Đăng nhập tài khoản",
-    "subtitle": "Dùng tài khoản Code & Cafe Blog hoặc Code & Cafe SSO để lưu điểm ELO, bảng vàng và gộp toàn bộ thành tích phiên Khách trên cả 6 mini-game.",
+    "subtitle": "Dùng tài khoản Code & Cafe Blog hoặc Code & Cafe SSO để lưu điểm ELO, bảng vàng và gộp toàn bộ thành tích phiên Khách trên cả 7 mini-game.",
     "usernamePlaceholder": "Tên đăng nhập hoặc email Code & Cafe",
     "passwordPlaceholder": "Mật khẩu",
     "submitBtn": "Đăng nhập",
@@ -785,7 +785,7 @@
       "title": "Mèo Nổ Đại Chiến HD",
       "subtitle": "Classic 56 · Imploding Tự Hủy · Chaos Hỗn Chiến",
       "heroTag": "EXPLODING KITTENS STUDIO-HD",
-      "heroDesc": "Đấu trí sinh tồn kịch tính với 3 chế độ đỉnh cao: Classic Bản Gốc 56 lá, Imploding Mèo Tự Hủy ngửa bài không thể gỡ và Chaos Pro (Mèo Cầm Bom Streaking, Bom Nguyên Tử Catomic, Bịt Mắt & Chôn Bài).",
+      "heroDesc": "Đấu trí sinh tồn kịch tính cho 2-10 người (tự động nhân đôi bộ bài Party Pack x2 từ 6 người) với 3 chế độ đỉnh cao: Classic Bản Gốc, Imploding Mèo Tự Hủy ngửa bài không thể gỡ và Chaos Pro (Mèo Cầm Bom Streaking, Bom Nguyên Tử Catomic, Bịt Mắt & Chôn Bài).",
       "quickPlayClassic": "Chơi Classic 56",
       "quickPlayImploding": "Chơi Imploding Tự Hủy",
       "quickPlayChaos": "Chơi Chaos Pro",
@@ -797,7 +797,7 @@
       },
       "modes": {
         "heading": "Chọn Chế Độ Mèo Nổ",
-        "subtitle": "Ba bộ bài đầy đủ từ bản gốc kinh điển đến đấu trường Chaos Pro rực lửa (2-5 người)",
+        "subtitle": "Ba bộ bài đầy đủ từ bản gốc kinh điển đến đấu trường Chaos Pro rực lửa (2-10 người · Party Pack x2 từ 6 người)",
         "classicName": "Classic Bản Gốc 56",
         "classicBadge": "Bản Gốc · 100% ELO",
         "classicDesc": "Luật gốc chuẩn quốc tế: Gỡ Bom bí mật, chuỗi chặn NOPE/YUP, Tiên Tri x3, Tấn Công x2 và Combo 2/3/5 lá.",
@@ -889,7 +889,7 @@
       },
       "lobby": {
         "soloHeading": "Đấu Nhanh Solo vs Bot AI",
-        "soloDesc": "Vào bàn ngay lập tức cùng 1-4 Bot AI chiến thuật (tự tính tỷ lệ bom, chặn NOPE & gài Defuse).",
+        "soloDesc": "Vào bàn ngay lập tức cùng 1-9 Bot AI chiến thuật (tự tính tỷ lệ bom, chặn NOPE & gài Defuse).",
         "playerCountLabel": "Số người chơi",
         "playerCountOption": "{{count}} người",
         "difficultyLabel": "Độ khó Bot AI",
@@ -899,7 +899,7 @@
         "turnTimerLabel": "Thời gian mỗi lượt",
         "turnTimerSec": "{{sec}} giây",
         "launchSoloBtn": "Bắt Đầu Đấu Bot Ngay",
-        "onlineHeading": "Phòng Đấu Online (2-5 Người)",
+        "onlineHeading": "Phòng Đấu Online (2-10 Người)",
         "onlineDesc": "Tạo phòng mời bạn bè qua mã mời hoặc tham gia các bàn đang mở, tự động điền Bot nếu thiếu ghế.",
         "createRoomBtn": "Tạo Phòng Online",
         "joinByCodeLabel": "Vào bằng mã phòng",
@@ -1075,9 +1075,9 @@
       },
       "rules": {
         "badge": "Cẩm Nang Mèo Nổ Đại Chiến HD",
-        "title": "Luật Classic 56 Lá, Imploding Tự Hủy & Chaos Hỗn Chiến Pro",
-        "subtitle": "Nắm vững mọi quy tắc: Gỡ Bom bí mật, chuỗi NOPE/YUP, Combo 2/3/5 lá, Mèo Tự Hủy 2 pha, Mèo Cầm Bom Streaking và Lời Nguyền Bịt Mắt.",
-        "sectionClassic": "1. Classic Bản Gốc (56 Lá & Nguyên Tắc Rút Bài)",
+        "title": "Luật Classic 56 Lá (Party Pack x2), Imploding Tự Hủy & Chaos Hỗn Chiến Pro",
+        "subtitle": "Nắm vững mọi quy tắc cho 2-10 người: Gỡ Bom bí mật, tự động nhân đôi bộ bài từ 6 người, chuỗi NOPE/YUP, Combo 2/3/5 lá, Mèo Tự Hủy 2 pha, Mèo Cầm Bom Streaking và Lời Nguyền Bịt Mắt.",
+        "sectionClassic": "1. Classic Bản Gốc (56 Lá / Party Pack x2 từ 6 Người)",
         "sectionImploding": "2. Imploding Kittens (Mèo Tự Hủy 2 Pha & Mèo Hoang)",
         "sectionChaos": "3. Chaos Hỗn Chiến Pro (Streaking, Catomic, Chôn Bài & Bịt Mắt)",
         "sectionNope": "4. Chuỗi Chặn NOPE -> YUP -> NOPE",
@@ -1148,12 +1148,42 @@
         "badge": "Cẩm Nang Cờ Cá Ngựa HD",
         "title": "Luật Cổ Điển Việt Nam 2 Xúc Xắc & Siêu Tốc Turbo Arcade"
       }
+    },
+    "baucua": {
+      "title": "Bầu Cua Tôm Cá 3D",
+      "subtitle": "Lắc Bát 3D · Nặn Bát · Lễ Hội Nổ Hũ & Làm Cái",
+      "heroTag": "BẦU CUA 3D · NẶN BÁT TRỰC TIẾP",
+      "heroDesc": "Lắc bát gốm 3D sống động, tự tay kéo nặn bát hồi hộp soi 3 viên xúc xắc, dùng 3 Thẻ Phép Tết, săn Tam Bảo Nổ Hũ Lì Xì và tranh tài Làm Cái 2-8 người.",
+      "tabs": {
+        "lobby": "Sảnh Bầu Cua",
+        "leaderboard": "Bảng Xếp Hạng",
+        "rules": "Cẩm Nang Luật"
+      },
+      "modes": {
+        "classicTet": "Tết Truyền Thống (8 Ván)",
+        "festivalChaos": "Lễ Hội Nổ Hũ (10 Ván)",
+        "dealerDuel": "Làm Cái Tranh Tài (6 Ván)"
+      },
+      "hud": {
+        "shakeBowl": "Lắc Bát Ngay!",
+        "openNow": "Mở Ngay!",
+        "nextRound": "Ván Tiếp Theo",
+        "exit": "Thoát"
+      },
+      "leaderboard": {
+        "title": "Bảng Vàng Đại Gia Bầu Cua 3D",
+        "yourRank": "Thứ hạng Bầu Cua 3D của bạn"
+      },
+      "rules": {
+        "badge": "Cẩm Nang Bầu Cua Tôm Cá 3D",
+        "title": "Luật Lắc Bát 3D, 3 Thẻ Phép Tết, Hũ Nổ Lì Xì & Làm Cái"
+      }
     }
   },
   "mobileApp": {
     "badge": "Phát hành Android chính thức",
     "title": "Code & Cafe Mini-Games",
-    "subtitle": "Chơi trọn bộ 6 tựa game đình đám Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD ngay trên điện thoại Android với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ Bảng Vàng ELO cùng Web.",
+    "subtitle": "Chơi trọn bộ 7 tựa game đình đám Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD và Bầu Cua Tôm Cá 3D ngay trên điện thoại Android với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ Bảng Vàng ELO cùng Web.",
     "downloadCta": "Tải APK v{{version}}",
     "installGuideCta": "Hướng dẫn cài đặt",
     "copyLinkCta": "Sao chép link tải",
@@ -1165,11 +1195,11 @@
     "specUpdated": "Ngày phát hành",
     "buildLabel": "build {{code}}",
     "previewTitle": "Xem trước giao diện ứng dụng Mini-Games",
-    "previewTabHub": "Sảnh 6 Game",
+    "previewTabHub": "Sảnh 7 Game",
     "previewTabMonopoly": "Ai Là Tỷ Phú",
     "previewTabGunny": "Gunny II HD",
     "previewTabCards": "UNO & Mèo Nổ",
-    "previewHubHeading": "6 Mini-Games trong một ứng dụng",
+    "previewHubHeading": "7 Mini-Games trong một ứng dụng",
     "previewHubSyncBadge": "Đồng bộ ELO",
     "previewNavArcade": "Sảnh",
     "previewNavRooms": "Phòng",
@@ -1199,21 +1229,21 @@
     "copySha256": "Sao chép SHA-256",
     "viewManifest": "Xem latest.json",
     "verifiedBadge": "Đã xác thực 21/21 kiểm tra phát hành",
-    "featuresEyebrow": "6 Mini-Games & Trải nghiệm di động",
+    "featuresEyebrow": "7 Mini-Games & Trải nghiệm di động",
     "featuresTitle": "Trọn bộ đấu trường Mini-Games gọn nhẹ ngay trong túi bạn",
     "featuresSubtitle": "Đóng gói sẵn toàn bộ đồ họa HD trên máy giúp vào trận nhanh, chơi mượt với Bot AI cả khi ngoại tuyến và kết nối phòng Online tức thì.",
     "features": {
-      "fourGamesTitle": "6 Mini-Games trong 1 ứng dụng",
-      "fourGamesDesc": "Chuyển đổi tức thì giữa Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD mà không cần cài nhiều app rời.",
+      "fourGamesTitle": "7 Mini-Games trong 1 ứng dụng",
+      "fourGamesDesc": "Chuyển đổi tức thì giữa Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD và Bầu Cua Tôm Cá 3D mà không cần cài nhiều app rời.",
       "offlineAiTitle": "Chơi ngay ngoại tuyến với Bot AI",
-      "offlineAiDesc": "Trọn bộ 131 tài nguyên đồ họa HD và logic Bot AI đóng gói sẵn trong APK giúp luyện tay mượt mà ngay cả khi không có mạng.",
+      "offlineAiDesc": "Trọn bộ 143 tài nguyên đồ họa HD và logic Bot AI đóng gói sẵn trong APK giúp luyện tay mượt mà ngay cả khi không có mạng.",
       "realtimeRoomsTitle": "Phòng đấu Online thời gian thực",
       "realtimeRoomsDesc": "Tạo phòng mã 6 ký tự, mời bạn bè qua link hoặc ghép bàn công khai đa nền tảng giữa điện thoại Android và trình duyệt Web.",
       "cncSsoTitle": "Đăng nhập 1 chạm CNC SSO & Khách",
       "cncSsoDesc": "Chơi ngay không cần đăng ký với chế độ Khách, hoặc đăng nhập Code & Cafe SSO qua Chrome Custom Tabs để lưu hạng vĩnh viễn.",
       "eloSyncTitle": "Đồng bộ Bảng Vàng ELO Web & Mobile",
       "eloSyncDesc": "Mọi ván thắng, điểm ELO, danh hiệu Diệt Boss và thành tích Khách đều đồng bộ trực tiếp về cùng một máy chủ Code & Cafe.",
-      "androidNativeTitle": "Nhẹ ~5.24 MB & tối ưu cảm ứng Android",
+      "androidNativeTitle": "Nhẹ ~6.00 MB & tối ưu cảm ứng Android",
       "androidNativeDesc": "Xây dựng trên ReactLynx kết hợp host Android Kotlin, nén R8 gọn nhẹ, tương thích rộng từ Android 8.0 (API 26) tới Android 15 (API 35)."
     },
     "changelogEyebrow": "Nhật ký phát hành",
@@ -1222,7 +1252,7 @@
     "platformSummaryTitle": "Kiến trúc & Bảo mật gói APK",
     "platformHighlights": [
       "Kiến trúc ReactLynx + Android Kotlin WebView Shell mượt mà, tối ưu cho màn hình cảm ứng.",
-      "Đóng gói sẵn 131 hình ảnh đồ họa WebP HD giúp tải bàn đấu tức thì và tiết kiệm băng thông.",
+      "Đóng gói sẵn 143 hình ảnh đồ họa WebP HD giúp tải bàn đấu tức thì và tiết kiệm băng thông.",
       "Ký phát hành chính thức bằng chứng chỉ RSA-4096 (v1/v2/v3), không bật debug và không chèn quảng cáo.",
       "Phân phối trực tiếp qua CDN SeaweedFS chính chủ (s3.codeandcafe.com) kèm kiểm chứng SHA-256 công khai."
     ],
@@ -1239,7 +1269,7 @@
     "upgradeNoteTitle": "Cập nhật phiên bản mới?",
     "upgradeNoteDesc": "Khi có bản cập nhật mới từ v{{version}} trở đi, bạn chỉ cần tải tệp APK mới và cài đè trực tiếp. Vì dùng chung chữ ký phát hành chính thức, phiên đăng nhập và cài đặt vẫn được giữ nguyên.",
     "iosNoteTitle": "Dùng iPhone / iPad?",
-    "iosNoteDesc": "Bản cài đặt chính thức hiện ưu tiên Android APK. Trên iOS, bạn có thể chơi trực tiếp cả 6 tựa game trên trình duyệt Safari tại mini-games.codeandcafe.com và chọn Thêm vào màn hình chính.",
+    "iosNoteDesc": "Bản cài đặt chính thức hiện ưu tiên Android APK. Trên iOS, bạn có thể chơi trực tiếp cả 7 tựa game trên trình duyệt Safari tại mini-games.codeandcafe.com và chọn Thêm vào màn hình chính.",
     "playOnWebCta": "Chơi ngay trên Web Arcade"
   }
 }

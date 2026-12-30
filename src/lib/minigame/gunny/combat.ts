@@ -194,9 +194,11 @@ function addBossRageProgress(
   target: GunnyActorState,
   staggerDelta: number,
   reasonLabel?: string,
-): void {
-  if (target.bossRageState !== 'charging' || target.hp <= 0) return;
-  const threshold = target.bossRageThreshold ?? 750;
+): { staggerAdded: number; interrupted: boolean } {
+  if (target.bossRageState !== 'charging' || target.hp <= 0) {
+    return { staggerAdded: 0, interrupted: false };
+  }
+  const threshold = target.bossRageThreshold ?? 650;
   target.bossRageDamageTaken = (target.bossRageDamageTaken ?? 0) + staggerDelta;
   if (target.bossRageDamageTaken >= threshold) {
     target.bossRageState = 'stunned';
@@ -208,10 +210,11 @@ function addBossRageProgress(
       `${attacker.displayName} đã phá vỡ tụ lực của ${target.displayName}${reasonLabel ? ` (${reasonLabel})` : ''}!`,
       attacker.id,
     );
-  } else {
-    const left = Math.max(0, threshold - target.bossRageDamageTaken);
-    state.bossBannerAlert = `ĐANG PHÁ TỤ LỰC ${target.displayName}: còn ${left} sát thương để ngắt!`;
+    return { staggerAdded: staggerDelta, interrupted: true };
   }
+  const left = Math.max(0, threshold - target.bossRageDamageTaken);
+  state.bossBannerAlert = `ĐANG PHÁ TỤ LỰC ${target.displayName}: còn ${left} sát thương để ngắt!`;
+  return { staggerAdded: staggerDelta, interrupted: false };
 }
 
 export function applyHitToTarget(
@@ -226,6 +229,9 @@ export function applyHitToTarget(
 ): GunnyShotHit {
   let killed = false;
   let shieldBroken = false;
+  let shieldAbsorbed = 0;
+  let staggerAdded = 0;
+  let rageInterrupted = false;
 
   if (result.thawed) {
     target.statuses.frozenTurns = 0;
@@ -238,7 +244,15 @@ export function applyHitToTarget(
   } else if (result.froze && result.damage === 0) {
     if (target.playerType === 'boss' && target.bossRageState === 'charging') {
       // Locked v2 rule: Frost adds +400 stagger toward scaled break bar instead of 1-hit cheese!
-      addBossRageProgress(state, attacker, target, 400, 'Đạn Băng +400');
+      const prog = addBossRageProgress(
+        state,
+        attacker,
+        target,
+        400,
+        'Đạn Băng +400',
+      );
+      staggerAdded = prog.staggerAdded;
+      rageInterrupted = prog.interrupted;
     } else if (target.playerType !== 'boss') {
       target.statuses.frozenTurns = Math.max(
         target.statuses.frozenTurns,
@@ -254,9 +268,9 @@ export function applyHitToTarget(
     let remainingDmg = result.damage;
     if ((target.bossShieldHp ?? 0) > 0 && remainingDmg > 0) {
       const shieldBefore = target.bossShieldHp ?? 0;
-      const absorbed = Math.min(shieldBefore, remainingDmg);
-      target.bossShieldHp = Math.max(0, shieldBefore - absorbed);
-      remainingDmg -= absorbed;
+      shieldAbsorbed = Math.min(shieldBefore, remainingDmg);
+      target.bossShieldHp = Math.max(0, shieldBefore - shieldAbsorbed);
+      remainingDmg -= shieldAbsorbed;
       if (shieldBefore > 0 && target.bossShieldHp === 0) {
         shieldBroken = true;
         target.bossVulnerableTurns = Math.max(
@@ -274,6 +288,9 @@ export function applyHitToTarget(
     }
 
     target.hp = Math.max(0, target.hp - remainingDmg);
+    if (remainingDmg > 0) {
+      target.lastDamageReason = `${attacker.displayName} bắn trúng (-${remainingDmg} HP)`;
+    }
     if (target.team !== attacker.team) {
       attacker.damageDealt += result.damage;
       if (result.damage > attacker.bestHit) {
@@ -288,11 +305,19 @@ export function applyHitToTarget(
 
     if (result.burned && target.hp > 0) {
       target.statuses.burnTurns = Math.max(target.statuses.burnTurns, 2);
-      target.statuses.burnDamage = 95;
+      target.statuses.burnDamage = 85;
     }
     if (result.froze && target.hp > 0) {
       if (target.playerType === 'boss' && target.bossRageState === 'charging') {
-        addBossRageProgress(state, attacker, target, 400, 'Băng POW +400');
+        const prog = addBossRageProgress(
+          state,
+          attacker,
+          target,
+          400,
+          'Băng POW +400',
+        );
+        staggerAdded += prog.staggerAdded;
+        rageInterrupted = rageInterrupted || prog.interrupted;
       } else {
         target.statuses.frozenTurns = Math.max(
           target.statuses.frozenTurns,
@@ -305,13 +330,15 @@ export function applyHitToTarget(
       const stagger = options.isWeakPointHit
         ? result.damage * 2
         : result.damage;
-      addBossRageProgress(
+      const prog = addBossRageProgress(
         state,
         attacker,
         target,
         stagger,
         options.isWeakPointHit ? 'Điểm Yếu x2' : undefined,
       );
+      staggerAdded += prog.staggerAdded;
+      rageInterrupted = rageInterrupted || prog.interrupted;
     }
 
     if (target.hp <= 0 && target.alive) {
@@ -331,6 +358,10 @@ export function applyHitToTarget(
     targetId: target.id,
     damage: result.damage,
     isCrit: result.isCrit,
+    ...(shieldAbsorbed > 0 ? { shieldAbsorbed } : {}),
+    ...(staggerAdded > 0 ? { staggerAdded } : {}),
+    ...(rageInterrupted ? { rageInterrupted: true } : {}),
+    sourceLabelVi: attacker.displayName,
     thawed: result.thawed || undefined,
     froze: result.froze || undefined,
     burned: result.burned || undefined,
@@ -362,6 +393,7 @@ export function settleActorsAfterBlast(
       actor.hp = 0;
       actor.alive = false;
       actor.koReason = 'abyss';
+      actor.lastDamageReason = 'Đào Hố KO (Rơi xuống vực thẳm)';
       if (actor.team !== attacker.team) {
         attacker.kills += 1;
         attacker.pitKos += 1;
@@ -379,6 +411,8 @@ export function settleActorsAfterBlast(
       if (existing) {
         existing.abyssKo = true;
         existing.killed = true;
+        existing.reason = 'abyss_ko';
+        existing.sourceLabelVi = 'Rơi Vực Thẳm';
         existing.newHp = 0;
         existing.newY = actor.y;
       } else {
@@ -386,6 +420,8 @@ export function settleActorsAfterBlast(
           targetId: actor.id,
           damage: 0,
           isCrit: false,
+          reason: 'abyss_ko',
+          sourceLabelVi: 'Rơi Vực Thẳm',
           killed: true,
           abyssKo: true,
           newHp: 0,

@@ -81,9 +81,9 @@ export const Route = createFileRoute('/')({
       '',
     );
     const includeMonopolyCss = loaderData?.includeMonopolyCss ?? true;
-    const title = `Mini Game Arcade - Ai Là Tỷ Phú?, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD & Cờ Cá Ngựa HD | ${SITE_NAME}`;
+    const title = `Mini Game Arcade - Ai Là Tỷ Phú?, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD, Cờ Cá Ngựa HD & Bầu Cua 3D | ${SITE_NAME}`;
     const description =
-      'Trung tâm Mini Game trực tuyến Code & Cafe: chơi Ai Là Tỷ Phú? (Cờ Tỷ Phú Việt Nam 40 ô 3D/2.5D), Gunny II: Huyền Thoại Gà (Bắn tọa độ HD), UNO Studio-HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD 60fps cùng Bảng Xếp Hạng ELO.';
+      'Trung tâm Mini Game trực tuyến Code & Cafe: chơi Ai Là Tỷ Phú? (Cờ Tỷ Phú Việt Nam 40 ô 3D/2.5D), Gunny II: Huyền Thoại Gà (Bắn tọa độ HD), UNO Studio-HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD 60fps và Bầu Cua Tôm Cá 3D cùng Bảng Xếp Hạng ELO.';
 
     return buildSeoHead({
       title,

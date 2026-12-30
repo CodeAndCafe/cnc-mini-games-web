@@ -446,7 +446,7 @@ export const GUNNY_ITEMS: Record<ItemId, ItemSpec> = {
     shortLabel: 'Băng',
     nameVi: 'Đạn Băng',
     nameEn: 'Frost Bomb',
-    descVi: 'Đóng băng mục tiêu 2 lượt (chặn sát thương, đánh trúng sẽ phá băng). Ngắt chiêu Boss!',
+    descVi: 'Đóng băng mục tiêu 2 lượt (chặn sát thương, đánh trúng sẽ phá băng). Cộng +400 tiến độ phá tụ lực Boss!',
     hotkey: 'G',
     energyCost: 80,
     delayCost: 90,

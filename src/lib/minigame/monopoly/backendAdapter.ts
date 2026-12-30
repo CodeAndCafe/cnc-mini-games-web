@@ -20,12 +20,6 @@ import type {
   GoojfCardOrigin,
   GuestProfile,
   JailEntrySource,
-  LeaderboardEntry,
-  LeaderboardFilter,
-  LeaderboardResponse,
-  LeaderboardRuleFilter,
-  LeaderboardSort,
-  MatchHistoryItem,
   MonopolyGameState,
   PendingDebt,
   PendingJailEntry,
@@ -851,127 +845,7 @@ export function normalizeGuestProfilePayload(
   return { profile, guestToken };
 }
 
-function normalizeLeaderboardEntry(
-  raw: unknown,
-  fallbackRank: number,
-): LeaderboardEntry | null {
-  const r = asRec(raw);
-  if (!r) return null;
-  const gamesPlayed = asNum(r.gamesPlayed, 0);
-  const wins = asNum(r.wins, 0);
-  return {
-    rank: asNum(r.rank, fallbackRank),
-    playerType: asStr(r.playerType) === 'guest' ? 'guest' : 'user',
-    playerId: asStr(r.playerId ?? r.id),
-    displayName: asStr(r.displayName, 'Tỷ Phú'),
-    username: typeof r.username === 'string' ? r.username : null,
-    avatarUrl: typeof r.avatarUrl === 'string' ? r.avatarUrl : null,
-    avatarSeed: typeof r.avatarSeed === 'string' ? r.avatarSeed : null,
-    elo: asNum(r.elo, 1200),
-    bestScore: asNum(r.bestScore, 0),
-    totalScore: asNum(r.totalScore, 0),
-    gamesPlayed,
-    officialGamesPlayed: asNum(r.officialGamesPlayed, gamesPlayed),
-    wins,
-    winRate:
-      typeof r.winRate === 'number'
-        ? r.winRate
-        : gamesPlayed > 0
-          ? Math.round((wins / gamesPlayed) * 1000) / 10
-          : 0,
-    peakNetWorth: asNum(r.peakNetWorth, 0),
-    bankruptciesInflicted: asNum(r.bankruptciesInflicted, 0),
-    bestTurnWin:
-      typeof r.bestTurnWin === 'number' ? r.bestTurnWin : null,
-    lastPlayedAt:
-      typeof r.lastPlayedAt === 'string' ? r.lastPlayedAt : null,
-  };
-}
-
-export function normalizeLeaderboardPayload(
-  raw: unknown,
-  fallbackParams: {
-    filter: LeaderboardFilter;
-    ruleMode: LeaderboardRuleFilter;
-    sort: LeaderboardSort;
-    limit: number;
-    offset: number;
-  },
-): LeaderboardResponse {
-  const outer = asRec(raw) ?? {};
-  const body = asRec(outer.data) ?? outer;
-  const rawList = Array.isArray(body.entries)
-    ? body.entries
-    : Array.isArray(body.items)
-      ? body.items
-      : Array.isArray(body.leaderboard)
-        ? body.leaderboard
-        : [];
-  const offset = asNum(body.offset, fallbackParams.offset);
-  const entries = rawList
-    .map((item, idx) => normalizeLeaderboardEntry(item, offset + idx + 1))
-    .filter((x): x is LeaderboardEntry => Boolean(x));
-
-  const myEntry = normalizeLeaderboardEntry(
-    body.myEntry ?? body.me ?? body.currentPlayer,
-    0,
-  );
-
-  return {
-    entries,
-    total: asNum(body.total, entries.length),
-    limit: asNum(body.limit, fallbackParams.limit),
-    offset,
-    filter: fallbackParams.filter,
-    ruleMode: fallbackParams.ruleMode,
-    sort: fallbackParams.sort,
-    myEntry,
-  };
-}
-
-export function normalizeMatchHistoryPayload(raw: unknown): MatchHistoryItem[] {
-  const outer = asRec(raw) ?? {};
-  const body = asRec(outer.data) ?? outer;
-  const list = Array.isArray(body.items)
-    ? body.items
-    : Array.isArray(body.history)
-      ? body.history
-      : Array.isArray(body.matches)
-        ? body.matches
-        : Array.isArray(raw)
-          ? raw
-          : [];
-
-  return list
-    .map((item): MatchHistoryItem | null => {
-      const r = asRec(item);
-      if (!r) return null;
-      const wType = asStr(r.winnerPlayerType, 'bot');
-      const winnerPlayerType: MatchHistoryItem['winnerPlayerType'] =
-        wType === 'user' || wType === 'guest' || wType === 'bot'
-          ? wType
-          : 'bot';
-      const ruleMode: MatchHistoryItem['ruleMode'] =
-        asStr(r.ruleMode) === 'house' ? 'house' : 'official';
-      return {
-        matchId: asStr(r.matchId ?? r.id),
-        roomCode: asStr(r.roomCode, 'SOLO'),
-        mode: normalizeGameMode(r.mode),
-        ruleMode,
-        botDifficulty: r.botDifficulty
-          ? normalizeDifficulty(r.botDifficulty)
-          : null,
-        winnerName: asStr(r.winnerName, ''),
-        winnerPlayerType,
-        totalTurns: asNum(r.totalTurns, 0),
-        durationSeconds: asNum(r.durationSeconds, 0),
-        myPlacement: asNum(r.myPlacement ?? r.placement, 1),
-        myScore: asNum(r.myScore ?? r.score, 0),
-        myNetWorth: asNum(r.myNetWorth ?? r.netWorth, 0),
-        myEloDelta: asNum(r.myEloDelta ?? r.eloDelta, 0),
-        myTokenId: normalizeTokenId(r.myTokenId ?? r.tokenId),
-        finishedAt: asStr(r.finishedAt ?? r.createdAt, new Date().toISOString()),
-      };
-    })
-    .filter((x): x is MatchHistoryItem => x !== null);
-}
+export {
+  normalizeLeaderboardPayload,
+  normalizeMatchHistoryPayload,
+} from '@/lib/minigame/monopoly/leaderboardAdapter';

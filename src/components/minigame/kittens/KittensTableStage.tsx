@@ -121,6 +121,7 @@ export function KittensTableStage({
 
   const prevCalloutSeqRef = useRef(state.lastCallout?.seq ?? 0);
   const prevEmoteSeqRef = useRef(state.lastEmote?.seq ?? 0);
+  const opponentsGridRef = useRef<HTMLDivElement | null>(null);
 
   const myIndex = useMemo(() => {
     const idx = state.players.findIndex((p) => p.id === myActorId);
@@ -147,9 +148,37 @@ export function KittensTableStage({
           ? ['left', 'right']
           : ordered.length === 3
             ? ['left', 'top', 'right']
-            : ['left', 'top', 'top', 'right'];
+            : ordered.length === 4
+              ? ['left', 'top', 'top', 'right']
+              : ordered.map((_, idx) =>
+                  idx === 0
+                    ? 'left'
+                    : idx === ordered.length - 1
+                      ? 'right'
+                      : 'top',
+                );
     return ordered.map((player, i) => ({ player, slot: slots[i] ?? 'top' }));
   }, [myIndex, state.players]);
+
+  const isPartyLayout = opponentSeats.length >= 5;
+  const isMegaParty = opponentSeats.length >= 8;
+
+  // Keep active turn opponent centered inside horizontal mobile snap rail (6-10P)
+  useEffect(() => {
+    if (!isPartyLayout) return;
+    const container = opponentsGridRef.current;
+    if (!container || container.scrollWidth <= container.clientWidth + 4) {
+      return;
+    }
+    const activeEl = container.querySelector<HTMLElement>(
+      `[data-player-id="${state.currentPlayerId}"]`,
+    );
+    activeEl?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [isPartyLayout, state.currentPlayerId]);
 
   const displayedHand = useMemo(() => {
     const raw = myPlayer?.hand ?? [];
@@ -267,11 +296,14 @@ export function KittensTableStage({
       />
       <div className="ek-felt-ambient" aria-hidden="true" />
 
-      {/* Opponent Arc (1 to 4 seats for 2P-5P) */}
+      {/* Opponent Arc (1-4 lush seats for 2-5P; compact Party Pack grid/rail for 6-10P) */}
       <div
+        ref={opponentsGridRef}
         className={cn(
           'ek-opponents-grid',
           opponentSeats.length === 4 && 'ek-opponents-grid--four',
+          isPartyLayout && 'ek-opponents-grid--party',
+          isMegaParty && 'ek-opponents-grid--mega',
         )}
       >
         {opponentSeats.map(({ player, slot }) => (
@@ -284,6 +316,7 @@ export function KittensTableStage({
             turnsRemaining={state.turnsRemaining}
             turnProgressPct={turnProgressPct}
             activeEmote={visibleEmote}
+            compact={isPartyLayout}
           />
         ))}
       </div>

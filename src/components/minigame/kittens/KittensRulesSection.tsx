@@ -82,13 +82,13 @@ export function KittensRulesSection() {
             <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
               {t(
                 'minigame.kittens.rules.title',
-                'Luật Classic 56 Lá, Imploding Tự Hủy & Chaos Hỗn Chiến Pro',
+                'Luật Classic 56 Lá (Party Pack x2), Imploding Tự Hủy & Chaos Hỗn Chiến Pro',
               )}
             </h2>
             <p className="text-sm leading-relaxed text-orange-100/90">
               {t(
                 'minigame.kittens.rules.subtitle',
-                'Nắm vững mọi quy tắc: Gỡ Bom bí mật, chuỗi NOPE/YUP, Combo 2/3/5 lá, Mèo Tự Hủy 2 pha, Mèo Cầm Bom Streaking và Lời Nguyền Bịt Mắt.',
+                'Nắm vững mọi quy tắc cho 2-10 người: Gỡ Bom bí mật, tự động nhân đôi bộ bài từ 6 người, chuỗi NOPE/YUP, Combo 2/3/5 lá, Mèo Tự Hủy 2 pha, Mèo Cầm Bom Streaking và Lời Nguyền Bịt Mắt.',
               )}
             </p>
           </div>
@@ -98,7 +98,7 @@ export function KittensRulesSection() {
               { k: 'Chia Bài Đầu Ván', v: '7 lá an toàn + 1 Gỡ Bom = 8 lá' },
               { k: 'Chuỗi Chặn NOPE', v: 'Lẻ = Hủy · Chẵn (YUP) = Tiếp tục' },
               { k: '3 Combo Đặc Biệt', v: 'Đôi x2 · Tam x3 · Ngũ Khác x5' },
-              { k: 'Sinh Tồn Cuối Cùng', v: '2-5 người · Xếp hạng ELO' },
+              { k: 'Sinh Tồn 2-10 Người', v: 'Party Pack x2 từ 6P · ELO' },
             ].map((item) => (
               <div
                 key={item.k}
@@ -129,20 +129,21 @@ export function KittensRulesSection() {
             />
             <div>
               <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-[10px] font-extrabold text-orange-700 dark:text-orange-300">
-                56 Lá · ELO x1.0
+                56 Lá / x2 Party · ELO x1.0
               </span>
               <h3 className="mt-1 text-base font-black text-[var(--ink-primary)]">
                 {t(
                   'minigame.kittens.rules.sectionClassic',
-                  '1. Classic Bản Gốc (56 Lá & Nguyên Tắc Rút Bài)',
+                  '1. Classic Bản Gốc (56 Lá / Party Pack x2 từ 6 Người)',
                 )}
               </h3>
             </div>
           </div>
           <ul className="mt-4 space-y-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
             <li>
-              Mỗi người nhận 7 lá an toàn + 1 Gỡ Bom (Defuse). Trong chồng rút
-              luôn có đúng N - 1 lá Mèo Nổ.
+              Mỗi người nhận 7 lá an toàn + 1 Gỡ Bom (Defuse). Từ 6-10 người,
+              bộ bài an toàn tự động nhân đôi Party Pack x2 kèm 2 Gỡ Bom dự
+              phòng và luôn có đúng N - 1 lá Mèo Nổ.
             </li>
             <li>
               Trong lượt, bạn được đánh bao nhiêu lá hành động hoặc Combo tùy ý,
@@ -213,8 +214,9 @@ export function KittensRulesSection() {
           </div>
           <ul className="mt-4 space-y-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
             <li>
-              Thêm 1 Mèo Nổ phụ (tổng N Mèo Nổ + 1 Mèo Tự Hủy) đi kèm lá bị động
-              Mèo Cầm Bom (Streaking Kitten) cho phép ôm 1 quả bom an toàn!
+              Thêm 1 Mèo Nổ phụ (2-5P: N Mèo Nổ + 1 Mèo Tự Hủy; 6-10P Party
+              Pack x2: N + 1 Mèo Nổ + 1 Mèo Tự Hủy cho 2 Mèo Cầm Bom Streaking)
+              giúp bàn đấu luôn kịch tính không bao giờ cạn bom!
             </li>
             <li>
               Bùng nổ với Bom Nguyên Tử Mèo (đưa hết Mèo Nổ lên đỉnh chồng rút),

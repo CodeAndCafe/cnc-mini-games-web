@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import {
+  applyBauCuaAction,
+  createBauCuaMatch,
+} from '@/lib/minigame/baucua/engine';
 import { createBomberMatch } from '@/lib/minigame/bomber/engine';
 import { computeGunnyMatchSummary, createGunnyMatch } from '@/lib/minigame/gunny/engine';
 import { createKittensMatch } from '@/lib/minigame/kittens/engine';
@@ -13,6 +17,7 @@ import {
   type GameResultEnvelope,
   normalizeVerifiedResult,
   sha256HexSync,
+  verifyBauCuaResult,
   verifyBomberResult,
   verifyGunnyResult,
   verifyKittensResult,
@@ -567,5 +572,42 @@ describe('Ludo HD Result Verifier', () => {
     assert.equal(badEnv.integrityPassed, false);
     assert.ok(badEnv.violations.some((v) => v.includes('ludo.horse_and_crown_bounds')));
     assert.ok(badEnv.violations.some((v) => v.includes('ludo.winner_crown_consistency')));
+  });
+});
+
+describe('Bau Cua 3D Result Verifier', () => {
+  it('verifies valid completed Bau Cua 3D match and rejects tampered coins/winner', () => {
+    let state = createBauCuaMatch({
+      mode: 'dealer_duel',
+      playerCount: 3,
+      playerName: 'TetMaster',
+      isGuest: false,
+      seed: 808,
+    });
+    while (state.phase !== 'finished') {
+      state = applyBauCuaAction(state, 'p1', { type: 'shake_reveal' }).state;
+      state = applyBauCuaAction(state, 'p1', { type: 'next_round' }).state;
+    }
+
+    const okEnv = verifyBauCuaResult(state, {
+      myActorId: 'p1',
+      isOffline: true,
+    });
+    assert.equal(okEnv.integrityPassed, true);
+    assert.equal(okEnv.gameSlug, 'baucua');
+    assert.equal(okEnv.digest.length, 64);
+
+    // Tamper player coins without updating netProfit & corrupt winnerId
+    state.players[0].coins = -100;
+    state.winnerId = 'non-existent-id';
+    state.isDraw = false;
+    const badEnv = verifyBauCuaResult(state, { myActorId: 'p1' });
+    assert.equal(badEnv.integrityPassed, false);
+    assert.ok(
+      badEnv.violations.some((v) => v.includes('baucua.coins_and_profit_bounds')),
+    );
+    assert.ok(
+      badEnv.violations.some((v) => v.includes('baucua.winner_matches_rank1')),
+    );
   });
 });

@@ -1,3 +1,4 @@
+import { GUNNY_BOSSES } from '@/lib/minigame/gunny/bossCatalog';
 import type {
   GunnyActorState,
   GunnyBossEvent,
@@ -165,6 +166,123 @@ export function renderBossAuraAndShield(
     ctx.stroke();
     ctx.restore();
   }
+
+  // Rage Charge Vortex Swirl (unmistakable visual cue when boss is charging wipe)
+  if (boss.bossRageState === 'charging') {
+    const cy = y - 68;
+    const pulse = 0.65 + Math.sin(timeSec * 14) * 0.35;
+    ctx.save();
+    ctx.strokeStyle = isIce
+      ? `rgba(56, 189, 248, ${0.85 * pulse})`
+      : isDragon
+        ? `rgba(216, 180, 254, ${0.9 * pulse})`
+        : `rgba(250, 204, 21, ${0.9 * pulse})`;
+    ctx.lineWidth = 4;
+    for (let ring = 0; ring < 2; ring += 1) {
+      const r = 74 + ring * 22 + Math.sin(timeSec * 10 + ring) * 6;
+      const start = timeSec * (ring === 0 ? 5.5 : -4.2) + ring * Math.PI;
+      ctx.beginPath();
+      ctx.arc(x, cy, r, start, start + Math.PI * 1.35);
+      ctx.stroke();
+    }
+    // Converging energy sparks drawn inward to boss core
+    for (let i = 0; i < 8; i += 1) {
+      const progress = (timeSec * 1.6 + i * 0.125) % 1;
+      const dist = (1 - progress) * 116 + 18;
+      const ang = i * (Math.PI / 4) + timeSec * 3.1;
+      ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#ef4444';
+      ctx.globalAlpha = Math.sin(progress * Math.PI);
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(ang) * dist, cy + Math.sin(ang) * dist * 0.82, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Vulnerable broken-armor aura when boss takes +25% damage
+  if ((boss.bossVulnerableTurns ?? 0) > 0) {
+    const cy = y - 68;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.82)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 6]);
+    ctx.lineDashOffset = timeSec * 45;
+    ctx.beginPath();
+    ctx.arc(x, cy, 86, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+}
+
+/** Checks whether an alive actor currently stands inside a telegraphed hazard zone. */
+export function isActorInHazardZone(
+  actor: GunnyActorState | null | undefined,
+  z: GunnyHazardZone,
+  boss?: GunnyActorState,
+): boolean {
+  if (!actor || !actor.alive) return false;
+  if (z.kind === 'laser' || z.kind === 'dragon_breath') {
+    const beamHalfH = Math.max(60, z.radius);
+    const startX = boss ? boss.x - 24 : GUNNY_WORLD.WORLD_WIDTH - 220;
+    return actor.x <= startX && Math.abs(actor.y - z.y) <= beamHalfH;
+  }
+  const hitR = (z.width ? z.width / 2 : z.radius) + 18;
+  return Math.hypot(actor.x - z.x, actor.y - z.y) <= hitR;
+}
+
+/** Draws boss proximity slam danger boundary when boss is alive. */
+export function renderBossProximityZone(
+  ctx: CanvasRenderingContext2D,
+  boss: GunnyActorState | undefined,
+  myActor: GunnyActorState | null | undefined,
+  timeSec: number,
+  spriteScale: number,
+): void {
+  if (!boss || !boss.alive || !boss.bossId) return;
+  const spec = GUNNY_BOSSES[boss.bossId];
+  if (!spec || spec.proximityRange <= 0) return;
+
+  const lineX = Math.max(40, boss.x - spec.proximityRange);
+  const myDist = myActor?.alive ? Math.abs(myActor.x - boss.x) : Infinity;
+  const inDanger = myDist <= spec.proximityRange;
+  const nearDanger = myDist <= spec.proximityRange + 110;
+  const pulse = 0.55 + Math.sin(timeSec * (inDanger ? 14 : 6)) * 0.35;
+
+  ctx.save();
+  ctx.strokeStyle = inDanger
+    ? `rgba(239, 68, 68, ${0.9 * pulse})`
+    : nearDanger
+      ? `rgba(251, 146, 60, ${0.65 * pulse})`
+      : 'rgba(251, 146, 60, 0.28)';
+  ctx.lineWidth = inDanger ? 3.5 : 2;
+  ctx.setLineDash([10, 8]);
+  ctx.lineDashOffset = -timeSec * 40;
+  ctx.beginPath();
+  ctx.moveTo(lineX, Math.max(80, boss.y - 280));
+  ctx.lineTo(lineX, Math.min(GUNNY_WORLD.WORLD_HEIGHT - 20, boss.y + 80));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (inDanger || nearDanger) {
+    drawCentered(
+      ctx,
+      textSprite(
+        inDanger ? '⚠ QUÁ GẦN BOSS - NÉ RA!' : '⚠ VÙNG CẬN CHIẾN BOSS',
+        {
+          weight: 900,
+          size: 12,
+          color: inDanger ? '#fef08a' : '#fed7aa',
+          stroke: '#7f1d1d',
+          strokeWidth: 4,
+        },
+        spriteScale,
+      ),
+      lineX,
+      Math.max(110, boss.y - 190),
+    );
+  }
+  ctx.restore();
 }
 
 /** Draws world-space pulsing telegraphed danger zones on terrain before detonation. */
@@ -174,28 +292,43 @@ export function renderHazardZones(
   boss: GunnyActorState | undefined,
   timeSec: number,
   spriteScale: number,
+  myActor?: GunnyActorState | null,
 ): void {
   if (!zones || zones.length === 0) return;
 
   const pulse = 0.55 + Math.sin(timeSec * 9) * 0.35;
 
   for (const z of zones) {
+    const myInZone = isActorInHazardZone(myActor, z, boss);
+    const dmgTag = z.damage > 0 ? ` -${z.damage} HP` : '';
     ctx.save();
     if (z.kind === 'laser' || z.kind === 'dragon_breath') {
       const startX = boss ? boss.x - 42 : GUNNY_WORLD.WORLD_WIDTH - 240;
       const endX = 40;
-      const bandH = Math.max(48, z.radius * 1.45);
+      // Exact 1:1 hitbox match with detonateDueHazardZones: beamHalfH = Math.max(60, z.radius)
+      const bandH = Math.max(60, z.radius) * 2;
       const isDragon = z.kind === 'dragon_breath';
-      const fill = isDragon
-        ? `rgba(168, 85, 247, ${0.18 * pulse})`
-        : `rgba(239, 68, 68, ${0.18 * pulse})`;
-      const edge = isDragon ? '#e879f9' : '#fb7185';
+      const isIceLaser =
+        z.kind === 'laser' &&
+        (boss?.bossId === 'frost_empress' ||
+          z.label.toLowerCase().includes('băng'));
+      const fill = isIceLaser
+        ? `rgba(56, 189, 248, ${(myInZone ? 0.28 : 0.19) * pulse})`
+        : isDragon
+          ? `rgba(168, 85, 247, ${(myInZone ? 0.28 : 0.19) * pulse})`
+          : `rgba(239, 68, 68, ${(myInZone ? 0.28 : 0.19) * pulse})`;
+      const edge = isIceLaser ? '#38bdf8' : isDragon ? '#e879f9' : '#fb7185';
+      const debuffHint = isDragon
+        ? ' +Thiêu Đốt'
+        : isIceLaser
+          ? ' +Mệt Mỏi'
+          : '';
 
       ctx.fillStyle = fill;
       ctx.fillRect(endX, z.y - bandH / 2, startX - endX, bandH);
 
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = myInZone ? '#fef08a' : edge;
+      ctx.lineWidth = myInZone ? 3.5 : 2.5;
       ctx.setLineDash([16, 10]);
       ctx.lineDashOffset = -timeSec * 90;
       ctx.beginPath();
@@ -207,7 +340,9 @@ export function renderHazardZones(
       ctx.setLineDash([]);
 
       // Center laser sightline
-      ctx.strokeStyle = `rgba(254, 240, 138, ${0.65 * pulse})`;
+      ctx.strokeStyle = isIceLaser
+        ? `rgba(186, 230, 253, ${0.75 * pulse})`
+        : `rgba(254, 240, 138, ${0.68 * pulse})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(endX, z.y);
@@ -217,11 +352,11 @@ export function renderHazardZones(
       drawCentered(
         ctx,
         textSprite(
-          `! ${z.label.toUpperCase()} (${z.turnsLeft}L) !`,
+          `! ${z.label.toUpperCase()} (${z.turnsLeft}L ·${dmgTag}${debuffHint}) !`,
           {
             weight: 900,
             size: 13,
-            color: '#fef08a',
+            color: isIceLaser ? '#e0f2fe' : '#fef08a',
             stroke: '#0f172a',
             strokeWidth: 4,
           },
@@ -230,6 +365,25 @@ export function renderHazardZones(
         (startX + endX) / 2,
         z.y - bandH / 2 - 14,
       );
+
+      if (myInZone && myActor) {
+        drawCentered(
+          ctx,
+          textSprite(
+            '⚠ NÉ NGAY!',
+            {
+              weight: 900,
+              size: 15,
+              color: '#fef08a',
+              stroke: '#b91c1c',
+              strokeWidth: 5,
+            },
+            spriteScale,
+          ),
+          myActor.x,
+          myActor.y - 98 - Math.sin(timeSec * 12) * 5,
+        );
+      }
     } else {
       const isFrost = z.kind === 'frost_nova';
       const r = z.width ? z.width / 2 : z.radius;
@@ -237,20 +391,20 @@ export function renderHazardZones(
       const beamGrad = ctx.createLinearGradient(z.x, beamTop, z.x, z.y);
       if (isFrost) {
         beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-        beamGrad.addColorStop(1, `rgba(56, 189, 248, ${0.34 * pulse})`);
+        beamGrad.addColorStop(1, `rgba(56, 189, 248, ${(myInZone ? 0.44 : 0.34) * pulse})`);
       } else {
         beamGrad.addColorStop(0, 'rgba(239, 68, 68, 0)');
-        beamGrad.addColorStop(1, `rgba(239, 68, 68, ${0.34 * pulse})`);
+        beamGrad.addColorStop(1, `rgba(239, 68, 68, ${(myInZone ? 0.44 : 0.34) * pulse})`);
       }
       ctx.fillStyle = beamGrad;
       ctx.fillRect(z.x - r * 0.72, beamTop, r * 1.44, z.y - beamTop);
 
       // Ground target ellipse + spinning crosshair
       ctx.fillStyle = isFrost
-        ? `rgba(14, 165, 233, ${0.28 * pulse})`
-        : `rgba(220, 38, 38, ${0.28 * pulse})`;
-      ctx.strokeStyle = isFrost ? '#7dd3fc' : '#fde047';
-      ctx.lineWidth = 3;
+        ? `rgba(14, 165, 233, ${(myInZone ? 0.4 : 0.28) * pulse})`
+        : `rgba(220, 38, 38, ${(myInZone ? 0.4 : 0.28) * pulse})`;
+      ctx.strokeStyle = myInZone ? '#fef08a' : isFrost ? '#7dd3fc' : '#fde047';
+      ctx.lineWidth = myInZone ? 4 : 3;
       ctx.beginPath();
       ctx.ellipse(z.x, z.y, r, Math.max(18, r * 0.28), 0, 0, Math.PI * 2);
       ctx.fill();
@@ -267,7 +421,9 @@ export function renderHazardZones(
       drawCentered(
         ctx,
         textSprite(
-          isFrost ? `❄ NỔ BĂNG (${z.turnsLeft}L)` : `☄ THIÊN THẠCH (${z.turnsLeft}L)`,
+          isFrost
+            ? `❄ BÃO TUYẾT (${z.turnsLeft}L ·${dmgTag} +Đóng Băng)`
+            : `☄ THIÊN THẠCH (${z.turnsLeft}L ·${dmgTag})`,
           {
             weight: 900,
             size: 12,
@@ -278,8 +434,27 @@ export function renderHazardZones(
           spriteScale,
         ),
         z.x,
-        z.y - 36 - Math.sin(timeSec * 6) * 4,
+        z.y - 38 - Math.sin(timeSec * 6) * 4,
       );
+
+      if (myInZone) {
+        drawCentered(
+          ctx,
+          textSprite(
+            '⚠ NÉ NGAY!',
+            {
+              weight: 900,
+              size: 15,
+              color: '#fef08a',
+              stroke: '#b91c1c',
+              strokeWidth: 5,
+            },
+            spriteScale,
+          ),
+          z.x,
+          z.y - 64 - Math.sin(timeSec * 12) * 5,
+        );
+      }
     }
     ctx.restore();
   }
@@ -299,23 +474,30 @@ export class GunnyBossFxLayer {
 
     switch (ev.kind) {
       case 'laser_beam': {
-        const isIce = boss?.bossId === 'frost_empress';
-        const isDragon = boss?.bossId === 'sky_dragon';
+        const isIce =
+          boss?.bossId === 'frost_empress' ||
+          ev.label.toLowerCase().includes('băng');
+        const isDragon =
+          ev.hazardKind === 'dragon_breath' || boss?.bossId === 'sky_dragon';
         this.beams.push({
           x1: x,
           y1: y,
           x2: ev.targetX ?? 60,
           y2: ev.targetY ?? y,
-          radius: ev.radius ?? 56,
+          radius: Math.max(60, ev.radius ?? 60),
           coreColor: '#ffffff',
           outerColor: isIce ? '#38bdf8' : isDragon ? '#c084fc' : '#f97316',
-          life: 0.72,
-          maxLife: 0.72,
+          life: 0.78,
+          maxLife: 0.78,
         });
         this.tint = {
-          color: isIce ? 'rgba(56, 189, 248, 0.24)' : 'rgba(239, 68, 68, 0.26)',
-          life: 0.52,
-          maxLife: 0.52,
+          color: isIce
+            ? 'rgba(56, 189, 248, 0.26)'
+            : isDragon
+              ? 'rgba(168, 85, 247, 0.28)'
+              : 'rgba(239, 68, 68, 0.26)',
+          life: 0.56,
+          maxLife: 0.56,
         };
         break;
       }
@@ -402,14 +584,59 @@ export class GunnyBossFxLayer {
         }
         break;
       }
-      case 'magma_shield': {
+      case 'frost_nova': {
         this.shockwaves.push({
           x,
           y,
-          maxRadius: 180,
-          color: '#fb923c',
+          maxRadius: Math.max(150, (ev.radius ?? 95) * 1.6),
+          color: '#38bdf8',
+          life: 0.72,
+          maxLife: 0.72,
+        });
+        this.tint = {
+          color: 'rgba(14, 165, 233, 0.3)',
+          life: 0.62,
+          maxLife: 0.62,
+        };
+        break;
+      }
+      case 'magma_shield':
+      case 'cryo_shield':
+      case 'dragon_shield': {
+        this.shockwaves.push({
+          x,
+          y,
+          maxRadius: 195,
+          color:
+            ev.kind === 'cryo_shield'
+              ? '#38bdf8'
+              : ev.kind === 'dragon_shield'
+                ? '#c084fc'
+                : '#fb923c',
+          life: 0.68,
+          maxLife: 0.68,
+        });
+        break;
+      }
+      case 'shield_break': {
+        this.shockwaves.push({
+          x,
+          y,
+          maxRadius: 230,
+          color: '#fde047',
           life: 0.65,
           maxLife: 0.65,
+        });
+        break;
+      }
+      case 'minion_melee': {
+        this.shockwaves.push({
+          x,
+          y,
+          maxRadius: 110,
+          color: '#f97316',
+          life: 0.45,
+          maxLife: 0.45,
         });
         break;
       }

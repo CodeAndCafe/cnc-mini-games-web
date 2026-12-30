@@ -306,9 +306,18 @@ export async function completeBomberRun(
 
 export async function fetchBomberLeaderboard(
   params?: {
-    filter?: 'all' | 'registered' | 'guest';
+    filter?: 'all' | 'registered' | 'member' | 'guest';
     mode?: 'all' | 'campaign' | 'ai_battle' | 'online_pvp' | 'survival';
-    sort?: 'elo' | 'wins' | 'campaign' | 'kills' | 'boss_kills';
+    sort?:
+      | 'elo'
+      | 'wins'
+      | 'campaign'
+      | 'survival'
+      | 'kills'
+      | 'boss_kills'
+      | 'easter_eggs'
+      | 'best_score'
+      | 'best_streak';
     search?: string;
     limit?: number;
     offset?: number;

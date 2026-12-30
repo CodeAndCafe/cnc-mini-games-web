@@ -249,32 +249,43 @@ export function executeFrostEmpressTurn(args: StageTurnArgs): GunnyProjectileRep
     } else {
       boss.bossRageState = 'idle';
       const hitIds: string[] = [];
+      const wipeHits = [];
       for (const p of players) {
-        dealDirectBossDamage(state, boss, p, 1400, {
+        const hit = dealDirectBossDamage(state, boss, p, 1100, {
           thawOnly: true,
           frostTurns: 1,
           koReason: 'wipe',
+          reason: 'rage_wipe',
+          sourceLabelVi: 'Tuyệt Đối Không Độ',
         });
         hitIds.push(p.id);
+        wipeHits.push(hit);
       }
+      const maxDmg = wipeHits.reduce((m, h) => Math.max(m, h.damage), 1100);
+      const summary = `TUYỆT ĐỐI KHÔNG ĐỘ! Không ngắt kịp tụ lực (-${maxDmg.toLocaleString('vi-VN')} HP & Đóng Băng)!`;
       bossEvents.push({
         kind: 'rage_wipe',
-        label: 'TUYỆT ĐỐI KHÔNG ĐỘ! Gây -1.400 HP & đóng băng toàn đấu trường!',
+        reason: 'rage_wipe',
+        sourceLabelVi: 'Tuyệt Đối Không Độ',
+        mechanicSummaryVi: summary,
+        hits: wipeHits,
+        label: summary,
         x: 780,
         y: 420,
         radius: 440,
-        damage: 1400,
+        damage: maxDmg,
         targetIds: hitIds,
         intensity: 'ultimate',
         sfxCue: 'ice_shatter',
       });
+      state.bossBannerAlert = summary;
+      pushBattleLog(state, 'boss', summary, boss.id);
     }
-    boss.bossCycleIndex = cycle + 1;
     return projectiles;
   }
 
-  // Phase 3 Absolute Zero charge every 3 turns
-  if (phase >= 3 && cycle % 3 === 2) {
+  // Phase 2+ Absolute Zero charge (P2 every 4 turns, P3 every 3 turns)
+  if ((phase >= 3 && cycle % 3 === 2) || (phase === 2 && cycle % 4 === 3)) {
     const threshold = boss.bossRageThreshold ?? spec.baseRageThreshold;
     boss.bossRageState = 'charging';
     boss.bossRageDamageTaken = 0;
@@ -286,14 +297,17 @@ export function executeFrostEmpressTurn(args: StageTurnArgs): GunnyProjectileRep
     };
     bossEvents.push({
       kind: 'rage_charge',
-      label: `TUYỆT ĐỐI KHÔNG ĐỘ ĐANG TỤ LỰC! Gây đủ ${threshold} sát thương để ngắt!`,
+      sourceLabelVi: 'Tuyệt Đối Không Độ',
+      mechanicSummaryVi: `Tụ lực Tuyệt Đối Không Độ (ngắt cần ${threshold} ST, Điểm Yếu x2, Đạn Băng +400)!`,
+      label: `TUYỆT ĐỐI KHÔNG ĐỘ ĐANG TỤ LỰC! Gây đủ ${threshold} ST (Điểm yếu x2, Băng +400) để ngắt!`,
       x: boss.x,
       y: boss.y - spec.hitboxHeight - 26,
       radius: 130,
       intensity: 'ultimate',
       sfxCue: 'boss_warning',
     });
-    state.bossBannerAlert = `NGUY HIỂM: Cần ${threshold} sát thương để ngắt Tuyệt Đối Không Độ!`;
+    state.bossBannerAlert = `NGUY HIỂM: Cần ${threshold} ST (Điểm yếu x2, Băng +400) để ngắt Tuyệt Đối Không Độ!`;
+    pushBattleLog(state, 'boss', `Nữ Hoàng Băng tụ lực Tuyệt Đối Không Độ (ngưỡng ${threshold})!`, boss.id);
     boss.bossCycleIndex = cycle + 1;
     return projectiles;
   }
@@ -313,56 +327,82 @@ export function executeFrostEmpressTurn(args: StageTurnArgs): GunnyProjectileRep
         kind: 'frost_nova',
         x: Math.round(p.x),
         y: p.y,
-        radius: 88,
+        radius: 86,
         turnsLeft: 1,
-        damage: 500,
+        damage: 400,
         ownerId: boss.id,
-        label: 'Vòng Băng Hủy Diệt',
+        label: 'Bão Tuyết Đóng Băng',
       });
       bossEvents.push({
         kind: 'telegraph',
-        label: `Bão Gió ${state.wind > 0 ? '+4.0' : '-4.0'} & Vòng Băng Hủy Diệt tại x=${Math.round(p.x)}!`,
+        hazardKind: 'frost_nova',
+        sourceLabelVi: 'Bão Tuyết',
+        mechanicSummaryVi: `Bão Tuyết tại x=${Math.round(p.x)} (-400 HP + Đóng Băng 1L + Mệt Mỏi 1L)!`,
+        label: `Bão Gió ${state.wind > 0 ? '+4.0' : '-4.0'} & Bão Tuyết tại x=${Math.round(p.x)} (-400 HP)!`,
         x: p.x,
         y: p.y,
-        radius: 88,
-        damage: 500,
+        radius: 86,
+        damage: 400,
         intensity: 'heavy',
         sfxCue: 'boss_telegraph',
       });
     }
-    state.bossBannerAlert = `Nữ Hoàng Băng khóa Bão Gió ${state.wind > 0 ? '+4.0' : '-4.0'} & triệu hồi Vòng Băng!`;
+    state.bossBannerAlert = `Nữ Hoàng Băng khóa Bão Gió ${state.wind > 0 ? '+4.0' : '-4.0'} & gọi Bão Tuyết (-400 HP)!`;
+    pushBattleLog(state, 'boss', `Nữ Hoàng Băng khóa gió ${state.wind > 0 ? '+4.0' : '-4.0'} và đặt ${count} vùng Bão Tuyết!`, boss.id);
   } else if (step === 1 && target) {
-    // Glacial Lance Laser Telegraph (or direct in P2+)
     addHazardZone(state, {
       id: `glacial_laser_${state.turnNumber}`,
       kind: 'laser',
       x: target.x,
       y: target.y - 22,
-      radius: 64,
+      radius: 62,
       turnsLeft: 1,
-      damage: 480,
+      damage: 380,
       ownerId: boss.id,
       label: 'Thương Băng Laser',
     });
     bossEvents.push({
       kind: 'telegraph',
-      label: 'Nữ Hoàng Băng tụ Thương Băng Laser (-480 HP)! Đổi độ cao hoặc dùng Bay!',
+      hazardKind: 'laser',
+      sourceLabelVi: 'Thương Băng Laser',
+      mechanicSummaryVi: `Thương Băng Laser (-380 HP) nhắm ngang độ cao y=${Math.round(target.y)}!`,
+      label: 'Nữ Hoàng Băng tụ Thương Băng Laser (-380 HP)! Đổi độ cao hoặc dùng Bay!',
       x: boss.x - 42,
       y: target.y - 22,
       targetX: 80,
       targetY: target.y - 22,
-      radius: 64,
-      damage: 480,
+      radius: 62,
+      damage: 380,
       intensity: 'heavy',
       sfxCue: 'boss_telegraph',
     });
-    state.bossBannerAlert = 'CẢNH BÁO: Thương Băng Laser sắp khai hỏa (-480 HP)!';
+    state.bossBannerAlert = 'CẢNH BÁO: Thương Băng Laser sắp khai hỏa (-380 HP)!';
+    pushBattleLog(state, 'boss', 'Nữ Hoàng Băng ngắm Thương Băng Laser (-380 HP)!', boss.id);
   } else if (step === 2) {
+    if (phase >= 2) {
+      const maxS = Math.max(boss.bossShieldMaxHp ?? 0, spec.baseShieldHp);
+      boss.bossShieldMaxHp = maxS;
+      boss.bossShieldHp = Math.min(maxS, (boss.bossShieldHp ?? 0) + 350);
+      bossEvents.push({
+        kind: 'cryo_shield',
+        sourceLabelVi: 'Khiên Pha Lê Băng',
+        mechanicSummaryVi: `Nữ Hoàng Băng gia cố Khiên Pha Lê Băng +350 (${boss.bossShieldHp}/${maxS} HP)!`,
+        label: `Khiên Pha Lê Băng hồi +350 (${boss.bossShieldHp}/${maxS} HP)!`,
+        x: boss.x,
+        y: boss.y - 68,
+        radius: 92,
+        intensity: 'normal',
+        sfxCue: 'ice_shatter',
+      });
+      pushBattleLog(state, 'boss', `Nữ Hoàng Băng gia cố Khiên Pha Lê Băng +350 HP!`, boss.id);
+    }
     const g1 = spawnMinion(state, terrain, boss, 'ice_golem', 940, 1);
     const g2 = spawnMinion(state, terrain, boss, 'ice_golem', 1080, 2);
     const cnt = (g1 ? 1 : 0) + (g2 ? 1 : 0);
     bossEvents.push({
       kind: 'summon',
+      sourceLabelVi: 'Người Đá Băng',
+      mechanicSummaryVi: cnt > 0 ? `Triệu hồi ${cnt} Người Đá Băng (400 HP, cận chiến 165)!` : 'Người Đá Băng đang áp sát!',
       label: cnt > 0 ? `Nữ Hoàng Băng gọi ${cnt} Người Đá Băng!` : 'Đội quân Người Đá Băng đang áp sát!',
       x: 1000,
       y: boss.y - 45,
@@ -370,6 +410,7 @@ export function executeFrostEmpressTurn(args: StageTurnArgs): GunnyProjectileRep
       sfxCue: 'ice_shatter',
     });
     state.bossBannerAlert = 'Cảnh giác Người Đá Băng tiến quân!';
+    pushBattleLog(state, 'boss', `Nữ Hoàng Băng triệu hồi ${cnt} Người Đá Băng!`, boss.id);
   } else if (target) {
     projectiles = fireBossBallisticSalvo({
       state,
@@ -378,14 +419,15 @@ export function executeFrostEmpressTurn(args: StageTurnArgs): GunnyProjectileRep
       target,
       count: phase >= 2 ? 3 : 2,
       ballStyle: 'cryo',
-      craterRadius: 28,
-      blastRadius: 68,
-      damageMult: 0.94,
+      craterRadius: 26,
+      blastRadius: 64,
+      damageMult: 0.9,
       isFrost: false,
       preferHighArc: true,
       rng,
     });
     state.bossBannerAlert = 'Nữ Hoàng Băng phóng Băng Tinh Liên Hoàn!';
+    pushBattleLog(state, 'boss', `Nữ Hoàng Băng phóng loạt Băng Tinh vào ${target.displayName}!`, boss.id);
   }
 
   boss.bossCycleIndex = cycle + 1;
@@ -419,37 +461,46 @@ export function executeSkyDragonTurn(args: StageTurnArgs): GunnyProjectileReplay
       const hitIds: string[] = [];
       const blastHits = [];
       for (const p of players) {
-        const hit = dealDirectBossDamage(state, boss, p, 1480, {
+        const hit = dealDirectBossDamage(state, boss, p, 1180, {
           thawOnly: true,
           burnTurns: 2,
-          burnDamage: 130,
+          burnDamage: 95,
           koReason: 'wipe',
+          reason: 'rage_wipe',
+          sourceLabelVi: 'Đột Kích Hắc Long',
         });
         hitIds.push(p.id);
         blastHits.push(hit);
-        const cleared = terrain.digCrater(p.x, p.y, 48);
+        const cleared = terrain.digCrater(p.x, p.y, 36);
         if (cleared > 0) {
-          state.craters.push({ x: Math.round(p.x), y: Math.round(p.y), radius: 48 });
+          state.craters.push({ x: Math.round(p.x), y: Math.round(p.y), radius: 36 });
         }
       }
       settleActorsAfterBlast(state, terrain, boss, blastHits);
+      const maxDmg = blastHits.reduce((m, h) => Math.max(m, h.damage), 1180);
+      const summary = `ĐỘT KÍCH TẬN THẾ HẮC LONG! Không ngắt kịp tụ lực (-${maxDmg.toLocaleString('vi-VN')} HP + Thiêu Đốt)!`;
       bossEvents.push({
         kind: 'rage_wipe',
-        label: 'ĐỘT KÍCH TẬN THẾ HẮC LONG! Gây -1.480 HP & phá sập cầu treo!',
+        reason: 'rage_wipe',
+        sourceLabelVi: 'Đột Kích Hắc Long',
+        mechanicSummaryVi: summary,
+        hits: blastHits,
+        label: summary,
         x: 780,
         y: 420,
         radius: 460,
-        damage: 1480,
+        damage: maxDmg,
         targetIds: hitIds,
         intensity: 'ultimate',
         sfxCue: 'boss_quake_heavy',
       });
+      state.bossBannerAlert = summary;
+      pushBattleLog(state, 'boss', summary, boss.id);
     }
-    boss.bossCycleIndex = cycle + 1;
     return projectiles;
   }
 
-  if (phase >= 3 && cycle % 3 === 2) {
+  if ((phase >= 3 && cycle % 3 === 2) || (phase === 2 && cycle % 4 === 3)) {
     const threshold = boss.bossRageThreshold ?? spec.baseRageThreshold;
     boss.bossRageState = 'charging';
     boss.bossRageDamageTaken = 0;
@@ -461,21 +512,24 @@ export function executeSkyDragonTurn(args: StageTurnArgs): GunnyProjectileReplay
     };
     bossEvents.push({
       kind: 'rage_charge',
-      label: `HẮC LONG TỤ LỰC TẬN THẾ! Gây đủ ${threshold} sát thương để bắn hạ!`,
+      sourceLabelVi: 'Đột Kích Hắc Long',
+      mechanicSummaryVi: `Hắc Long tụ lực Tận Thế (ngắt cần ${threshold} ST, Điểm Yếu x2, Đạn Băng +400)!`,
+      label: `HẮC LONG TỤ LỰC TẬN THẾ! Gây đủ ${threshold} ST (Điểm yếu x2, Băng +400) để bắn hạ!`,
       x: boss.x,
       y: boss.y - spec.hitboxHeight - 28,
       radius: 140,
       intensity: 'ultimate',
       sfxCue: 'boss_warning',
     });
-    state.bossBannerAlert = `NGUY HIỂM: Cần ${threshold} sát thương để ngắt Hắc Long Tận Thế!`;
+    state.bossBannerAlert = `NGUY HIỂM: Cần ${threshold} ST (Điểm yếu x2, Băng +400) để ngắt Hắc Long Tận Thế!`;
+    pushBattleLog(state, 'boss', `Hắc Long tụ lực Đột Kích Tận Thế (ngưỡng ${threshold})!`, boss.id);
     boss.bossCycleIndex = cycle + 1;
     return projectiles;
   }
 
   const step = cycle % 4;
   if (step === 0 && target) {
-    // Bridge-Breaker Fireballs (deep craters!)
+    // Bridge-Breaker Fireballs (crater 36px)
     projectiles = fireBossBallisticSalvo({
       state,
       terrain,
@@ -483,16 +537,16 @@ export function executeSkyDragonTurn(args: StageTurnArgs): GunnyProjectileReplay
       target,
       count: phase >= 2 ? 3 : 2,
       ballStyle: 'dragon_fire',
-      craterRadius: 48,
-      blastRadius: 72,
-      damageMult: 0.98,
+      craterRadius: 36,
+      blastRadius: 68,
+      damageMult: 0.94,
       isFrost: false,
       applyBurn: true,
       preferHighArc: false,
       scatterPx: 14,
       rng,
     });
-    state.bossBannerAlert = 'Hắc Long phun Cầu Lửa Phá Cầu đào hố cực sâu!';
+    state.bossBannerAlert = 'Hắc Long phun Cầu Lửa Phá Cầu (hố 36px + Thiêu Đốt)!';
     pushBattleLog(state, 'boss', 'Hắc Long phun loạt Cầu Lửa Phá Cầu!', boss.id);
   } else if (step === 1) {
     // Sky Meteor Barrage (2-3 zones)
@@ -505,55 +559,82 @@ export function executeSkyDragonTurn(args: StageTurnArgs): GunnyProjectileReplay
         kind: 'meteor',
         x: tx,
         y: p.y,
-        radius: 82,
+        radius: 80,
         turnsLeft: 1,
-        damage: 540,
+        damage: 440,
         ownerId: boss.id,
         label: 'Mưa Thiên Thạch Hắc Long',
       });
       bossEvents.push({
         kind: 'telegraph',
-        label: `Mưa Thiên Thạch Hắc Long khóa mục tiêu x=${tx}!`,
+        hazardKind: 'meteor',
+        sourceLabelVi: 'Thiên Thạch Hắc Long',
+        mechanicSummaryVi: `Thiên Thạch Hắc Long khóa mục tiêu x=${tx} (-440 HP)!`,
+        label: `Mưa Thiên Thạch Hắc Long khóa mục tiêu x=${tx} (-440 HP)!`,
         x: tx,
         y: p.y,
-        radius: 82,
-        damage: 540,
+        radius: 80,
+        damage: 440,
         intensity: 'heavy',
         sfxCue: 'boss_telegraph',
       });
     }
-    state.bossBannerAlert = `Hắc Long triệu hồi ${count} Thiên Thạch Hủy Diệt!`;
+    state.bossBannerAlert = `Hắc Long triệu hồi ${count} Thiên Thạch Hủy Diệt (-440 HP)!`;
+    pushBattleLog(state, 'boss', `Hắc Long đánh dấu ${count} Thiên Thạch Hủy Diệt (-440 HP)!`, boss.id);
   } else if (step === 2 && target) {
     addHazardZone(state, {
       id: `dragon_breath_${state.turnNumber}`,
       kind: 'dragon_breath',
       x: target.x,
       y: target.y - 24,
-      radius: 72,
+      radius: 68,
       turnsLeft: 1,
-      damage: 520,
+      damage: 410,
       ownerId: boss.id,
       label: 'Hơi Thở Hắc Long',
     });
     bossEvents.push({
       kind: 'telegraph',
-      label: 'Hắc Long hít sâu tụ Hơi Thở Hắc Long (-520 HP + Thiêu Đốt)!',
+      hazardKind: 'dragon_breath',
+      sourceLabelVi: 'Hơi Thở Hắc Long',
+      mechanicSummaryVi: `Hơi Thở Hắc Long (-410 HP + Thiêu Đốt 2L x 95) tại y=${Math.round(target.y)}!`,
+      label: 'Hắc Long hít sâu tụ Hơi Thở Hắc Long (-410 HP + Thiêu Đốt)!',
       x: boss.x - 45,
       y: target.y - 24,
       targetX: 70,
       targetY: target.y - 24,
-      radius: 72,
-      damage: 520,
+      radius: 68,
+      damage: 410,
       intensity: 'heavy',
       sfxCue: 'boss_telegraph',
     });
-    state.bossBannerAlert = 'CẢNH BÁO: Hơi Thở Hắc Long sắp quét ngang bản đồ!';
+    state.bossBannerAlert = 'CẢNH BÁO: Hơi Thở Hắc Long sắp quét ngang (-410 HP + Thiêu Đốt)!';
+    pushBattleLog(state, 'boss', 'Hắc Long tụ Hơi Thở Hắc Long (-410 HP + Thiêu Đốt)!', boss.id);
   } else {
+    if (phase >= 2) {
+      const maxS = Math.max(boss.bossShieldMaxHp ?? 0, spec.baseShieldHp);
+      boss.bossShieldMaxHp = maxS;
+      boss.bossShieldHp = Math.min(maxS, (boss.bossShieldHp ?? 0) + 400);
+      bossEvents.push({
+        kind: 'dragon_shield',
+        sourceLabelVi: 'Giáp Vảy Rồng',
+        mechanicSummaryVi: `Hắc Long gia cố Giáp Vảy Rồng +400 (${boss.bossShieldHp}/${maxS} HP)!`,
+        label: `Giáp Vảy Rồng hồi +400 (${boss.bossShieldHp}/${maxS} HP)!`,
+        x: boss.x,
+        y: boss.y - 72,
+        radius: 100,
+        intensity: 'normal',
+        sfxCue: 'boss_phase_roar',
+      });
+      pushBattleLog(state, 'boss', 'Hắc Long gia cố Giáp Vảy Rồng +400 HP!', boss.id);
+    }
     const d1 = spawnMinion(state, terrain, boss, 'flame_drake', 930, 1);
     const d2 = spawnMinion(state, terrain, boss, 'flame_drake', 1070, 2);
     const cnt = (d1 ? 1 : 0) + (d2 ? 1 : 0);
     bossEvents.push({
       kind: 'summon',
+      sourceLabelVi: 'Tiểu Hỏa Long',
+      mechanicSummaryVi: cnt > 0 ? `Triệu hồi ${cnt} Tiểu Hỏa Long (380 HP, cận chiến 165)!` : 'Tiểu Hỏa Long đang bao vây cầu treo!',
       label: cnt > 0 ? `Hắc Long gọi ${cnt} Tiểu Hỏa Long tiếp viện!` : 'Đàn Tiểu Hỏa Long đang bao vây cầu treo!',
       x: 1000,
       y: boss.y - 55,
@@ -561,6 +642,7 @@ export function executeSkyDragonTurn(args: StageTurnArgs): GunnyProjectileReplay
       sfxCue: 'boss_warning',
     });
     state.bossBannerAlert = 'Cẩn thận đàn Tiểu Hỏa Long phun lửa!';
+    pushBattleLog(state, 'boss', `Hắc Long triệu hồi ${cnt} Tiểu Hỏa Long!`, boss.id);
   }
 
   boss.bossCycleIndex = cycle + 1;

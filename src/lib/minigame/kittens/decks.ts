@@ -10,20 +10,23 @@ import {
   KITTENS_NON_HAZARD_CODES,
   resolveKittensAssetUrl,
 } from '@/lib/minigame/kittens/cardCatalog';
-import type {
-  KittensAvatarId,
-  KittensAvatarSpec,
-  KittensCard,
-  KittensCardCategory,
-  KittensCardCode,
-  KittensComboKind,
-  KittensEmoteId,
-  KittensEmoteSpec,
-  KittensMode,
-  KittensModeSpec,
-  KittensRulesConfig,
-  KittensTableTheme,
-  KittensTableThemeSpec,
+import {
+  type KittensAvatarId,
+  type KittensAvatarSpec,
+  type KittensCard,
+  type KittensCardCategory,
+  type KittensCardCode,
+  type KittensComboKind,
+  type KittensEmoteId,
+  type KittensEmoteSpec,
+  type KittensMode,
+  type KittensModeSpec,
+  type KittensPlayerCount,
+  type KittensRulesConfig,
+  type KittensTableTheme,
+  type KittensTableThemeSpec,
+  KITTENS_MAX_PLAYERS,
+  KITTENS_MIN_PLAYERS,
 } from '@/lib/minigame/kittens/types';
 
 export {
@@ -303,7 +306,28 @@ export const KITTENS_BOT_NAMES = [
   'Ninja Chặn NOPE',
   'Phù Thủy Tiên Tri',
   'Hoàng Thượng Bất Bại',
+  'Mèo Đạo Tặc',
+  'Mèo Mập Ú',
+  'Mèo Ma Quái',
+  'Mèo Đế Vương',
+  'Mèo Bão Táp',
 ] as const;
+
+export function clampKittensPlayerCount(raw: number): KittensPlayerCount {
+  const n = Number.isFinite(raw) ? Math.floor(raw) : 4;
+  return Math.max(
+    KITTENS_MIN_PLAYERS,
+    Math.min(KITTENS_MAX_PLAYERS, n),
+  ) as KittensPlayerCount;
+}
+
+export function getKittensDeckScale(playerCount: number): 1 | 2 {
+  return clampKittensPlayerCount(playerCount) >= 6 ? 2 : 1;
+}
+
+export function isKittensPartyPack(playerCount: number): boolean {
+  return getKittensDeckScale(playerCount) === 2;
+}
 
 export function getDefaultKittensThemeForMode(
   mode: KittensMode,
@@ -354,14 +378,17 @@ export function makeKittensCard(
 
 /**
  * Builds the deterministic non-hazard, non-defuse safe base deck for a mode:
- * - classic: 46 cards
- * - imploding: 65 cards
- * - chaos: 78 cards
+ * - 2-5P (deckScale = 1): classic 46, imploding 65, chaos 78
+ * - 6-10P Party Pack (deckScale = 2): classic 92, imploding 130, chaos 156
  */
-export function buildKittensSafeBaseDeck(mode: KittensMode): KittensCard[] {
+export function buildKittensSafeBaseDeck(
+  mode: KittensMode,
+  playerCount = 4,
+): KittensCard[] {
+  const scale = getKittensDeckScale(playerCount);
   const deck: KittensCard[] = [];
   for (const code of KITTENS_ALL_CARD_CODES) {
-    const count = KITTENS_CARD_CATALOG[code].baseCounts[mode];
+    const count = KITTENS_CARD_CATALOG[code].baseCounts[mode] * scale;
     for (let i = 1; i <= count; i += 1) {
       deck.push(makeKittensCard(code, i));
     }
@@ -369,17 +396,23 @@ export function buildKittensSafeBaseDeck(mode: KittensMode): KittensCard[] {
   return deck;
 }
 
+export function getTotalDefuseCount(playerCount: number): number {
+  const n = clampKittensPlayerCount(playerCount);
+  if (n <= 2) return 4;
+  if (n <= 5) return 6;
+  return n + 2;
+}
+
 export function getExtraDefuseCount(playerCount: number): number {
-  const n = Math.max(2, Math.min(5, Math.floor(playerCount)));
-  if (n === 2) return 2;
-  return Math.max(1, 6 - n);
+  const n = clampKittensPlayerCount(playerCount);
+  return getTotalDefuseCount(n) - n;
 }
 
 export function buildKittensHazardCards(
   mode: KittensMode,
   playerCount: number,
 ): KittensCard[] {
-  const n = Math.max(2, Math.min(5, Math.floor(playerCount)));
+  const n = clampKittensPlayerCount(playerCount);
   const hazards: KittensCard[] = [];
   if (mode === 'classic') {
     for (let i = 1; i <= n - 1; i += 1) {
@@ -395,11 +428,23 @@ export function buildKittensHazardCards(
     hazards.push(makeKittensCard('imploding_kitten', 1, false));
     return hazards;
   }
-  for (let i = 1; i <= n; i += 1) {
+  const chaosEkCount = n >= 6 ? n + 1 : n;
+  for (let i = 1; i <= chaosEkCount; i += 1) {
     hazards.push(makeKittensCard('exploding_kitten', i));
   }
   hazards.push(makeKittensCard('imploding_kitten', 1, false));
   return hazards;
+}
+
+export function getExpectedKittensDeckSize(
+  mode: KittensMode,
+  playerCount: number,
+): number {
+  const n = clampKittensPlayerCount(playerCount);
+  const safeCount = buildKittensSafeBaseDeck(mode, n).length;
+  const defuseCount = getTotalDefuseCount(n);
+  const hazardCount = buildKittensHazardCards(mode, n).length;
+  return safeCount + defuseCount + hazardCount;
 }
 
 /**

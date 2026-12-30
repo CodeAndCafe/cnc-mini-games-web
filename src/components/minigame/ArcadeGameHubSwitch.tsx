@@ -1,0 +1,197 @@
+'use client';
+
+import React from 'react';
+
+import type { GuestProfile } from '@/lib/minigame/monopoly/types';
+import type { MiniGameSlug } from '@/lib/minigame/registry';
+
+import { MonopolyCameraRibbon } from '@/components/minigame/ArcadeHeaderBar';
+import { BauCuaHubView } from '@/components/minigame/baucua/BauCuaHubView';
+import type { useBauCuaSession } from '@/components/minigame/baucua/useBauCuaSession';
+import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
+import type { useBomberSession } from '@/components/minigame/bomber/useBomberSession';
+import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
+import type { useGunnySession } from '@/components/minigame/gunny/useGunnySession';
+import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
+import type { useKittensSession } from '@/components/minigame/kittens/useKittensSession';
+import { LudoHubView } from '@/components/minigame/ludo/LudoHubView';
+import type { useLudoSession } from '@/components/minigame/ludo/useLudoSession';
+import { type HubTab, MiniGameHub } from '@/components/minigame/MiniGameHub';
+import type { MonopolyCameraMode } from '@/components/minigame/monopoly/MonopolyGameShell';
+import type { useMonopolySession } from '@/components/minigame/monopoly/useMonopolySession';
+import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
+import type { useUnoSession } from '@/components/minigame/uno/useUnoSession';
+
+export interface ArcadeGameHubSwitchProps {
+  selectedGame: MiniGameSlug;
+  activeTab: HubTab;
+  onTabChange: (tab: HubTab) => void;
+  isAuthenticated: boolean;
+  authToken?: string;
+  username?: string;
+  viewerIdentityId: string | null;
+  guestProfile: GuestProfile | null;
+  busyAction: string | null;
+  leaderboardRefreshKey: number;
+  preferredCameraMode: MonopolyCameraMode;
+  onSelectCameraMode: (mode: MonopolyCameraMode) => void;
+  monopoly: Pick<
+    ReturnType<typeof useMonopolySession>,
+    'handleStartSoloBot' | 'handleCreateOnlineRoom' | 'handleJoinOnlineRoom'
+  >;
+  gunny: ReturnType<typeof useGunnySession>;
+  uno: ReturnType<typeof useUnoSession>;
+  kittens: ReturnType<typeof useKittensSession>;
+  bomber: ReturnType<typeof useBomberSession>;
+  ludo: ReturnType<typeof useLudoSession>;
+  baucua: ReturnType<typeof useBauCuaSession>;
+}
+
+export function ArcadeGameHubSwitch({
+  selectedGame,
+  activeTab,
+  onTabChange,
+  isAuthenticated,
+  authToken,
+  username,
+  viewerIdentityId,
+  guestProfile,
+  busyAction,
+  leaderboardRefreshKey,
+  preferredCameraMode,
+  onSelectCameraMode,
+  monopoly,
+  gunny,
+  uno,
+  kittens,
+  bomber,
+  ludo,
+  baucua,
+}: ArcadeGameHubSwitchProps) {
+  const sharedProps = {
+    activeTab,
+    onTabChange,
+    isAuthenticated,
+    authToken,
+    username,
+    viewerIdentityId,
+    guestProfile,
+    busyAction,
+    leaderboardRefreshKey,
+  };
+
+  if (selectedGame === 'gunny') {
+    return (
+      <GunnyHubView
+        {...sharedProps}
+        selectedWeapon={gunny.gunnyWeapon}
+        selectedAvatar={gunny.gunnyAvatar}
+        onSelectWeapon={gunny.setGunnyWeapon}
+        onSelectAvatar={gunny.setGunnyAvatar}
+        onLaunchSolo={(cfg) => void gunny.handleLaunchGunnySolo(cfg)}
+        onLaunchBoss={(cfg) => void gunny.handleLaunchGunnyBoss(cfg)}
+        onCreateOnlineRoom={(cfg) => void gunny.handleCreateGunnyOnline(cfg)}
+        onJoinOnlineRoom={(code, wpn, av) =>
+          void gunny.handleJoinGunnyOnline(code, wpn, av)
+        }
+      />
+    );
+  }
+
+  if (selectedGame === 'uno') {
+    return (
+      <UnoHubView
+        {...sharedProps}
+        selectedAvatar={uno.unoAvatar}
+        selectedTheme={uno.unoTheme}
+        onSelectAvatar={uno.setUnoAvatar}
+        onSelectTheme={uno.setUnoTheme}
+        onLaunchSolo={(cfg) => void uno.handleLaunchUnoSolo(cfg)}
+        onCreateOnlineRoom={(cfg) => void uno.handleCreateUnoOnline(cfg)}
+        onJoinOnlineRoom={(code, av) => void uno.handleJoinUnoOnline(code, av)}
+      />
+    );
+  }
+
+  if (selectedGame === 'kittens') {
+    return (
+      <KittensHubView
+        {...sharedProps}
+        selectedAvatar={kittens.kittensAvatar}
+        selectedTheme={kittens.kittensTheme}
+        onSelectAvatar={kittens.setKittensAvatar}
+        onSelectTheme={kittens.setKittensTheme}
+        onLaunchSolo={(cfg) => void kittens.handleLaunchKittensSolo(cfg)}
+        onCreateOnlineRoom={(cfg) =>
+          void kittens.handleCreateKittensOnline(cfg)
+        }
+        onJoinOnlineRoom={(code, av) =>
+          void kittens.handleJoinKittensOnline(code, av)
+        }
+      />
+    );
+  }
+
+  if (selectedGame === 'bomber') {
+    return (
+      <BomberHubView
+        {...sharedProps}
+        selectedCharacter={bomber.bomberCharacter}
+        onSelectCharacter={bomber.setBomberCharacter}
+        onLaunchCampaign={(req) => void bomber.handleLaunchBomberCampaign(req)}
+        onLaunchAiBattle={(req) => void bomber.handleLaunchBomberAiBattle(req)}
+        onCreateOnlineRoom={(req) => void bomber.handleCreateBomberOnline(req)}
+        onJoinOnlineRoom={(code, ch) =>
+          void bomber.handleJoinBomberOnline(code, ch)
+        }
+      />
+    );
+  }
+
+  if (selectedGame === 'ludo') {
+    return (
+      <LudoHubView
+        {...sharedProps}
+        selectedTheme={ludo.ludoTheme}
+        onSelectTheme={ludo.setLudoTheme}
+        onLaunchSolo={(req) => void ludo.handleLaunchLudoSolo(req)}
+        onCreateOnlineRoom={(req) =>
+          void ludo.handleCreateLudoOnlineRoom(req)
+        }
+        onJoinOnlineRoom={(code) => void ludo.handleJoinLudoOnlineRoom(code)}
+      />
+    );
+  }
+
+  if (selectedGame === 'baucua') {
+    return (
+      <BauCuaHubView
+        {...sharedProps}
+        onLaunchSolo={(req) => void baucua.handleLaunchBauCuaSolo(req)}
+        onCreateOnlineRoom={(req) =>
+          void baucua.handleCreateBauCuaOnlineRoom(req)
+        }
+        onJoinOnlineRoom={(code) =>
+          void baucua.handleJoinBauCuaOnlineRoom(code)
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <MonopolyCameraRibbon
+        preferredCameraMode={preferredCameraMode}
+        onSelectCameraMode={onSelectCameraMode}
+      />
+      <MiniGameHub
+        {...sharedProps}
+        onStartSoloBot={(cfg) => void monopoly.handleStartSoloBot(cfg)}
+        onCreateOnlineRoom={(cfg) => void monopoly.handleCreateOnlineRoom(cfg)}
+        onJoinOnlineRoom={(code, token) =>
+          void monopoly.handleJoinOnlineRoom(code, token)
+        }
+      />
+    </div>
+  );
+}

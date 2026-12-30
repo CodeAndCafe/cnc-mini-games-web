@@ -6,6 +6,7 @@ import {
   Flame,
   LogOut,
   Timer,
+  Users,
   Volume2,
   VolumeX,
   Wifi,
@@ -33,6 +34,7 @@ import {
   applyKittensAction,
   canActorPassNope,
   canActorPlayNope,
+  clampKittensPlayerCount,
   createKittensMatch,
   detectValidCombo,
   getKittensCardSpec,
@@ -462,11 +464,7 @@ export function KittensGameShell({
     const nextMatch = createKittensMatch(
       localConfig ?? {
         mode: matchState.mode,
-        playerCount: Math.max(2, Math.min(5, matchState.players.length)) as
-          | 2
-          | 3
-          | 4
-          | 5,
+        playerCount: clampKittensPlayerCount(matchState.players.length),
         aiDifficulty:
           matchState.players.find((p) => p.isAi)?.aiDifficulty ?? 'medium',
         tableTheme: matchState.tableTheme,
@@ -551,6 +549,10 @@ export function KittensGameShell({
   }, [matchState, myActorId, pendingIntent]);
 
   const modeSpec = KITTENS_MODES[matchState.mode] ?? KITTENS_MODES.classic;
+  const aliveCount = matchState.players.filter((p) => p.alive).length;
+  const isPartyPack = Boolean(
+    matchState.isPartyPack || matchState.players.length >= 6,
+  );
 
   return (
     <div className="ek-shell">
@@ -562,9 +564,23 @@ export function KittensGameShell({
           >
             {modeSpec.nameVi}
           </span>
+          {isPartyPack ? (
+            <span className="ek-party-pill" title="Bộ bài Party Pack x2">
+              Party x2
+            </span>
+          ) : null}
           {roomCode ? (
             <span className="font-mono ek-meta-pill">#{roomCode}</span>
           ) : null}
+          <span
+            className="ek-meta-pill"
+            title="Số người còn sống trên tổng bàn"
+          >
+            <Users className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            <span>
+              {aliveCount}/{matchState.players.length}
+            </span>
+          </span>
           <span className="ek-meta-pill">
             <Flame className="h-3.5 w-3.5 text-orange-400" aria-hidden="true" />
             Lượt {matchState.turnNumber}

@@ -73,6 +73,21 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
 }
 
+.ek-party-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
+}
+
 .ek-meta-pill {
   display: inline-flex;
   align-items: center;
@@ -225,7 +240,7 @@
     );
 }
 
-/* ---------- Opponent Arc (1-4 Opponents for 2-5P) ---------- */
+/* ---------- Opponent Arc (1-4 Lush Seats for 2-5P; Party Pack for 6-10P) ---------- */
 .ek-opponents-grid {
   position: relative;
   z-index: 5;
@@ -239,12 +254,83 @@
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 }
 
+.ek-opponents-grid--party {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.ek-opponents-grid--mega {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 959px) {
+  .ek-opponents-grid--party,
+  .ek-opponents-grid--mega {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .ek-opponents-grid--party,
+  .ek-opponents-grid--mega {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    gap: 8px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .ek-opponents-grid--party::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ek-opponents-grid--party .ek-seat--compact {
+    flex: 0 0 134px;
+    scroll-snap-align: center;
+  }
+}
+
 .ek-seat {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
+}
+
+.ek-seat--compact .ek-seat-card {
+  max-width: none;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 12px;
+}
+
+.ek-seat--compact .ek-seat-avatar-wrap {
+  width: 36px;
+  height: 36px;
+}
+
+.ek-seat--compact .ek-turn-ring {
+  inset: -3px;
+  width: 42px;
+  height: 42px;
+}
+
+.ek-seat--compact .ek-seat-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.ek-seat--compact .ek-seat-name {
+  font-size: 11px;
+}
+
+.ek-seat--compact .ek-seat-count,
+.ek-seat--compact .ek-seat-elim-pill {
+  font-size: 10px;
+  padding: 1px 6px;
 }
 
 .ek-seat-card {

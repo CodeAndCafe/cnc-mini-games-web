@@ -4,7 +4,8 @@ export type MiniGameSlug =
   | 'uno'
   | 'kittens'
   | 'bomber'
-  | 'ludo';
+  | 'ludo'
+  | 'baucua';
 
 export type MiniGameHubTab = 'lobby' | 'leaderboard' | 'rules';
 
@@ -142,8 +143,8 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     liveBadgeEn: 'Kittens HD',
     liveBadgeJa: 'こねこHD',
     accentTone: 'orange',
-    playerRangeVi: '2-5 người',
-    featureChipsVi: ['3 Chế Độ Mèo Nổ', 'Chuỗi NOPE / YUP', 'Combo 2-3-5 Lá'],
+    playerRangeVi: '2-10 người',
+    featureChipsVi: ['3 Chế Độ Mèo Nổ', 'Party Pack 2-10P', 'Combo 2-3-5 Lá'],
     supportsSolo: true,
     supportsOnline: true,
     supportsBossRaid: false,
@@ -205,6 +206,34 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsBossRaid: false,
     supportsLeaderboard: true,
   },
+  {
+    slug: 'baucua',
+    category: 'board',
+    titleVi: 'Bầu Cua Tôm Cá 3D',
+    titleEn: 'Bau Cua Tom Ca 3D',
+    titleJa: 'バウクア3D',
+    subtitleVi: 'Lắc Bát 3D · Nặn Bát · Lễ Hội Nổ Hũ & Làm Cái',
+    subtitleEn: '3D Bowl Shake, Peek-to-Reveal, Jackpot Festival & Dealer Duel',
+    subtitleJa: '3Dお椀シェイク・のぞき見・ジャックポット＆親交代',
+    taglineVi:
+      'Lắc bát gốm 3D, tự tay nặn bát soi 3 xúc xắc, dùng 3 Thẻ Phép Tết, săn Tam Bảo Nổ Hũ Lì Xì và tranh tài Làm Cái 2-8 người.',
+    taglineEn:
+      'Shake the 3D ceramic bowl, drag-to-peek 3D dice, trigger 3 Tet Charms, burst the Triple Jackpot, and duel as rotating dealer (2-8P).',
+    taglineJa:
+      '3Dお椀を振り、のぞき見でサイコロを確認。3種のテト札やトリプルジャックポット、2〜8人対戦を楽しもう。',
+    heroBanner: '/minigames/baucua/poster.webp',
+    trophyIcon: '/minigames/baucua/prop-jackpot-pouch.webp',
+    liveBadgeVi: 'Bầu Cua 3D',
+    liveBadgeEn: 'Bau Cua 3D',
+    liveBadgeJa: 'バウクア3D',
+    accentTone: 'rose',
+    playerRangeVi: '2-8 người',
+    featureChipsVi: ['Nặn Bát 3D', 'Nổ Hũ & 3 Thẻ Phép', 'Làm Cái 2-8P'],
+    supportsSolo: true,
+    supportsOnline: true,
+    supportsBossRaid: false,
+    supportsLeaderboard: true,
+  },
 ] as const;
 
 export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
@@ -214,6 +243,7 @@ export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
   kittens: MINIGAME_CATALOG[3],
   bomber: MINIGAME_CATALOG[4],
   ludo: MINIGAME_CATALOG[5],
+  baucua: MINIGAME_CATALOG[6],
 };
 
 export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
@@ -223,7 +253,8 @@ export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
     raw === 'uno' ||
     raw === 'kittens' ||
     raw === 'bomber' ||
-    raw === 'ludo'
+    raw === 'ludo' ||
+    raw === 'baucua'
   );
 }
 

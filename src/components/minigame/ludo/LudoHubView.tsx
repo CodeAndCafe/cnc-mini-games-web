@@ -193,6 +193,7 @@ export function LudoHubView({
           username={username}
           guestProfile={guestProfile}
           refreshKey={leaderboardRefreshKey}
+          onStartQuickPlay={() => onTabChange('lobby')}
         />
       ) : activeTab === 'rules' ? (
         <LudoRulesSection />

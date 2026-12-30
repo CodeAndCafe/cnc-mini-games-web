@@ -1,11 +1,14 @@
 import {
   buildKittensHazardCards,
   buildKittensSafeBaseDeck,
+  clampKittensPlayerCount,
   getDefaultKittensRules,
   getDefaultKittensThemeForMode,
   getExtraDefuseCount,
   getKittensCardSpec,
+  getKittensDeckScale,
   isKittensHazardCode,
+  isKittensPartyPack,
   KITTENS_AVATAR_LIST,
   KITTENS_BOT_NAMES,
   KITTENS_EMOTES,
@@ -73,7 +76,9 @@ export function createKittensMatch(
     (config.seed !== undefined
       ? config.seed
       : Math.floor(Date.now() % 2_147_483_647)) >>> 0;
-  const playerCount = Math.max(2, Math.min(5, Math.floor(config.playerCount)));
+  const playerCount = clampKittensPlayerCount(config.playerCount);
+  const deckScale = getKittensDeckScale(playerCount);
+  const partyPack = isKittensPartyPack(playerCount);
 
   const botAvatars: KittensAvatarId[] = KITTENS_AVATAR_LIST.map(
     (a) => a.id,
@@ -130,8 +135,8 @@ export function createKittensMatch(
     });
   }
 
-  // 1. Build & shuffle safe base deck (non-hazard, non-defuse)
-  const safeBase = buildKittensSafeBaseDeck(mode);
+  // 1. Build & shuffle safe base deck (non-hazard, non-defuse; 2x Party Pack for 6-10P)
+  const safeBase = buildKittensSafeBaseDeck(mode, playerCount);
   const firstShuffle = shuffleKittensCards(safeBase, seed || 1337);
   const safePool = firstShuffle.cards;
   let rngState = firstShuffle.rngState;
@@ -172,6 +177,8 @@ export function createKittensMatch(
     rules,
     tableTheme,
     totalDeckSize,
+    deckScale,
+    isPartyPack: partyPack,
     seed,
     rngState,
     phase: 'waiting_turn',
@@ -211,7 +218,7 @@ export function createKittensMatch(
 
   pushKittensLog(state, {
     kind: 'system',
-    text: `Trận Mèo Nổ (${mode.toUpperCase()}) bắt đầu với ${playerCount} người chơi và ${totalDeckSize} lá bài!`,
+    text: `Trận Mèo Nổ (${mode.toUpperCase()}${partyPack ? ' · Party Pack x2' : ''}) bắt đầu với ${playerCount} người chơi và ${totalDeckSize} lá bài!`,
   });
   syncKittensDerived(state);
   return state;

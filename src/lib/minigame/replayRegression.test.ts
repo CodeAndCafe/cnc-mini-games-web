@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 
+import {
+  applyBauCuaAction,
+  createBauCuaMatch,
+} from '@/lib/minigame/baucua/engine';
 import { createBomberMatch } from '@/lib/minigame/bomber/engine';
 import { BomberMatchController } from '@/lib/minigame/bomber/matchController';
 import { createGunnyMatch } from '@/lib/minigame/gunny/engine';
@@ -18,7 +22,7 @@ import {
 } from '@/lib/minigame/shared/transport';
 import { applyUnoAction, createUnoMatch } from '@/lib/minigame/uno/engine';
 
-describe('Replay Regression Suite - All 6 Mini-Games (Match 1 -> Finish -> Replay -> Match 2 Turn 1)', () => {
+describe('Replay Regression Suite - All 7 Mini-Games (Match 1 -> Finish -> Replay -> Match 2 Turn 1)', () => {
   it('Gunny II: restartLocally fixes myActorId mismatch freeze, resets aim/inputHeld, and allows Match 2 Turn 1', () => {
     // Match 1 originated from server with server-assigned UUID actorId
     const match1 = createGunnyMatch({
@@ -271,6 +275,42 @@ describe('Replay Regression Suite - All 6 Mini-Games (Match 1 -> Finish -> Repla
     controller.stop();
   });
 
+  it('Bau Cua 3D: Match 1 -> Finish -> Match 2 starts fresh and accepts Round 1 bet & shake cleanly', () => {
+    const match1 = createBauCuaMatch({
+      mode: 'classic_tet',
+      playerCount: 3,
+      playerName: 'Hero',
+      isGuest: true,
+      seed: 101,
+    });
+    match1.phase = 'finished';
+    match1.winnerId = 'p1';
+
+    const match2 = createBauCuaMatch({
+      mode: 'festival_chaos',
+      playerCount: 4,
+      playerName: 'Hero',
+      isGuest: true,
+      seed: 202,
+    });
+    assert.notEqual(match2.matchId, match1.matchId);
+    assert.equal(match2.phase, 'betting');
+    assert.equal(match2.roundNumber, 1);
+
+    const betRes = applyBauCuaAction(match2, 'p1', {
+      type: 'bet',
+      face: 'bau',
+      amount: 100,
+    });
+    assert.equal(betRes.ok, true);
+    const shakeRes = applyBauCuaAction(betRes.state, 'p1', {
+      type: 'shake_reveal',
+    });
+    assert.equal(shakeRes.ok, true);
+    assert.equal(shakeRes.state.phase, 'round_result');
+    assert.equal(shakeRes.state.roundHistory.length, 1);
+  });
+
   it('Shared Transport: parses SSE rematch event & /rematch response without query-string credential leaks', () => {
     const frames: Array<{ event: string; data: string }> = [];
     const parser = createSseParser((frame) => frames.push(frame));
@@ -336,6 +376,11 @@ describe('Replay Regression Suite - All 6 Mini-Games (Match 1 -> Finish -> Repla
       true,
       'LudoGameShell must have an explicit remount key',
     );
+    assert.equal(
+      pageSrc.includes('key={`${baucua.activeBauCuaRoom?.id ?? \'local\'}-${baucua.bauCuaSessionId}`}'),
+      true,
+      'BauCuaGameShell must have an explicit remount key',
+    );
 
     // Online PvP rematch button is NOT hidden by `!isOnline` in UNO or Kittens
     const unoModalsSrc = fs.readFileSync(
@@ -376,8 +421,16 @@ describe('Replay Regression Suite - All 6 Mini-Games (Match 1 -> Finish -> Repla
     assert.equal(ludoVictorySrc.includes('HÒA TRẬN!'), true);
     assert.equal(ludoVictorySrc.includes('!isOnline ?'), false);
 
-    // All 6 sound engines delegate to sharedArcadeAudio (zero local new AudioCtx)
-    for (const game of ['monopoly', 'gunny', 'uno', 'kittens', 'bomber', 'ludo'] as const) {
+    const bauCuaVictorySrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/baucua/BauCuaVictoryModal.tsx'),
+      'utf8',
+    );
+    assert.equal(bauCuaVictorySrc.includes('createPortal'), true);
+    assert.equal(bauCuaVictorySrc.includes('HÒA TRẬN!'), true);
+    assert.equal(bauCuaVictorySrc.includes('!isOnline ?'), false);
+
+    // All 7 sound engines delegate to sharedArcadeAudio (zero local new AudioCtx)
+    for (const game of ['monopoly', 'gunny', 'uno', 'kittens', 'bomber', 'ludo', 'baucua'] as const) {
       const sfxSrc = fs.readFileSync(
         path.join(root, `src/lib/minigame/${game}/soundFx.ts`),
         'utf8',

@@ -1,0 +1,413 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import {
+  createBauCuaRoom,
+  deleteBauCuaRoom,
+  getBauCuaRoomLeavePath,
+  joinBauCuaRoom,
+  leaveBauCuaRoom,
+  rematchBauCuaRoom,
+  startBauCuaRoom,
+  subscribeBauCuaRoomStream,
+  updateBauCuaRoomConfig,
+} from '@/lib/minigame/baucua/api';
+import type {
+  BauCuaLocalLaunchConfig,
+  BauCuaRoomSnapshot,
+  UpdateBauCuaRoomConfigRequest,
+} from '@/lib/minigame/baucua/types';
+import type { GuestProfile } from '@/lib/minigame/monopoly/types';
+import {
+  formatRoomClosedNotice,
+  useSelfCloseTracker,
+  useWaitingRoomLeaveGuard,
+} from '@/lib/minigame/shared/roomLifecycle';
+
+import type {
+  BauCuaOnlineCreateRequest,
+  BauCuaSoloLaunchRequest,
+} from '@/components/minigame/baucua/BauCuaHubView';
+
+export interface UseBauCuaSessionParams {
+  isAuthenticated: boolean;
+  authToken?: string;
+  username?: string;
+  viewerIdentityId: string | null;
+  guestProfile: GuestProfile | null;
+  ensureGuestReady: () => Promise<GuestProfile | null>;
+  setBusyAction: (action: string | null) => void;
+  setErrorMessage: (msg: string | null) => void;
+  onRefreshLeaderboard: () => void;
+}
+
+export function useBauCuaSession({
+  isAuthenticated,
+  authToken,
+  username,
+  viewerIdentityId,
+  guestProfile,
+  ensureGuestReady,
+  setBusyAction,
+  setErrorMessage,
+  onRefreshLeaderboard,
+}: UseBauCuaSessionParams) {
+  const [activeBauCuaRoom, setActiveBauCuaRoom] =
+    useState<BauCuaRoomSnapshot | null>(null);
+  const [activeBauCuaLocal, setActiveBauCuaLocal] =
+    useState<BauCuaLocalLaunchConfig | null>(null);
+  const [bauCuaSessionId, setBauCuaSessionId] = useState(1);
+  const [updatingBauCuaConfig, setUpdatingBauCuaConfig] = useState(false);
+  const [replayingBauCua, setReplayingBauCua] = useState(false);
+  const [deletingBauCuaRoom, setDeletingBauCuaRoom] = useState(false);
+
+  const selfClose = useSelfCloseTracker();
+  const activeRoomIdRef = useRef<string | null>(null);
+  activeRoomIdRef.current = activeBauCuaRoom?.id ?? null;
+
+  useEffect(() => {
+    if (!activeBauCuaRoom) {
+      selfClose.clear();
+    }
+  }, [activeBauCuaRoom, selfClose]);
+
+  const inBauCuaWaitingLobby = Boolean(
+    activeBauCuaRoom &&
+      activeBauCuaRoom.status === 'waiting' &&
+      !activeBauCuaRoom.gameState,
+  );
+  const inBauCuaArena = Boolean(
+    activeBauCuaLocal || (activeBauCuaRoom && activeBauCuaRoom.gameState),
+  );
+
+  const waitingBauCuaRoomId =
+    inBauCuaWaitingLobby && activeBauCuaRoom ? activeBauCuaRoom.id : null;
+
+  const suppressWaitingLeave = useWaitingRoomLeaveGuard(
+    waitingBauCuaRoomId
+      ? {
+          roomId: waitingBauCuaRoomId,
+          leavePath: getBauCuaRoomLeavePath(waitingBauCuaRoomId),
+          isWaiting: true,
+          authToken,
+        }
+      : null,
+  );
+
+  const handleBauCuaRoomClosed = useCallback(
+    (reason?: string) => {
+      const roomId = activeRoomIdRef.current;
+      const wasSelfInitiated = selfClose.isMarked(roomId);
+      suppressWaitingLeave(roomId ?? undefined);
+      setActiveBauCuaRoom(null);
+      setActiveBauCuaLocal(null);
+      if (!wasSelfInitiated) {
+        setErrorMessage(formatRoomClosedNotice(reason));
+      }
+      onRefreshLeaderboard();
+    },
+    [onRefreshLeaderboard, selfClose, setErrorMessage, suppressWaitingLeave],
+  );
+
+  useEffect(() => {
+    if (!waitingBauCuaRoomId) return;
+    return subscribeBauCuaRoomStream(waitingBauCuaRoomId, {
+      authToken,
+      onRoomUpdate: (updated) => {
+        setActiveBauCuaRoom((prev) =>
+          prev && prev.id === updated.id
+            ? { ...updated, myActorId: prev.myActorId ?? updated.myActorId }
+            : updated,
+        );
+      },
+      onRoomClosed: handleBauCuaRoomClosed,
+    });
+  }, [authToken, handleBauCuaRoomClosed, waitingBauCuaRoomId]);
+
+  const resolvedPlayerName = isAuthenticated
+    ? username || 'Thành viên'
+    : guestProfile?.displayName || 'Khách Xuân';
+
+  const handleLaunchBauCuaSolo = useCallback(
+    async (req: BauCuaSoloLaunchRequest) => {
+      setBusyAction('baucua_solo');
+      setErrorMessage(null);
+      try {
+        await ensureGuestReady();
+        setActiveBauCuaRoom(null);
+        setActiveBauCuaLocal({
+          mode: req.mode,
+          playerCount: req.playerCount,
+          playerName: resolvedPlayerName,
+          isGuest: !isAuthenticated,
+          playerId: viewerIdentityId,
+        });
+        setBauCuaSessionId((n) => n + 1);
+      } finally {
+        setBusyAction(null);
+      }
+    },
+    [
+      ensureGuestReady,
+      isAuthenticated,
+      resolvedPlayerName,
+      setBusyAction,
+      setErrorMessage,
+      viewerIdentityId,
+    ],
+  );
+
+  const handleCreateBauCuaOnlineRoom = useCallback(
+    async (req: BauCuaOnlineCreateRequest) => {
+      setBusyAction('baucua_create');
+      setErrorMessage(null);
+      try {
+        await ensureGuestReady();
+        const res = await createBauCuaRoom(req, { authToken });
+        if (res.room) {
+          setActiveBauCuaLocal(null);
+          setActiveBauCuaRoom(res.room);
+          return;
+        }
+        setErrorMessage(
+          res.offline
+            ? 'Máy chủ phòng Online tạm ngoại tuyến. Bạn vẫn có thể chơi Solo vs Bot AI ngay!'
+            : res.error || 'Không thể tạo phòng Bầu Cua Online lúc này.',
+        );
+      } finally {
+        setBusyAction(null);
+      }
+    },
+    [authToken, ensureGuestReady, setBusyAction, setErrorMessage],
+  );
+
+  const handleJoinBauCuaOnlineRoom = useCallback(
+    async (code: string) => {
+      const cleanCode = code.trim().toUpperCase();
+      if (!cleanCode) return;
+      setBusyAction('baucua_join');
+      setErrorMessage(null);
+      try {
+        await ensureGuestReady();
+        const res = await joinBauCuaRoom(cleanCode, { authToken });
+        if (res.room) {
+          setActiveBauCuaLocal(null);
+          setActiveBauCuaRoom(res.room);
+          return;
+        }
+        setErrorMessage(
+          res.offline
+            ? 'Không thể kết nối máy chủ phòng Online Bầu Cua 3D.'
+            : res.error || `Không tìm thấy phòng Bầu Cua với mã "${cleanCode}".`,
+        );
+      } finally {
+        setBusyAction(null);
+      }
+    },
+    [authToken, ensureGuestReady, setBusyAction, setErrorMessage],
+  );
+
+  const handleUpdateBauCuaLobbyConfig = useCallback(
+    async (patch: UpdateBauCuaRoomConfigRequest) => {
+      if (!activeBauCuaRoom) return;
+      setUpdatingBauCuaConfig(true);
+      const res = await updateBauCuaRoomConfig(activeBauCuaRoom.id, patch, {
+        authToken,
+      });
+      if (res.room) {
+        setActiveBauCuaRoom((prev) =>
+          res.room
+            ? { ...res.room, myActorId: prev?.myActorId ?? res.room.myActorId }
+            : prev,
+        );
+      } else if (res.error) {
+        setErrorMessage(res.error);
+      }
+      setUpdatingBauCuaConfig(false);
+    },
+    [activeBauCuaRoom, authToken, setErrorMessage],
+  );
+
+  const handleStartBauCuaLobbyMatch = useCallback(async () => {
+    if (!activeBauCuaRoom) return;
+    setBusyAction('baucua_start');
+    setErrorMessage(null);
+    const res = await startBauCuaRoom(activeBauCuaRoom.id, { authToken }, true);
+    if (res.room) {
+      setActiveBauCuaRoom((prev) =>
+        res.room
+          ? { ...res.room, myActorId: prev?.myActorId ?? res.room.myActorId }
+          : prev,
+      );
+    } else if (res.error) {
+      setErrorMessage(res.error);
+    }
+    setBusyAction(null);
+  }, [activeBauCuaRoom, authToken, setBusyAction, setErrorMessage]);
+
+  const handleCloseBauCuaShell = useCallback(() => {
+    setActiveBauCuaRoom(null);
+    setActiveBauCuaLocal(null);
+    onRefreshLeaderboard();
+  }, [onRefreshLeaderboard]);
+
+  const handleLeaveBauCuaLobby = useCallback(async () => {
+    const targetRoomId =
+      activeBauCuaRoom && activeBauCuaRoom.status === 'waiting'
+        ? activeBauCuaRoom.id
+        : null;
+    if (targetRoomId) {
+      selfClose.mark(targetRoomId);
+      suppressWaitingLeave(targetRoomId);
+      await leaveBauCuaRoom(targetRoomId, { authToken });
+    }
+    setActiveBauCuaRoom(null);
+    setActiveBauCuaLocal(null);
+    onRefreshLeaderboard();
+  }, [
+    activeBauCuaRoom,
+    authToken,
+    onRefreshLeaderboard,
+    selfClose,
+    suppressWaitingLeave,
+  ]);
+
+  const handleDeleteBauCuaLobby = useCallback(async () => {
+    if (!activeBauCuaRoom || deletingBauCuaRoom) return;
+    const targetRoomId = activeBauCuaRoom.id;
+    setDeletingBauCuaRoom(true);
+    setErrorMessage(null);
+    selfClose.mark(targetRoomId);
+    try {
+      const res = await deleteBauCuaRoom(targetRoomId, { authToken });
+      if (res.ok || res.notFound) {
+        suppressWaitingLeave(targetRoomId);
+        setActiveBauCuaRoom(null);
+        setActiveBauCuaLocal(null);
+        onRefreshLeaderboard();
+        return;
+      }
+      selfClose.clear(targetRoomId);
+      setErrorMessage(res.error || 'Không thể xóa phòng Bầu Cua lúc này.');
+    } finally {
+      setDeletingBauCuaRoom(false);
+    }
+  }, [
+    activeBauCuaRoom,
+    authToken,
+    deletingBauCuaRoom,
+    onRefreshLeaderboard,
+    selfClose,
+    setErrorMessage,
+    suppressWaitingLeave,
+  ]);
+
+  const handleFollowBauCuaRematch = useCallback(
+    async (rematchRoomId: string, providedRoom?: BauCuaRoomSnapshot | null) => {
+      setReplayingBauCua(true);
+      setErrorMessage(null);
+      try {
+        if (providedRoom && providedRoom.gameState) {
+          setActiveBauCuaLocal(null);
+          setActiveBauCuaRoom(providedRoom);
+          setBauCuaSessionId((n) => n + 1);
+          return;
+        }
+        await ensureGuestReady();
+        const res = await joinBauCuaRoom(rematchRoomId, { authToken });
+        if (res.room) {
+          setActiveBauCuaLocal(null);
+          setActiveBauCuaRoom(res.room);
+          setBauCuaSessionId((n) => n + 1);
+        }
+      } finally {
+        setReplayingBauCua(false);
+      }
+    },
+    [authToken, ensureGuestReady, setErrorMessage],
+  );
+
+  const handleRematchBauCua = useCallback(async () => {
+    if (replayingBauCua) return;
+    setReplayingBauCua(true);
+    setErrorMessage(null);
+    try {
+      if (activeBauCuaRoom) {
+        const res = await rematchBauCuaRoom(activeBauCuaRoom.id, { authToken });
+        if (res.room) {
+          setActiveBauCuaLocal(null);
+          setActiveBauCuaRoom(res.room);
+          setBauCuaSessionId((n) => n + 1);
+          return;
+        }
+        if (res.rematchRoomId) {
+          await handleFollowBauCuaRematch(res.rematchRoomId, null);
+          return;
+        }
+        setErrorMessage(
+          res.error ||
+            'Không thể tạo bàn chơi lại Online. Đang mở sòng đấu với Bot AI...',
+        );
+        setActiveBauCuaRoom(null);
+        setActiveBauCuaLocal({
+          mode: activeBauCuaRoom.mode,
+          playerCount: Math.max(2, Math.min(8, activeBauCuaRoom.maxPlayers)),
+          playerName: resolvedPlayerName,
+          isGuest: !isAuthenticated,
+          playerId: viewerIdentityId,
+        });
+        setBauCuaSessionId((n) => n + 1);
+        return;
+      }
+
+      if (activeBauCuaLocal) {
+        setActiveBauCuaLocal({ ...activeBauCuaLocal, seed: undefined });
+        setBauCuaSessionId((n) => n + 1);
+      }
+    } finally {
+      setReplayingBauCua(false);
+    }
+  }, [
+    activeBauCuaLocal,
+    activeBauCuaRoom,
+    authToken,
+    handleFollowBauCuaRematch,
+    isAuthenticated,
+    replayingBauCua,
+    resolvedPlayerName,
+    setErrorMessage,
+    viewerIdentityId,
+  ]);
+
+  const bauCuaMyActorId = activeBauCuaRoom
+    ? (activeBauCuaRoom.myActorId ??
+      activeBauCuaRoom.players.find(
+        (p) => p.playerId && p.playerId === viewerIdentityId,
+      )?.id ??
+      activeBauCuaRoom.hostActorId)
+    : 'p1';
+
+  return {
+    activeBauCuaRoom,
+    activeBauCuaLocal,
+    bauCuaSessionId,
+    updatingBauCuaConfig,
+    replayingBauCua,
+    deletingBauCuaRoom,
+    inBauCuaWaitingLobby,
+    inBauCuaArena,
+    bauCuaMyActorId,
+    handleLaunchBauCuaSolo,
+    handleCreateBauCuaOnlineRoom,
+    handleJoinBauCuaOnlineRoom,
+    handleUpdateBauCuaLobbyConfig,
+    handleStartBauCuaLobbyMatch,
+    handleCloseBauCuaShell,
+    handleLeaveBauCuaLobby,
+    handleDeleteBauCuaLobby,
+    handleFollowBauCuaRematch,
+    handleRematchBauCua,
+    handleBauCuaRoomClosed,
+  };
+}

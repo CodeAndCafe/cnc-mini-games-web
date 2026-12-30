@@ -57,10 +57,16 @@ describe('Gunny II canonical catalogs and 24 bespoke WebP artworks', () => {
     assert.equal(GUNNY_WEAPONS.phao.baseDamage, 245);
     assert.equal(GUNNY_WEAPONS.phitieu.agility, 145);
     assert.equal(GUNNY_WEAPONS.ronglua.maxAngle, 70);
-    assert.equal(GUNNY_BOSSES.mathias.maxHp, 9600);
+    assert.equal(GUNNY_BOSSES.mathias.maxHp, 8200);
+    assert.equal(GUNNY_BOSSES.mathias.baseShieldHp, 650);
+    assert.equal(GUNNY_BOSSES.mathias.baseRageThreshold, 650);
     assert.deepEqual(GUNNY_BOSSES.mathias.phaseThresholds, [65, 30]);
-    assert.equal(GUNNY_BOSSES.frost_empress.maxHp, 10800);
-    assert.equal(GUNNY_BOSSES.sky_dragon.maxHp, 12500);
+    assert.equal(GUNNY_BOSSES.frost_empress.maxHp, 9200);
+    assert.equal(GUNNY_BOSSES.frost_empress.baseShieldHp, 720);
+    assert.equal(GUNNY_BOSSES.frost_empress.baseRageThreshold, 700);
+    assert.equal(GUNNY_BOSSES.sky_dragon.maxHp, 10600);
+    assert.equal(GUNNY_BOSSES.sky_dragon.baseShieldHp, 850);
+    assert.equal(GUNNY_BOSSES.sky_dragon.baseRageThreshold, 780);
 
     const publicDir = path.resolve(process.cwd(), 'public');
     const expectedUrls = [
@@ -484,7 +490,7 @@ describe('Gunny II v2 Boss Raids (5 Stages, 3-Phase Mathias, 5 PvE Modes, 1-4P) 
           if (activeBoss?.bossRageState === 'charging') {
             sawRageCharge = true;
             assert.ok(activeBoss.bossWeakPointRect);
-            assert.ok((activeBoss.bossRageThreshold ?? 0) >= 750);
+            assert.ok((activeBoss.bossRageThreshold ?? 0) >= 650);
             activeBoss.bossRageState = 'stunned';
             activeBoss.bossWeakPointRect = null;
           }
@@ -590,7 +596,7 @@ describe('Gunny II v2 Boss Raids (5 Stages, 3-Phase Mathias, 5 PvE Modes, 1-4P) 
         'scaled mathias',
       );
       const scale = getPartyBossScaling(squad);
-      assert.equal(boss.maxHp, Math.round(9600 * scale.hpMult));
+      assert.equal(boss.maxHp, Math.round(8200 * scale.hpMult));
       hpBySquad.push(boss.maxHp);
     }
     assert.ok(hpBySquad[3] > hpBySquad[2] && hpBySquad[2] > hpBySquad[1] && hpBySquad[1] > hpBySquad[0]);
@@ -607,7 +613,7 @@ describe('Gunny II v2 Boss Raids (5 Stages, 3-Phase Mathias, 5 PvE Modes, 1-4P) 
       seed: 601,
     });
     const nmBoss = mustFind(nm.actors.find((a) => a.playerType === 'boss'), 'nm boss');
-    assert.equal(nmBoss.maxHp, Math.round(9600 * 1.45));
+    assert.equal(nmBoss.maxHp, Math.round(8200 * 1.45));
     assert.deepEqual(nmBoss.bossPhaseThresholds, [75, 40]);
 
     // Boss Rush 5-wave transition: 1-indexed bossWaveIndex (1 -> 2) + team heals +40%
@@ -851,5 +857,192 @@ describe('Gunny II v2 Boss Raids (5 Stages, 3-Phase Mathias, 5 PvE Modes, 1-4P) 
       guidedFire.state.lastShotReplay?.projectiles[0]?.guidedLock,
       true,
     );
+  });
+
+  it('rebalances Boss 3/4/5, emits structured BossEvent hits & statusTicks, normalizes Go targetHits, and populates defeatReasonVi', () => {
+    // 1. Frost item copy must accurately describe +400 stagger progress (not instant interrupt)
+    const frostItem = mustFind(
+      GUNNY_ITEM_LIST.find((i) => i.id === 'frost'),
+      'frost item',
+    );
+    assert.ok(
+      frostItem.descVi.includes('400'),
+      `Frost item copy should specify +400 stagger progress, got: ${frostItem.descVi}`,
+    );
+
+    // 2. Burn DoT & Frozen skip emit structured statusTicks and update lastDamageReason
+    const burnMatch = createGunnyMatch({
+      mode: 'boss_raid',
+      bossId: 'mathias',
+      mapId: 'volcano',
+      playerName: 'Raider',
+      weaponId: 'luudan',
+      avatarId: 'knight',
+      seed: 707,
+    });
+    const raider = mustFind(
+      burnMatch.actors.find((a) => a.team === 1),
+      'raider',
+    );
+    const boss = mustFind(
+      burnMatch.actors.find((a) => a.playerType === 'boss'),
+      'mathias boss',
+    );
+    // Give raider Burn status, let boss step first if needed, then skip to advance to raider turn
+    raider.statuses.burnTurns = 2;
+    raider.statuses.burnDamage = 85;
+    raider.delay = 5;
+    boss.delay = 100;
+    burnMatch.activeActorId = boss.id;
+    const afterBossStep = stepGunnyBotOrBoss(burnMatch);
+    assert.equal(afterBossStep.acted, true);
+    const tickEvents = afterBossStep.state.statusTicks ?? [];
+    assert.ok(
+      tickEvents.some((t) => t.actorId === raider.id && t.kind === 'burn' && t.damage === 85),
+      'Expected Burn statusTick of 85 damage on next turn start',
+    );
+    const updatedRaider = mustFind(
+      afterBossStep.state.actors.find((a) => a.id === raider.id),
+      'updated raider',
+    );
+    assert.ok(updatedRaider.lastDamageReason, 'Expected lastDamageReason on damaged player');
+
+    // 3. Direct Boss skill (Mathias Flame Sweep) populates BossEvent.hits, sourceLabelVi, mechanicSummaryVi
+    const sweepMatch = createGunnyMatch({
+      mode: 'boss_raid',
+      bossId: 'mathias',
+      mapId: 'volcano',
+      playerName: 'Dodger',
+      weaponId: 'phao',
+      avatarId: 'knight',
+      seed: 708,
+    });
+    const sweepBoss = mustFind(
+      sweepMatch.actors.find((a) => a.playerType === 'boss'),
+      'sweep mathias',
+    );
+    const sweepHero = mustFind(
+      sweepMatch.actors.find((a) => a.team === 1),
+      'sweep hero',
+    );
+    sweepHero.x = 320; // Left half -> Mathias cycle 0 sweeps left side
+    sweepBoss.bossCycleIndex = 0;
+    sweepMatch.activeActorId = sweepBoss.id;
+    const sweepRes = stepGunnyBotOrBoss(sweepMatch);
+    assert.equal(sweepRes.acted, true);
+    const sweepEv = sweepRes.state.lastShotReplay?.bossEvents?.find(
+      (ev) => ev.kind === 'flame_sweep',
+    );
+    assert.ok(sweepEv, 'Expected Mathias cycle 0 to emit flame_sweep');
+    assert.ok(sweepEv.hits && sweepEv.hits.length > 0, 'Expected per-target hits on flame_sweep');
+    assert.equal(sweepEv.hits[0].damage, 300);
+    assert.ok(sweepEv.sourceLabelVi && sweepEv.mechanicSummaryVi);
+
+    // 4. Go backend wire compatibility: targetHits -> hits, statusTicks (displayName), shieldAbsorbed, staggerAdded, derived lastDamageReason
+    const rawWire = JSON.parse(JSON.stringify(sweepRes.state));
+    delete rawWire.actors[0].lastDamageReason;
+    rawWire.statusTicks = [
+      {
+        seq: 1,
+        turn: 2,
+        actorId: sweepHero.id,
+        displayName: sweepHero.displayName,
+        kind: 'frozen_skip',
+        damage: 0,
+        newHp: 700,
+        labelVi: 'Đóng Băng - Mất Lượt!',
+      },
+    ];
+    rawWire.lastShotReplay.bossEvents = [
+      {
+        kind: 'frost_nova',
+        label: 'Bão Tuyết',
+        sourceLabelVi: 'Bão Tuyết Đóng Băng',
+        mechanicSummaryVi: 'Nổ băng gây 400 ST + Đóng Băng 1 lượt',
+        targetHits: [
+          {
+            targetId: sweepHero.id,
+            damage: 400,
+            isCrit: false,
+            froze: true,
+            sourceLabelVi: 'Bão Tuyết Đóng Băng',
+            shieldAbsorbed: 120,
+            staggerAdded: 400,
+            rageInterrupted: true,
+            newHp: 500,
+            newX: 320,
+            newY: 460,
+          },
+        ],
+      },
+    ];
+    const normalizedWire = normalizeGunnyGameState(rawWire);
+    assert.ok(normalizedWire);
+    assert.equal(
+      normalizedWire.actors[0].lastDamageReason,
+      'Bão Tuyết Đóng Băng (-400 HP)',
+    );
+    assert.equal(normalizedWire.statusTicks?.length, 1);
+    assert.equal(normalizedWire.statusTicks?.[0].kind, 'frozen_skip');
+    assert.equal(
+      normalizedWire.statusTicks?.[0].actorName,
+      sweepHero.displayName,
+    );
+    const normEv = normalizedWire.lastShotReplay?.bossEvents?.[0];
+    assert.ok(normEv);
+    assert.equal(normEv.kind, 'frost_nova');
+    assert.equal(normEv.hits?.length, 1);
+    assert.equal(normEv.hits?.[0].damage, 400);
+    assert.equal(normEv.hits?.[0].shieldAbsorbed, 120);
+    assert.equal(normEv.hits?.[0].staggerAdded, 400);
+    assert.equal(normEv.hits?.[0].rageInterrupted, true);
+
+    // 5. Defeat summary exposes exact defeatReasonVi
+    const lostState = JSON.parse(JSON.stringify(sweepRes.state));
+    const lostHero = lostState.actors.find((a: { id: string }) => a.id === sweepHero.id);
+    lostHero.hp = 0;
+    lostHero.alive = false;
+    lostHero.lastDamageReason = 'Hạ gục bởi Quét Biển Lửa (-300 HP)';
+    lostState.phase = 'finished';
+    lostState.winnerTeam = 2;
+    const defeatSummary = computeGunnyMatchSummary(lostState, sweepHero.id, true);
+    assert.equal(defeatSummary.won, false);
+    assert.ok(
+      defeatSummary.defeatReasonVi &&
+        defeatSummary.defeatReasonVi.includes('Quét Biển Lửa'),
+      `Expected defeatReasonVi to mention Quét Biển Lửa, got: ${defeatSummary.defeatReasonVi}`,
+    );
+
+    // 6. Gunny Solo Rage Check preserves bossCycleIndex across Mathias, Frost Empress, and Sky Dragon (no Step 0 skill skip!)
+    for (const bossId of ['mathias', 'frost_empress', 'sky_dragon'] as const) {
+      const m = createGunnyMatch({
+        mode: 'boss_raid',
+        bossId,
+        mapId: bossId === 'frost_empress' ? 'icepeak' : 'volcano',
+        playerName: 'Checker',
+        weaponId: 'phao',
+        avatarId: 'knight',
+        seed: 808,
+      });
+      const b = mustFind(
+        m.actors.find((a) => a.playerType === 'boss'),
+        `boss ${bossId}`,
+      );
+      b.bossPhase = 2;
+      b.bossCycleIndex = 4; // Next step % 4 === 0 (Step 0!)
+      b.bossRageState = 'stunned';
+      m.activeActorId = b.id;
+      const stepRes = stepGunnyBotOrBoss(m);
+      assert.equal(stepRes.acted, true);
+      const bAfter = mustFind(
+        stepRes.state.actors.find((a) => a.id === b.id),
+        `boss after rage check ${bossId}`,
+      );
+      assert.equal(
+        bAfter.bossCycleIndex,
+        4,
+        `${bossId} Rage Check must preserve bossCycleIndex=4 so Step 0 skill fires next turn`,
+      );
+    }
   });
 });

@@ -242,34 +242,47 @@ export default function MobilePhonePreview({
         </p>
 
         <div className="grid flex-1 grid-cols-2 gap-1.5">
-          {MINIGAME_CATALOG.map((entry) => (
-            <div
-              key={entry.slug}
-              className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm"
-            >
-              <div className="relative h-[50px] w-full overflow-hidden bg-slate-900">
-                <img
-                  src={entry.heroBanner}
-                  alt={entry.titleVi}
-                  width={240}
-                  height={130}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute left-1.5 top-1 whitespace-nowrap rounded-full bg-slate-950/80 px-1.5 py-0.5 text-[7.5px] font-bold text-white backdrop-blur-sm">
-                  {entry.liveBadgeVi}
-                </span>
+          {MINIGAME_CATALOG.map((entry, idx) => {
+            const spanFull =
+              MINIGAME_CATALOG.length % 2 === 1 &&
+              idx === MINIGAME_CATALOG.length - 1;
+            return (
+              <div
+                key={entry.slug}
+                className={`flex overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm ${
+                  spanFull ? 'col-span-2 flex-row items-center' : 'flex-col'
+                }`}
+              >
+                <div
+                  className={`relative overflow-hidden bg-slate-900 ${
+                    spanFull
+                      ? 'h-[44px] w-[42%] shrink-0'
+                      : 'h-[40px] w-full'
+                  }`}
+                >
+                  <img
+                    src={entry.heroBanner}
+                    alt={entry.titleVi}
+                    width={240}
+                    height={130}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute left-1 top-1 whitespace-nowrap rounded-full bg-slate-950/80 px-1.5 py-0.5 text-[7px] font-bold text-white backdrop-blur-sm">
+                    {entry.liveBadgeVi}
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col justify-between px-1.5 py-1">
+                  <p className="line-clamp-1 text-[9px] font-extrabold leading-tight text-[var(--ink-primary)]">
+                    {entry.titleVi}
+                  </p>
+                  <p className="whitespace-nowrap text-[7.5px] font-semibold text-[var(--ink-secondary)]">
+                    {entry.playerRangeVi}
+                  </p>
+                </div>
               </div>
-              <div className="flex min-w-0 flex-1 flex-col justify-between px-1.5 py-1">
-                <p className="line-clamp-1 text-[9.5px] font-extrabold leading-tight text-[var(--ink-primary)]">
-                  {entry.titleVi}
-                </p>
-                <p className="whitespace-nowrap text-[8px] font-semibold text-[var(--ink-secondary)]">
-                  {entry.playerRangeVi}
-                </p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

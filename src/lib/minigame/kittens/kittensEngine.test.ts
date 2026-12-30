@@ -11,14 +11,20 @@ import {
   createKittensMatch,
   detectValidCombo,
   getDefaultKittensThemeForMode,
+  getExpectedKittensDeckSize,
   getKittensCardBackUrl,
   getKittensCardSpec,
+  getTotalDefuseCount,
   KITTENS_ALL_CARD_ART_FILES,
   KITTENS_ALL_CARD_CODES,
   KITTENS_ART_VERSION,
   KITTENS_AVATAR_LIST,
+  KITTENS_BOT_NAMES,
   KITTENS_EMOTE_LIST,
+  KITTENS_MAX_PLAYERS,
+  KITTENS_MIN_PLAYERS,
   KITTENS_MODE_LIST,
+  KITTENS_PLAYER_COUNT_OPTIONS,
   KITTENS_POSTER_URL,
   KITTENS_TABLE_THEME_LIST,
   makeKittensCard,
@@ -38,6 +44,7 @@ import type {
   KittensDifficulty,
   KittensMatchState,
   KittensMode,
+  KittensPlayerCount,
 } from '@/lib/minigame/kittens/types';
 import {
   buildMiniGameShareUrl,
@@ -46,6 +53,7 @@ import {
   MINIGAME_CATALOG,
   resolveMiniGameSearch,
 } from '@/lib/minigame/registry';
+import { verifyKittensResult } from '@/lib/minigame/verifier/verifyKittens';
 
 /**
  * Helper building a conservation-valid deterministic match state with exact hands,
@@ -53,7 +61,7 @@ import {
  */
 function buildControlledMatch(opts: {
   mode: KittensMode;
-  playerCount?: 2 | 3 | 4 | 5;
+  playerCount?: KittensPlayerCount;
   hands: Record<number, KittensCard[]>;
   drawPile: KittensCard[];
   discardPile?: KittensCard[];
@@ -130,7 +138,7 @@ function resolveNopeWindow(state: KittensMatchState): KittensMatchState {
 
 describe('Exploding Kittens Registry, Routing & Catalog Contracts', () => {
   it('registers kittens as 4th game while keeping ?room=CODE defaulting to monopoly', () => {
-    assert.equal(MINIGAME_CATALOG.length, 6);
+    assert.equal(MINIGAME_CATALOG.length, 7);
     assert.equal(isValidMiniGameSlug('kittens'), true);
     assert.equal(isValidMiniGameSlug('unknown'), false);
     assert.equal(
@@ -977,10 +985,56 @@ describe('Exploding Kittens Special Combos, Defuse, Imploding, Streaking & Curse
       id: 'room-1',
       roomCode: 'EK2026',
       mode: 'imploding',
-      maxPlayers: 4,
+      maxPlayers: 10,
       players: [{ displayName: 'HostCat', isHost: true, isAi: false }],
     });
     assert.equal(summary?.hostName, 'HostCat');
+    assert.equal(summary?.maxPlayers, 10);
+
+    const partySnap = normalizeKittensRoomSnapshot({
+      room: {
+        id: 'room-party-10',
+        roomCode: 'EK1010',
+        status: 'playing',
+        mode: 'chaos',
+        tableTheme: 'bomb_bunker',
+        maxPlayers: 10,
+        aiDifficulty: 'medium',
+        hostActorId: 'p1',
+        myActorId: 'p1',
+        players: Array.from({ length: 10 }, (_, idx) => ({
+          id: `p${idx + 1}`,
+          seatIndex: idx,
+          playerType: idx === 0 ? 'user' : 'bot',
+          displayName: idx === 0 ? 'HostCat' : `Bot ${idx}`,
+          avatarId: 'bomber',
+          isHost: idx === 0,
+          isAi: idx > 0,
+          ready: true,
+          connected: true,
+        })),
+        gameState: {
+          matchId: 'm-party-10',
+          mode: 'chaos',
+          phase: 'waiting_turn',
+          totalDeckSize: 180,
+          deckScale: 2,
+          isPartyPack: true,
+          drawPileCount: 100,
+          explodingRemaining: 12,
+          players: Array.from({ length: 10 }, (_, idx) => ({
+            id: `p${idx + 1}`,
+            alive: true,
+            hand: [],
+          })),
+        },
+        version: 2,
+      },
+    });
+    assert.equal(partySnap?.maxPlayers, 10);
+    assert.equal(partySnap?.gameState?.deckScale, 2);
+    assert.equal(partySnap?.gameState?.isPartyPack, true);
+    assert.equal(partySnap?.gameState?.totalDeckSize, 180);
 
     const lb = normalizeKittensLeaderboardPayload(
       {
@@ -1164,5 +1218,117 @@ describe('Exploding Kittens 300-Match Randomized Conservation Fuzz Suite', () =>
       totalSteps >= 3000,
       `Expected >= 3000 total fuzz steps, got ${totalSteps}`,
     );
+  });
+
+  it('supports Party Pack 6P-10P across Classic, Imploding, and Chaos with 2x deck scaling, 9 unique bots, full completion, and result verification', () => {
+    assert.equal(KITTENS_MIN_PLAYERS, 2);
+    assert.equal(KITTENS_MAX_PLAYERS, 10);
+    assert.deepEqual(KITTENS_PLAYER_COUNT_OPTIONS, [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(KITTENS_BOT_NAMES.length, 9);
+    assert.equal(new Set(KITTENS_BOT_NAMES).size, 9);
+
+    // Exact locked contract Party Pack x2 counts
+    assert.equal(buildKittensSafeBaseDeck('classic', 6).length, 92);
+    assert.equal(buildKittensSafeBaseDeck('imploding', 8).length, 130);
+    assert.equal(buildKittensSafeBaseDeck('chaos', 10).length, 156);
+    assert.equal(getTotalDefuseCount(6), 8);
+    assert.equal(getTotalDefuseCount(8), 10);
+    assert.equal(getTotalDefuseCount(10), 12);
+    assert.equal(getExpectedKittensDeckSize('classic', 6), 105);
+    assert.equal(getExpectedKittensDeckSize('imploding', 6), 143);
+    assert.equal(getExpectedKittensDeckSize('chaos', 6), 172);
+    assert.equal(getExpectedKittensDeckSize('classic', 10), 113);
+    assert.equal(getExpectedKittensDeckSize('imploding', 10), 151);
+    assert.equal(getExpectedKittensDeckSize('chaos', 10), 180);
+
+    const partyCounts: readonly KittensPlayerCount[] = [6, 8, 10];
+    const modes: readonly KittensMode[] = ['classic', 'imploding', 'chaos'];
+
+    for (const playerCount of partyCounts) {
+      for (const mode of modes) {
+        let state = createKittensMatch({
+          mode,
+          playerCount,
+          aiDifficulty: 'medium',
+          tableTheme: getDefaultKittensThemeForMode(mode),
+          avatarId: 'bomber',
+          playerName: 'PartyHost',
+          seed: 9000 + playerCount * 31 + modes.indexOf(mode),
+        });
+
+        assert.equal(state.players.length, playerCount);
+        assert.equal(state.deckScale, 2);
+        assert.equal(state.isPartyPack, true);
+        assert.equal(
+          state.totalDeckSize,
+          getExpectedKittensDeckSize(mode, playerCount),
+        );
+
+        const botNames = state.players.slice(1).map((p) => p.displayName);
+        assert.equal(
+          new Set(botNames).size,
+          playerCount - 1,
+          `Expected ${playerCount - 1} unique bot names in ${playerCount}P`,
+        );
+
+        if (mode === 'chaos') {
+          const allCards = [
+            ...state.drawPile,
+            ...state.players.flatMap((p) => p.hand),
+          ];
+          const streakingCount = allCards.filter(
+            (c) => c.code === 'streaking_kitten',
+          ).length;
+          const ekCount = allCards.filter(
+            (c) => c.code === 'exploding_kitten',
+          ).length;
+          const ikCount = allCards.filter(
+            (c) => c.code === 'imploding_kitten',
+          ).length;
+          assert.equal(streakingCount, 2);
+          assert.equal(ekCount, playerCount + 1);
+          assert.equal(ikCount, 1);
+        }
+
+        state.players[0].isAi = true;
+        state.players[0].aiDifficulty = 'medium';
+
+        let steps = 0;
+        let virtualNow = state.turnStartedAtMs + 100;
+        while (state.phase !== 'match_over' && steps < 2500) {
+          virtualNow += 500;
+          const stepRes = stepKittensAiTurn(state, virtualNow);
+          assert.equal(
+            stepRes.acted,
+            true,
+            `Party ${mode} ${playerCount}P stalled at step ${steps}: ${stepRes.error}`,
+          );
+          state = stepRes.state;
+          steps += 1;
+          const check = verifyKittensConservation(state);
+          assert.equal(
+            check.valid,
+            true,
+            `Party ${mode} ${playerCount}P conservation failed at step ${steps}: ${JSON.stringify(check)}`,
+          );
+        }
+
+        assert.equal(
+          state.phase,
+          'match_over',
+          `Party ${mode} ${playerCount}P did not finish within 2500 steps`,
+        );
+        assert.equal(state.standings.length, playerCount);
+
+        const verified = verifyKittensResult(state, { isOffline: true });
+        assert.equal(
+          verified.integrityPassed,
+          true,
+          `verifyKittensResult failed for ${mode} ${playerCount}P: ${JSON.stringify(verified.checks)}`,
+        );
+        assert.equal(verified.violations.length, 0);
+        assert.equal(verified.standings.length, playerCount);
+      }
+    }
   });
 });

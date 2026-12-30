@@ -21,14 +21,18 @@ import { useTranslation } from '@/lib/i18n/engine';
 import {
   type KittensDifficulty,
   type KittensMode,
+  type KittensPlayerCount,
   type KittensRoomPlayerSummary,
   type KittensRoomSnapshot,
   type KittensTableTheme,
   type UpdateKittensRoomConfigRequest,
+  getExpectedKittensDeckSize,
+  isKittensPartyPack,
   KITTENS_AVATAR_LIST,
   KITTENS_AVATARS,
   KITTENS_MODE_LIST,
   KITTENS_MODES,
+  KITTENS_PLAYER_COUNT_OPTIONS,
   KITTENS_TABLE_THEME_LIST,
   KITTENS_TABLE_THEMES,
 } from '@/lib/minigame/kittens';
@@ -139,6 +143,11 @@ export function KittensWaitingLobby({
     KITTENS_TABLE_THEMES[room.tableTheme] ?? KITTENS_TABLE_THEMES.cat_cafe;
 
   const emptySeatCount = Math.max(0, room.maxPlayers - room.players.length);
+  const partyPack = isKittensPartyPack(room.maxPlayers);
+  const expectedDeckSize = getExpectedKittensDeckSize(
+    room.mode,
+    room.maxPlayers,
+  );
 
   const scheduleTimeout = useManagedTimeouts();
 
@@ -200,6 +209,12 @@ export function KittensWaitingLobby({
                 <Timer className="h-3.5 w-3.5" aria-hidden="true" />
                 {room.turnTimeoutSec}s/lượt
               </span>
+              {partyPack ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1 text-xs font-black text-slate-950 shadow-sm">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  Party Pack x2 ({expectedDeckSize} lá)
+                </span>
+              ) : null}
             </div>
 
             <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
@@ -259,7 +274,7 @@ export function KittensWaitingLobby({
         </div>
       </section>
 
-      {/* 2-5 Seat Chibi Cat Grid */}
+      {/* 2-10 Seat Chibi Cat Grid */}
       <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-black uppercase tracking-wider text-[var(--ink-primary)]">
@@ -274,7 +289,12 @@ export function KittensWaitingLobby({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-2.5 sm:grid-cols-2',
+            partyPack ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+          )}
+        >
           {room.players.map((p) => (
             <SeatCard key={p.id} player={p} isMe={p.id === myActorId} />
           ))}
@@ -346,14 +366,14 @@ export function KittensWaitingLobby({
                 aria-label="Số người tối đa"
                 onChange={(e) =>
                   onUpdateConfig({
-                    maxPlayers: Number(e.target.value) as 2 | 3 | 4 | 5,
+                    maxPlayers: Number(e.target.value) as KittensPlayerCount,
                   })
                 }
                 className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-bold text-[var(--ink-primary)]"
               >
-                {([2, 3, 4, 5] as const).map((cnt) => (
+                {KITTENS_PLAYER_COUNT_OPTIONS.map((cnt) => (
                   <option key={cnt} value={cnt}>
-                    {cnt} ghế
+                    {cnt} ghế{cnt >= 6 ? ' (Party x2)' : ''}
                   </option>
                 ))}
               </select>

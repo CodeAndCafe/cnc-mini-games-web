@@ -10,6 +10,7 @@ import type {
   CreateGunnyRoomRequest,
   GunnyAction,
   GunnyLeaderboardFilter,
+  GunnyLeaderboardModeFilter,
   GunnyLeaderboardResponse,
   GunnyLeaderboardSort,
   GunnyMatchHistoryItem,
@@ -315,12 +316,15 @@ export async function deleteGunnyRoom(
 export async function getGunnyLeaderboard(
   params?: {
     filter?: GunnyLeaderboardFilter;
+    mode?: GunnyLeaderboardModeFilter;
     sort?: GunnyLeaderboardSort;
+    search?: string;
     limit?: number;
     offset?: number;
   } & GunnyApiCallOptions,
 ): Promise<{ data: GunnyLeaderboardResponse; offline: boolean }> {
   const filter: GunnyLeaderboardFilter = params?.filter ?? 'all';
+  const mode: GunnyLeaderboardModeFilter = params?.mode ?? 'all';
   const sort: GunnyLeaderboardSort = params?.sort ?? 'elo';
   const limit = params?.limit ?? 20;
   const offset = params?.offset ?? 0;
@@ -331,6 +335,8 @@ export async function getGunnyLeaderboard(
     limit: String(limit),
     offset: String(offset),
   });
+  if (mode !== 'all') qs.set('mode', mode);
+  if (params?.search?.trim()) qs.set('search', params.search.trim());
 
   const res = await arcadeFetch(
     `${GUNNY_API_BASE}/leaderboard?${qs.toString()}`,

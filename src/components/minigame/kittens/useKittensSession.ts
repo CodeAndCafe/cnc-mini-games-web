@@ -8,9 +8,11 @@ import {
   type KittensDifficulty,
   type KittensLocalLaunchConfig,
   type KittensMode,
+  type KittensPlayerCount,
   type KittensRoomSnapshot,
   type KittensTableTheme,
   type UpdateKittensRoomConfigRequest,
+  clampKittensPlayerCount,
   createKittensRoom,
   deleteKittensRoom,
   getDefaultKittensThemeForMode,
@@ -32,7 +34,7 @@ import {
 
 export interface KittensSoloLaunchRequest {
   mode: KittensMode;
-  playerCount: 2 | 3 | 4 | 5;
+  playerCount: KittensPlayerCount;
   aiDifficulty: KittensDifficulty;
   tableTheme: KittensTableTheme;
   avatarId: KittensAvatarId;
@@ -41,7 +43,7 @@ export interface KittensSoloLaunchRequest {
 
 export interface KittensOnlineCreateRequest {
   mode: KittensMode;
-  maxPlayers: 2 | 3 | 4 | 5;
+  maxPlayers: KittensPlayerCount;
   tableTheme: KittensTableTheme;
   avatarId: KittensAvatarId;
   aiDifficulty: KittensDifficulty;
@@ -433,13 +435,9 @@ export function useKittensSession({
         setActiveKittensRoom(null);
         setActiveKittensLocal({
           mode: activeKittensRoom.mode,
-          playerCount: Math.max(
-            2,
-            Math.min(
-              5,
-              activeKittensRoom.players.length || activeKittensRoom.maxPlayers,
-            ),
-          ) as 2 | 3 | 4 | 5,
+          playerCount: clampKittensPlayerCount(
+            activeKittensRoom.players.length || activeKittensRoom.maxPlayers,
+          ),
           aiDifficulty: activeKittensRoom.aiDifficulty,
           tableTheme: activeKittensRoom.tableTheme,
           avatarId: kittensAvatar,

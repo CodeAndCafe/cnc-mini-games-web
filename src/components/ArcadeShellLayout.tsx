@@ -297,7 +297,7 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
           <span>
             Code &amp; Cafe Mini-Games Arcade · Ai Là Tỷ Phú? · Gunny II HD ·
             UNO Studio-HD · Mèo Nổ Đại Chiến HD · Đặt Boom Đại Chiến HD · Cờ Cá
-            Ngựa HD
+            Ngựa HD · Bầu Cua Tôm Cá 3D
           </span>
           <span aria-hidden="true" className="hidden sm:inline">
             ·

@@ -452,6 +452,7 @@ export function KittensTargetPickerModal({
   onCancel: () => void;
 }) {
   if (!open) return null;
+  const useTwoCol = targets.length >= 5;
 
   return (
     <div
@@ -462,7 +463,10 @@ export function KittensTargetPickerModal({
       onClick={onCancel}
     >
       <div
-        className="ek-modal-card ek-modal-card--compact"
+        className={cn(
+          'ek-modal-card',
+          useTwoCol ? 'ek-modal-card--wide' : 'ek-modal-card--compact',
+        )}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="ek-modal-badge ek-modal-badge--amber">
@@ -472,7 +476,14 @@ export function KittensTargetPickerModal({
         <h3 className="ek-modal-title mt-2">{title}</h3>
         <p className="ek-modal-sub">{subtitle}</p>
 
-        <div className="mt-4 space-y-2.5">
+        <div
+          className={cn(
+            'mt-4',
+            useTwoCol
+              ? 'grid max-h-[52vh] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2'
+              : 'space-y-2.5',
+          )}
+        >
           {targets.map((opp) => {
             const av = KITTENS_AVATARS[opp.avatarId] ?? KITTENS_AVATARS.bomber;
             return (
@@ -482,24 +493,24 @@ export function KittensTargetPickerModal({
                 onClick={() => onSelectTarget(opp.id)}
                 className="ek-target-option"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <img
                     src={av.imageUrl}
                     alt={opp.displayName}
                     width={44}
                     height={44}
-                    className="h-11 w-11 rounded-xl border border-white/20 object-cover"
+                    className="h-11 w-11 shrink-0 rounded-xl border border-white/20 object-cover"
                   />
-                  <div className="text-left">
-                    <p className="text-sm font-black text-white">
+                  <div className="min-w-0 text-left">
+                    <p className="truncate text-sm font-black text-white">
                       {opp.displayName}
                     </p>
-                    <p className="text-[11px] text-slate-300">
+                    <p className="truncate text-[11px] text-slate-300">
                       {opp.isBlind ? 'Đang bị Bịt Mắt' : av.nameVi}
                     </p>
                   </div>
                 </div>
-                <span className="font-mono rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-slate-950">
+                <span className="font-mono shrink-0 rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-slate-950">
                   {opp.cardCount} lá
                 </span>
               </button>

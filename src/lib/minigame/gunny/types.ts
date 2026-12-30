@@ -1,3 +1,4 @@
+import type { RankTierInfo } from '@/lib/minigame/shared/rankTier';
 import type {
   GameResultEnvelope,
   MatchOutcome,
@@ -77,9 +78,28 @@ export type GunnyMinionKind =
   | 'ice_golem'
   | 'flame_drake';
 
-export type GunnyLeaderboardFilter = 'all' | 'member' | 'guest';
+export type GunnyLeaderboardFilter = 'all' | 'member' | 'registered' | 'guest';
 
-export type GunnyLeaderboardSort = 'elo' | 'wins' | 'boss_clears' | 'pit_kos';
+export type GunnyLeaderboardModeFilter =
+  | 'all'
+  | 'solo_pvp'
+  | 'online_pvp'
+  | 'boss_raid'
+  | 'boss_rush'
+  | 'nightmare'
+  | 'chaos_mutator'
+  | 'timed_raid'
+  | 'pvp_2v2'
+  | 'pvp_4p_ffa';
+
+export type GunnyLeaderboardSort =
+  | 'elo'
+  | 'wins'
+  | 'boss_clears'
+  | 'pit_kos'
+  | 'best_score'
+  | 'total_kills'
+  | 'best_streak';
 
 export const GUNNY_TEAM_COLORS: Record<GunnyTeam, string> = {
   1: '#38bdf8',
@@ -326,6 +346,7 @@ export interface GunnyActorState {
   maxHp: number;
   alive: boolean;
   koReason?: 'damage' | 'abyss' | 'wipe' | 'self_destruct';
+  lastDamageReason?: string;
   grade: number;
   baseDamage: number;
   baseGuard: number;
@@ -373,6 +394,11 @@ export interface GunnyShotHit {
   targetId: string;
   damage: number;
   isCrit: boolean;
+  reason?: string;
+  sourceLabelVi?: string;
+  shieldAbsorbed?: number;
+  staggerAdded?: number;
+  rageInterrupted?: boolean;
   thawed?: boolean;
   froze?: boolean;
   burned?: boolean;
@@ -384,6 +410,15 @@ export interface GunnyShotHit {
   newHp: number;
   newX: number;
   newY: number;
+}
+
+export interface GunnyStatusTickEvent {
+  actorId: string;
+  actorName: string;
+  kind: 'burn' | 'frozen_skip';
+  damage: number;
+  newHp: number;
+  labelVi: string;
 }
 
 export type GunnyBallStyle =
@@ -420,6 +455,11 @@ export type GunnyBossEventKind =
   | 'laser_beam'
   | 'flame_sweep'
   | 'magma_shield'
+  | 'cryo_shield'
+  | 'dragon_shield'
+  | 'frost_nova'
+  | 'shield_break'
+  | 'minion_melee'
   | 'seal_curse'
   | 'rage_charge'
   | 'rage_interrupt'
@@ -439,6 +479,11 @@ export type GunnyBossEventKind =
 export interface GunnyBossEvent {
   kind: GunnyBossEventKind;
   label: string;
+  hazardKind?: GunnyHazardZone['kind'];
+  reason?: string;
+  sourceLabelVi?: string;
+  mechanicSummaryVi?: string;
+  hits?: GunnyShotHit[];
   x?: number;
   y?: number;
   damage?: number;
@@ -467,6 +512,7 @@ export interface GunnyShotReplay {
   windBefore: number;
   projectiles: GunnyProjectileReplay[];
   bossEvents?: GunnyBossEvent[];
+  statusTicks?: GunnyStatusTickEvent[];
 }
 
 export interface GunnyBattleLogEntry {
@@ -506,6 +552,7 @@ export interface GunnyGameState {
   raidTurnLimit?: number;
   raidTurnsUsed?: number;
   lastShotReplay: GunnyShotReplay | null;
+  statusTicks?: GunnyStatusTickEvent[];
   bossBannerAlert?: string | null;
   winnerTeam: GunnyTeam | null;
   winnerActorId: string | null;
@@ -605,13 +652,22 @@ export interface GunnyLeaderboardEntry {
   playerId: string;
   displayName: string;
   eloRating: number;
+  peakElo?: number;
   gamesPlayed: number;
   wins: number;
+  losses?: number;
+  winRate?: number;
+  currentStreak?: number;
+  bestStreak?: number;
   bossClears: number;
+  bossRushClears?: number;
+  pvpWins?: number;
+  totalKills?: number;
   totalDamage: number;
   pitKos: number;
   bestHit: number;
   bestScore: number;
+  rankTier?: RankTierInfo;
   updatedAt?: string;
 }
 
@@ -682,6 +738,7 @@ export interface GunnyMatchFinishSummary {
   eloDelta: number;
   totalTurns: number;
   isOffline: boolean;
+  defeatReasonVi?: string;
   standings?: GunnyFinishStandingRow[];
   verifiedResult?: GameResultEnvelope | null;
 }

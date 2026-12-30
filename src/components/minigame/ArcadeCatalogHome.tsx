@@ -3,6 +3,7 @@
 import { ArrowRight, Gamepad2, Sparkles, Trophy, Users } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 
+import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
   type MiniGameCatalogEntry,
   type MiniGameCategory,
@@ -10,6 +11,8 @@ import {
   MINIGAME_CATALOG,
 } from '@/lib/minigame/registry';
 import { cn } from '@/lib/utils';
+
+import { ArcadeGlobalLeaderboard } from '@/components/minigame/ArcadeGlobalLeaderboard';
 
 type CatalogFilterId = 'all' | MiniGameCategory;
 
@@ -66,9 +69,26 @@ function getToneClasses(tone: MiniGameCatalogEntry['accentTone']) {
 
 export interface ArcadeCatalogHomeProps {
   onSelectGame: (slug: MiniGameSlug) => void;
+  onOpenGameLeaderboard?: (slug: MiniGameSlug) => void;
+  authToken?: string;
+  isAuthenticated?: boolean;
+  username?: string;
+  guestProfile?: GuestProfile | null;
+  leaderboardRefreshKey?: number;
+  initialView?: 'games' | 'leaderboard';
 }
 
-export function ArcadeCatalogHome({ onSelectGame }: ArcadeCatalogHomeProps) {
+export function ArcadeCatalogHome({
+  onSelectGame,
+  onOpenGameLeaderboard,
+  authToken,
+  isAuthenticated = false,
+  username,
+  guestProfile = null,
+  leaderboardRefreshKey = 0,
+  initialView = 'games',
+}: ArcadeCatalogHomeProps) {
+  const [view, setView] = useState<'games' | 'leaderboard'>(initialView);
   const [filter, setFilter] = useState<CatalogFilterId>('all');
 
   const counts = useMemo(() => {
@@ -131,55 +151,107 @@ export function ArcadeCatalogHome({ onSelectGame }: ArcadeCatalogHomeProps) {
               />
               <span>Solo AI &amp; PvP Online</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-1.5">
-              <Trophy
-                className="h-3.5 w-3.5 text-sky-500"
-                aria-hidden="true"
-              />
+            <button
+              type="button"
+              onClick={() => setView('leaderboard')}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-300"
+            >
+              <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Bảng Vàng ELO</span>
-            </span>
+            </button>
           </div>
         </div>
 
-        <div
-          role="group"
-          aria-label="Lọc danh sách trò chơi theo thể loại"
-          className="relative mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4"
-        >
-          {CATALOG_FILTERS.map((item) => {
-            const active = filter === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFilter(item.id)}
-                className={cn(
-                  'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-extrabold transition',
-                  active
-                    ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-sm'
-                    : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:border-amber-500/50',
-                )}
-              >
-                <span>{item.labelVi}</span>
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 py-0.5 text-[10px] font-black',
-                    active
-                      ? 'bg-slate-950/15 text-slate-950'
-                      : 'bg-[var(--surface-card)] text-[var(--ink-secondary)]',
-                  )}
-                >
-                  {counts[item.id]}
-                </span>
-              </button>
-            );
-          })}
+        <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+          <div
+            role="tablist"
+            aria-label="Chuyển giữa danh sách trò chơi và Bảng Vàng Tổng"
+            className="inline-flex items-center gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'games'}
+              onClick={() => setView('games')}
+              className={cn(
+                'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 text-xs font-black transition',
+                view === 'games'
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
+              )}
+            >
+              <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+              <span>Khám Phá {MINIGAME_CATALOG.length} Game</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'leaderboard'}
+              onClick={() => setView('leaderboard')}
+              className={cn(
+                'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 text-xs font-black transition',
+                view === 'leaderboard'
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
+              )}
+            >
+              <Trophy className="h-4 w-4" aria-hidden="true" />
+              <span>Bảng Vàng Tổng</span>
+            </button>
+          </div>
+
+          {view === 'games' ? (
+            <div
+              role="group"
+              aria-label="Lọc danh sách trò chơi theo thể loại"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {CATALOG_FILTERS.map((item) => {
+                const active = filter === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFilter(item.id)}
+                    className={cn(
+                      'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-extrabold transition',
+                      active
+                        ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-sm'
+                        : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:border-amber-500/50',
+                    )}
+                  >
+                    <span>{item.labelVi}</span>
+                    <span
+                      className={cn(
+                        'rounded-full px-1.5 py-0.5 text-[10px] font-black',
+                        active
+                          ? 'bg-slate-950/15 text-slate-950'
+                          : 'bg-[var(--surface-card)] text-[var(--ink-secondary)]',
+                      )}
+                    >
+                      {counts[item.id]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       </div>
 
-      {/* Balanced 3x2 Responsive Game Catalog Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {view === 'leaderboard' ? (
+        <ArcadeGlobalLeaderboard
+          authToken={authToken}
+          isAuthenticated={isAuthenticated}
+          username={username}
+          guestProfile={guestProfile}
+          refreshTrigger={leaderboardRefreshKey}
+          onOpenGameLeaderboard={onOpenGameLeaderboard ?? onSelectGame}
+          onBackToGames={() => setView('games')}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visibleGames.map((entry) => {
           const tone = getToneClasses(entry.accentTone);
           return (
@@ -265,7 +337,8 @@ export function ArcadeCatalogHome({ onSelectGame }: ArcadeCatalogHomeProps) {
             </button>
           );
         })}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

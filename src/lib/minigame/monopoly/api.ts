@@ -21,6 +21,7 @@ import type {
   LeaderboardRuleFilter,
   LeaderboardSort,
   MatchHistoryItem,
+  MonopolyLeaderboardMode,
   RoomSnapshot,
   TokenId,
 } from '@/lib/minigame/monopoly/types';
@@ -334,13 +335,16 @@ export async function fetchMonopolyLeaderboard(
   params?: {
     filter?: LeaderboardFilter;
     ruleMode?: LeaderboardRuleFilter;
+    mode?: MonopolyLeaderboardMode;
     sort?: LeaderboardSort;
+    search?: string;
     limit?: number;
     offset?: number;
   } & ApiCallOptions,
 ): Promise<{ data: LeaderboardResponse; offline: boolean }> {
   const filter: LeaderboardFilter = params?.filter ?? 'all';
   const ruleMode: LeaderboardRuleFilter = params?.ruleMode ?? 'official';
+  const mode: MonopolyLeaderboardMode = params?.mode ?? 'all';
   const sort: LeaderboardSort = params?.sort ?? 'elo';
   const limit = params?.limit ?? 25;
   const offset = params?.offset ?? 0;
@@ -352,6 +356,8 @@ export async function fetchMonopolyLeaderboard(
     limit: String(limit),
     offset: String(offset),
   });
+  if (mode !== 'all') qs.set('mode', mode);
+  if (params?.search?.trim()) qs.set('search', params.search.trim());
 
   const res = await arcadeFetch(
     `${API_BASE_PATH}/monopoly/leaderboard?${qs.toString()}`,

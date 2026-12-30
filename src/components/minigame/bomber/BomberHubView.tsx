@@ -361,6 +361,7 @@ export function BomberHubView({
           username={username}
           guestProfile={guestProfile}
           refreshKey={leaderboardRefreshKey}
+          onStartQuickPlay={() => onTabChange('lobby')}
         />
       ) : activeTab === 'rules' ? (
         <BomberRulesSection />

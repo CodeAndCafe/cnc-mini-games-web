@@ -75,18 +75,26 @@ export function executeBossTurn(
   ) {
     const slamDmg =
       bossId === 'sky_dragon'
-        ? 620
+        ? 420
         : bossId === 'frost_empress'
-          ? 560
+          ? 390
           : bossId === 'mathias'
-            ? 540
+            ? 380
             : bossId === 'gulu_king'
-              ? 460
-              : 410;
-    const hit = dealDirectBossDamage(state, boss, closePlayer, slamDmg);
+              ? 400
+              : 360;
+    const hit = dealDirectBossDamage(state, boss, closePlayer, slamDmg, {
+      reason: 'proximity_slam',
+      sourceLabelVi: 'Cận Chiến Boss',
+    });
+    const summary = `${boss.displayName} tung Cận Chiến Trừng Phạt vào ${closePlayer.displayName} (-${hit.damage} HP vì đứng quá gần)!`;
     bossEvents.push({
       kind: 'proximity_slam',
-      label: `${boss.displayName} tung Cận Chiến Trừng Phạt vào ${closePlayer.displayName} (-${hit.damage} HP)!`,
+      reason: 'proximity_slam',
+      sourceLabelVi: 'Cận Chiến Boss',
+      mechanicSummaryVi: summary,
+      hits: [hit],
+      label: summary,
       x: closePlayer.x,
       y: closePlayer.y - 30,
       radius: 90,
@@ -96,12 +104,7 @@ export function executeBossTurn(
       sfxCue: 'boss_quake_heavy',
     });
     state.bossBannerAlert = `${boss.displayName}: Đừng lại quá gần! (-${hit.damage} HP)`;
-    pushBattleLog(
-      state,
-      'boss',
-      `${boss.displayName} tung đòn cận chiến trừng phạt ${closePlayer.displayName} (-${hit.damage} HP)!`,
-      boss.id,
-    );
+    pushBattleLog(state, 'boss', summary, boss.id);
   } else if (aliveAfterHazards.length > 0) {
     const args = {
       state,
@@ -189,12 +192,18 @@ export function executeMinionTurn(
       const hit = dealDirectBossDamage(state, minion, nearest, minion.baseDamage, {
         burnTurns: 1,
         burnDamage: 85,
+        reason: 'bombling_explode',
+        sourceLabelVi: 'Bom Cảm Tử',
       });
       minion.hp = 0;
       minion.alive = false;
       minion.koReason = 'self_destruct';
       bossEvents.push({
         kind: 'bombling_explode',
+        reason: 'bombling_explode',
+        sourceLabelVi: 'Bom Cảm Tử',
+        mechanicSummaryVi: `${minion.displayName} kích nổ cảm tử vào ${nearest.displayName} (-${hit.damage} HP)!`,
+        hits: [hit],
         label: `${minion.displayName} kích nổ cảm tử vào ${nearest.displayName} (-${hit.damage} HP)!`,
         x: minion.x,
         y: minion.y - 20,
@@ -211,9 +220,16 @@ export function executeMinionTurn(
         minion.id,
       );
     } else if (dist <= 95) {
-      const hit = dealDirectBossDamage(state, minion, nearest, minion.baseDamage);
+      const hit = dealDirectBossDamage(state, minion, nearest, minion.baseDamage, {
+        reason: 'minion_melee',
+        sourceLabelVi: minion.displayName,
+      });
       bossEvents.push({
-        kind: 'proximity_slam',
+        kind: 'minion_melee',
+        reason: 'minion_melee',
+        sourceLabelVi: minion.displayName,
+        mechanicSummaryVi: `${minion.displayName} cận chiến ${nearest.displayName} (-${hit.damage} HP)!`,
+        hits: [hit],
         label: `${minion.displayName} tấn công ${nearest.displayName} (-${hit.damage} HP)!`,
         x: nearest.x,
         y: nearest.y - 25,
@@ -222,6 +238,12 @@ export function executeMinionTurn(
         intensity: 'normal',
         sfxCue: 'explosion_crater',
       });
+      pushBattleLog(
+        state,
+        'boss',
+        `${minion.displayName} cận chiến ${nearest.displayName} (-${hit.damage} HP)!`,
+        minion.id,
+      );
     } else if (minion.minionKind !== 'bombling') {
       projectiles = fireBossBallisticSalvo({
         state,

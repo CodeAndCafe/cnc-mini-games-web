@@ -1,3 +1,4 @@
+import type { RankTierInfo } from '@/lib/minigame/shared/rankTier';
 import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
 
 export type UnoMode = 'classic' | 'party' | 'no_mercy';
@@ -69,7 +70,16 @@ export type UnoActionType =
 
 export type UnoLeaderboardModeFilter = 'all' | UnoMode;
 
-export type UnoLeaderboardFilter = 'all' | 'member' | 'guest';
+export type UnoLeaderboardFilter = 'all' | 'member' | 'registered' | 'guest';
+
+export type UnoLeaderboardSort =
+  | 'elo'
+  | 'wins'
+  | 'no_mercy_wins'
+  | 'uno_catches'
+  | 'mercy_kos'
+  | 'best_round_score'
+  | 'best_streak';
 
 export interface UnoCard {
   id: string;
@@ -356,6 +366,7 @@ export interface UnoLeaderboardEntry {
   matchesPlayed: number;
   wins: number;
   losses: number;
+  winRate?: number;
   classicWins: number;
   partyWins: number;
   noMercyWins: number;
@@ -365,6 +376,7 @@ export interface UnoLeaderboardEntry {
   totalPoints: number;
   currentStreak: number;
   bestStreak: number;
+  rankTier?: RankTierInfo;
   lastPlayedAt?: string;
 }
 

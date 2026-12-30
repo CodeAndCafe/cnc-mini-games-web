@@ -86,7 +86,11 @@ export class GunnyParticleSystem {
   public popups: GunnyFloatingPopup[] = [];
   public ambient: GunnyAmbientMote[] = [];
   public powBanner: GunnyBannerFlash | null = null;
-  public bossBanner: GunnyBannerFlash | null = null;
+  public bossBannerQueue: GunnyBannerFlash[] = [];
+
+  public get bossBanner(): GunnyBannerFlash | null {
+    return this.bossBannerQueue[0] ?? null;
+  }
 
   constructor() {
     this.initAmbient();
@@ -118,13 +122,19 @@ export class GunnyParticleSystem {
   }
 
   public triggerBossBanner(title: string, subtitle: string, color = '#ef4444'): void {
-    this.bossBanner = {
+    const tail = this.bossBannerQueue[this.bossBannerQueue.length - 1];
+    if (tail && tail.title === title && tail.subtitle === subtitle) return;
+    if (this.bossBannerQueue.length >= 5) {
+      this.bossBannerQueue.shift();
+    }
+    const duration = this.bossBannerQueue.length > 0 ? 1.2 : 1.45;
+    this.bossBannerQueue.push({
       title,
       subtitle,
       color,
-      life: 1.5,
-      maxLife: 1.5,
-    };
+      life: duration,
+      maxLife: duration,
+    });
   }
 
   public spawnPopup(
@@ -397,9 +407,12 @@ export class GunnyParticleSystem {
       this.powBanner.life -= dt;
       if (this.powBanner.life <= 0) this.powBanner = null;
     }
-    if (this.bossBanner) {
-      this.bossBanner.life -= dt;
-      if (this.bossBanner.life <= 0) this.bossBanner = null;
+    const currentBossBanner = this.bossBannerQueue[0];
+    if (currentBossBanner) {
+      currentBossBanner.life -= dt;
+      if (currentBossBanner.life <= 0) {
+        this.bossBannerQueue.shift();
+      }
     }
 
     // Update ambient atmosphere particles

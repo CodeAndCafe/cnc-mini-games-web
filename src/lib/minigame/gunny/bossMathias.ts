@@ -38,17 +38,20 @@ function queueMeteorTelegraphs(
       y: ty,
       radius: 76,
       turnsLeft: 1,
-      damage: 520,
+      damage: 420,
       ownerId: boss.id,
       label: 'Thiên Thạch Mathias',
     });
     bossEvents.push({
       kind: 'telegraph',
-      label: `Cảnh báo Thiên Thạch rơi tại x=${tx}! Di chuyển hoặc Bay để né!`,
+      hazardKind: 'meteor',
+      sourceLabelVi: 'Thiên Thạch Mathias',
+      mechanicSummaryVi: `Thiên Thạch khóa mục tiêu x=${tx} (-420 HP & đào hố) sau 1 lượt!`,
+      label: `Cảnh báo Thiên Thạch rơi tại x=${tx} (-420 HP)! Di chuyển hoặc Bay để né!`,
       x: tx,
       y: ty,
       radius: 76,
-      damage: 520,
+      damage: 420,
       intensity: 'heavy',
       sfxCue: 'boss_telegraph',
     });
@@ -70,31 +73,46 @@ function executeSmartFlameSweep(
   boss.bossSweepSide = sweepSide;
   const swept = sweepSide === -1 ? leftPlayers : rightPlayers;
   const hitIds: string[] = [];
+  const sweepHits = [];
   for (const p of swept) {
-    dealDirectBossDamage(state, boss, p, 380, {
+    const hit = dealDirectBossDamage(state, boss, p, 300, {
       burnTurns: 2,
-      burnDamage: 110,
+      burnDamage: 85,
+      reason: 'flame_sweep',
+      sourceLabelVi: 'Quét Biển Lửa',
     });
     hitIds.push(p.id);
+    sweepHits.push(hit);
   }
   const sideLabel =
     sweepSide === -1 ? 'Cánh Trái (x <= 640)' : 'Cánh Phải (x > 640)';
+  const maxSweepDmg = sweepHits.reduce((m, h) => Math.max(m, h.damage), 300);
+  const summary = `Mathias Quét Biển Lửa ${sideLabel}! (${
+    swept.length > 0
+      ? `-${maxSweepDmg} HP + Thiêu Đốt 2L x 85!`
+      : 'Đội né hoàn hảo!'
+  })`;
   bossEvents.push({
     kind: 'flame_sweep',
-    label: `Mathias Quét Biển Lửa ${sideLabel}! (${swept.length > 0 ? '-380 HP + Thiêu Đốt 2 lượt!' : 'Đội né hoàn hảo!'})`,
+    hazardKind: 'flame_sweep',
+    reason: 'flame_sweep',
+    sourceLabelVi: 'Quét Biển Lửa',
+    mechanicSummaryVi: summary,
+    hits: sweepHits,
+    label: summary,
     x: sweepSide === -1 ? 320 : 940,
     y: 460,
     width: sweepSide === -1 ? 640 : 620,
-    damage: 380,
+    damage: maxSweepDmg,
     targetIds: hitIds,
     intensity: 'heavy',
     sfxCue: 'fire_dragon',
   });
-  state.bossBannerAlert = `Mathias Quét Biển Lửa ${sideLabel}! Dùng Bay sang vùng an toàn!`;
+  state.bossBannerAlert = `Mathias Quét Biển Lửa ${sideLabel} (-${maxSweepDmg} HP + Đốt 2L)!`;
   pushBattleLog(
     state,
     'boss',
-    `Mathias quét Biển Lửa ${sideLabel}, thiêu đốt ${swept.length} xạ thủ!`,
+    `Mathias quét Biển Lửa ${sideLabel}, thiêu đốt ${swept.length} xạ thủ (-${maxSweepDmg} HP)!`,
     boss.id,
   );
 }
@@ -168,36 +186,44 @@ function resolveCalamityCharge(
   const hitIds: string[] = [];
   const blastHits = [];
   for (const p of players) {
-    const hit = dealDirectBossDamage(state, boss, p, 1350, {
+    const hit = dealDirectBossDamage(state, boss, p, 1050, {
       thawOnly: true,
       burnTurns: 2,
-      burnDamage: 120,
+      burnDamage: 85,
       koReason: 'wipe',
+      reason: 'rage_wipe',
+      sourceLabelVi: 'Vương Miện Hủy Diệt',
     });
     hitIds.push(p.id);
     blastHits.push(hit);
-    const cleared = terrain.digCrater(p.x, p.y, 44);
+    const cleared = terrain.digCrater(p.x, p.y, 38);
     if (cleared > 0) {
-      state.craters.push({ x: Math.round(p.x), y: Math.round(p.y), radius: 44 });
+      state.craters.push({ x: Math.round(p.x), y: Math.round(p.y), radius: 38 });
     }
   }
   settleActorsAfterBlast(state, terrain, boss, blastHits);
+  const maxWipeDmg = blastHits.reduce((m, h) => Math.max(m, h.damage), 1050);
+  const wipeSummary = `VƯƠNG MIỆN HỦY DIỆT KHAI HỎA! Không ngắt kịp tụ lực (-${maxWipeDmg.toLocaleString('vi-VN')} HP + Thiêu Đốt)!`;
   bossEvents.push({
     kind: 'rage_wipe',
-    label: 'VƯƠNG MIỆN HỦY DIỆT KHAI HỎA! Gây -1.350 HP & xé nát địa hình toàn bản đồ!',
+    reason: 'rage_wipe',
+    sourceLabelVi: 'Vương Miện Hủy Diệt',
+    mechanicSummaryVi: wipeSummary,
+    hits: blastHits,
+    label: wipeSummary,
     x: 780,
     y: 420,
     radius: 420,
-    damage: 1350,
+    damage: maxWipeDmg,
     targetIds: hitIds,
     intensity: 'ultimate',
     sfxCue: 'boss_quake_heavy',
   });
-  state.bossBannerAlert = 'BOM HỦY DIỆT! -1.350 HP toàn đấu trường!';
+  state.bossBannerAlert = `VƯƠNG MIỆN HỦY DIỆT! -${maxWipeDmg.toLocaleString('vi-VN')} HP toàn đấu trường!`;
   pushBattleLog(
     state,
     'boss',
-    'Mathias kích nổ Vương Miện Hủy Diệt gây -1.350 HP toàn đội!',
+    `Mathias kích nổ Vương Miện Hủy Diệt gây -${maxWipeDmg.toLocaleString('vi-VN')} HP toàn đội!`,
     boss.id,
   );
 }
@@ -216,10 +242,9 @@ export function executeMathiasTurn(params: {
   const cycle = boss.bossCycleIndex ?? 0;
   let projectiles: GunnyProjectileReplay[] = [];
 
-  // Always resolve pending Calamity Charge first!
+  // Always resolve pending Calamity Charge first (do not advance bossCycleIndex so Step 0 skills are never skipped)!
   if (boss.bossRageState === 'charging' || boss.bossRageState === 'stunned') {
     resolveCalamityCharge(state, terrain, boss, players, bossEvents);
-    boss.bossCycleIndex = cycle + 1;
     return projectiles;
   }
 
@@ -280,25 +305,29 @@ export function executeMathiasTurn(params: {
         kind: 'laser',
         x: target.x,
         y: target.y - 22,
-        radius: 64,
+        radius: 62,
         turnsLeft: 1,
-        damage: 460,
+        damage: 370,
         ownerId: boss.id,
         label: 'Tia Laser Dung Nham',
       });
       bossEvents.push({
         kind: 'telegraph',
-        label: `Mathias ngắm Tia Laser Dung Nham dọc độ cao y=${Math.round(target.y)}!`,
+        hazardKind: 'laser',
+        sourceLabelVi: 'Tia Laser Dung Nham',
+        mechanicSummaryVi: `Mathias khóa Tia Laser Dung Nham (-370 HP) tại y=${Math.round(target.y)}!`,
+        label: `Mathias ngắm Tia Laser Dung Nham (-370 HP) dọc độ cao y=${Math.round(target.y)}!`,
         x: boss.x - 40,
         y: target.y - 22,
         targetX: 80,
         targetY: target.y - 22,
-        radius: 64,
-        damage: 460,
+        radius: 62,
+        damage: 370,
         intensity: 'heavy',
         sfxCue: 'boss_telegraph',
       });
-      state.bossBannerAlert = 'CẢNH BÁO: Mathias chuẩn bị bắn Tia Laser Dung Nham (-460 HP)!';
+      state.bossBannerAlert = 'CẢNH BÁO: Mathias chuẩn bị bắn Tia Laser Dung Nham (-370 HP)!';
+      pushBattleLog(state, 'boss', 'Mathias ngắm Tia Laser Dung Nham (-370 HP)!', boss.id);
     } else if (step === 1 && target) {
       queueMeteorTelegraphs(state, boss, players, 2, rng, bossEvents);
       projectiles = fireBossBallisticSalvo({

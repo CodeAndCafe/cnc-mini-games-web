@@ -123,6 +123,11 @@ export function GunnyVictoryModal({
               </span>
             ) : null}
           </div>
+          {!summary.won && !isDraw && summary.defeatReasonVi ? (
+            <div className="gn-victory-defeat-reason" role="status">
+              Nguyên nhân thất bại: {summary.defeatReasonVi}
+            </div>
+          ) : null}
         </div>
 
         <ResultVerificationBadge

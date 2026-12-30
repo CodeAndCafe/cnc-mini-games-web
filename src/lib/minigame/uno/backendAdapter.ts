@@ -1,4 +1,9 @@
 import {
+  computeWinRate,
+  normalizeRankNumber,
+  normalizeRankTier,
+} from '@/lib/minigame/shared/rankTier';
+import {
   getCardDrawPenalty,
   getCardPoints,
   getDefaultThemeForMode,
@@ -539,18 +544,25 @@ export function normalizeUnoLeaderboardPayload(
     fallbackRank: number,
   ): UnoLeaderboardEntry => {
     const r = asRec(item) ?? {};
+    const eloRating = asNum(r.eloRating, 1200);
+    const matchesPlayed = asNum(r.matchesPlayed, 0);
+    const wins = asNum(r.wins, 0);
     return {
-      rank: asNum(r.rank, fallbackRank),
+      rank: normalizeRankNumber(r.rank, fallbackRank),
       playerType: asStr(r.playerType, 'guest') === 'user' ? 'user' : 'guest',
       playerId: asStr(r.playerId),
       displayName: asStr(r.displayName, 'UNO Player'),
       avatarSeed: typeof r.avatarSeed === 'string' ? r.avatarSeed : undefined,
       avatarUrl: typeof r.avatarUrl === 'string' ? r.avatarUrl : undefined,
-      eloRating: asNum(r.eloRating, 1200),
-      peakElo: asNum(r.peakElo, asNum(r.eloRating, 1200)),
-      matchesPlayed: asNum(r.matchesPlayed, 0),
-      wins: asNum(r.wins, 0),
-      losses: asNum(r.losses, 0),
+      eloRating,
+      peakElo: Math.max(eloRating, asNum(r.peakElo, eloRating)),
+      matchesPlayed,
+      wins,
+      losses: asNum(r.losses, Math.max(0, matchesPlayed - wins)),
+      winRate:
+        typeof r.winRate === 'number' && Number.isFinite(r.winRate)
+          ? r.winRate
+          : computeWinRate(wins, matchesPlayed),
       classicWins: asNum(r.classicWins, 0),
       partyWins: asNum(r.partyWins, 0),
       noMercyWins: asNum(r.noMercyWins, 0),
@@ -560,6 +572,7 @@ export function normalizeUnoLeaderboardPayload(
       totalPoints: asNum(r.totalPoints, 0),
       currentStreak: asNum(r.currentStreak, 0),
       bestStreak: asNum(r.bestStreak, 0),
+      rankTier: normalizeRankTier(r.rankTier, eloRating),
       lastPlayedAt:
         typeof r.lastPlayedAt === 'string' ? r.lastPlayedAt : undefined,
     };

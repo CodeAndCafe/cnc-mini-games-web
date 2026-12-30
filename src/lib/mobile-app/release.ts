@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.3-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.4-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.3',
-  versionCode: 4,
+  versionName: '1.0.4',
+  versionCode: 5,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T06:19:25Z',
-  fileName: 'cnc-mini-games-v1.0.3-release.apk',
+  publishedAt: '2026-12-30T07:48:21Z',
+  fileName: 'cnc-mini-games-v1.0.4-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 5_490_118,
-  sha256: 'fe275de2051028c813dd447fe152a7060c40806f981d51c0c7df708d307b0c7f',
+  sizeBytes: 6_291_922,
+  sha256: 'b5fb591ac46182063850a9050ae345256d50e1103e3705bbcbe09190e8cafa08',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Nâng cấp lớn Gunny II Boss ải 3 Vua Bom Mathias (3 pha chiến đấu, Khiên Dung Nham, Mưa Thiên Thạch, Tia Laser Dung Nham, Cuồng Nộ 2 hành động và cơ chế phá nộ chuẩn điểm yếu) kèm chuỗi hiệu ứng VFX/SFX chiến trường mới.',
-      'Bổ sung 2 Boss huyền thoại mới với sprite vẽ tay độ phân giải cao: Nữ Hoàng Băng Giá (ải 4, Băng Đảo Tuyết Sơn) và Hắc Long Hủy Diệt (ải 5, Cầu Treo Gà Rừng), cùng 5 chế độ Boss PvE (Chiến Dịch, Liên Đấu 3/5 Boss, Ác Mộng, Đột Kích 20 Lượt, Biến Thể Hỗn Loạn).',
-      'Mở rộng toàn game Gunny II lên tối đa 4 người chơi cho cả PvP (1v1, 2v2, 3P FFA, 4P FFA) và PvE Co-op 1-4 người có tự động cân bằng Boss theo đội hình, đóng gói offline trọn bộ 131 tài nguyên đồ họa .webp.',
+      'Ra mắt tựa game thứ 7: Bầu Cua Tôm Cá 3D Studio-HD với 3 xúc xắc 3D, chạm kéo Nặn Bát chân thực, 3 chế độ chơi Tết (Tết Truyền Thống, Lễ Hội Nổ Hũ, Làm Cái Tranh Tài), Hũ Nổ Lì Xì Tam Bảo, 3 Thẻ Phép Tết, hỗ trợ 2-8 người chơi cùng 12 tài nguyên đồ họa .webp offline.',
+      'Nâng cấp toàn diện Bảng Xếp Hạng & Bậc Hạng v2: ra mắt Bảng Vàng Tổng Arcade hợp nhất 7 tựa game theo Điểm Sức Mạnh, hệ thống 7 bậc hạng ELO từ Đồng đến Thách Đấu, lọc chế độ/tìm kiếm người chơi và hiển thị thứ hạng trực tiếp trong màn Tài khoản.',
+      'Mở rộng Mèo Nổ Đại Chiến HD lên Party Pack 2-10 người chơi với bộ bài tự co giãn mượt mà trên điện thoại, đồng thời cân bằng lại 3 Boss cuối Gunny II (Vua Bom Mathias, Nữ Hoàng Băng Giá, Hắc Long Hủy Diệt) và hiển thị rõ ràng cơ chế Boss, hiệu ứng chiến trường, thanh trạng thái bất lợi cùng lý do mất máu/hạ gục chính xác (đóng gói offline trọn bộ 143 ảnh .webp).',
     ],
   },
 };
@@ -72,7 +72,7 @@ export interface IMobileAppSeoMeta {
 export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
   title: 'Tải Ứng Dụng Code & Cafe Mini-Games (Android APK)',
   description:
-    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ ELO cùng Web.',
+    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD và Bầu Cua Tôm Cá 3D với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ ELO cùng Web.',
   keywords: [
     'Code & Cafe Mini-Games',
     'tải Mini-Games APK',
@@ -82,6 +82,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
     'Mèo Nổ Đại Chiến HD APK',
     'Đặt Boom Đại Chiến HD APK',
     'Cờ Cá Ngựa HD APK',
+    'Bầu Cua Tôm Cá 3D APK',
     'Code & Cafe Android',
     'CNC SSO',
   ],
@@ -89,7 +90,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '5.24 MB';
+    return '6.00 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

@@ -1,3 +1,4 @@
+import type { RankTierInfo } from '@/lib/minigame/shared/rankTier';
 import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
 
 export const LUDO_TRACK_LENGTH = 56;
@@ -235,11 +236,15 @@ export interface LudoLeaderboardEntry {
   matchesPlayed: number;
   wins: number;
   losses: number;
+  winRate?: number;
+  classicVnWins?: number;
+  turboArcadeWins?: number;
   totalCaptures: number;
   totalHorsesFinished: number;
   bestScore: number;
   currentStreak: number;
   bestStreak: number;
+  rankTier?: RankTierInfo;
 }
 
 export interface LudoMatchHistoryItem {

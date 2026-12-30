@@ -14,6 +14,9 @@ const BALL_STYLES = [
   'frost',
   'acid',
   'boss_cannon',
+  'meteor',
+  'cryo',
+  'dragon_fire',
 ] as const;
 
 /**

@@ -1,5 +1,6 @@
 import { GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
 import type { GunnyMatchController } from '@/lib/minigame/gunny/matchController';
+import { playGunnySfx } from '@/lib/minigame/gunny/soundFx';
 import { buildMapTerrain } from '@/lib/minigame/gunny/terrain';
 import type {
   CraterRecord,
@@ -11,6 +12,7 @@ import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 import { FrameGovernor } from '@/components/minigame/gunny/frameGovernor';
 import {
   GunnyBossFxLayer,
+  renderBossProximityZone,
   renderHazardZones,
 } from '@/components/minigame/gunny/GunnyBossVfx';
 import {
@@ -66,6 +68,8 @@ export class GunnyStage {
   private syncedCraters: readonly CraterRecord[] | null = null;
   private shot: GunnyShotPlayer | null = null;
   private turnKey = '';
+  private statusTicksKey = '';
+  private readonly prevAliveByActor = new Map<string, boolean>();
   private overview = false;
   private rehearsed = false;
   /** Opening frames, slow until the GPU has compiled its shaders. */
@@ -295,10 +299,72 @@ export class GunnyStage {
         this.pan.x = 0;
         this.pan.y = 0;
       }
+      this.handleOutOfReplayEvents(settled);
     } else {
       this.syncedCraters = null;
+      // Record current replay's statusTicks turn so we don't double-popup after playback finishes
+      const post = controller.playback.post;
+      if (post && (controller.playback.replay.statusTicks?.length ?? 0) > 0) {
+        this.statusTicksKey = `${post.matchId}:${post.turnNumber}:${post.statusTicks?.length ?? 0}`;
+      }
+      for (const actor of controller.playback.pre.actors) {
+        this.prevAliveByActor.set(actor.id, actor.alive);
+      }
     }
     this.settleActors(dt);
+  }
+
+  private handleOutOfReplayEvents(state: GunnyGameState): void {
+    // 1. Detect walk-into-abyss KOs (no shot replay fired)
+    for (const actor of state.actors) {
+      const wasAlive = this.prevAliveByActor.get(actor.id);
+      if (wasAlive === true && !actor.alive && actor.koReason === 'abyss') {
+        const at = this.displayed.get(actor.id);
+        this.particles.spawnPopup(
+          at?.x ?? actor.x,
+          Math.min(GUNNY_WORLD.ABYSS_Y - 80, (at?.y ?? actor.y) - 48),
+          'RƠI VỰC THẲM!',
+          '#fde047',
+          {
+            scale: 1.24,
+            subtext: actor.lastDamageReason ?? 'BƯỚC HỤT XUỐNG VỰC!',
+            stroke: '#7f1d1d',
+          },
+        );
+        playGunnySfx('abyss_ko');
+        this.juice.shake = Math.max(this.juice.shake, 16);
+      }
+      this.prevAliveByActor.set(actor.id, actor.alive);
+    }
+
+    // 2. Show out-of-replay status ticks (e.g. Burn DoT or Frozen turn skip on skip/auto turns)
+    const ticks = state.statusTicks ?? [];
+    const nextTickKey = `${state.matchId}:${state.turnNumber}:${ticks.length}`;
+    if (ticks.length > 0 && nextTickKey !== this.statusTicksKey) {
+      this.statusTicksKey = nextTickKey;
+      for (const tick of ticks) {
+        const actor = state.actors.find((a) => a.id === tick.actorId);
+        if (!actor) continue;
+        const at = this.displayed.get(actor.id);
+        const x = at?.x ?? actor.x;
+        const y = (at?.y ?? actor.y) - 58;
+        if (tick.kind === 'burn') {
+          this.particles.spawnPopup(x, y, `-${tick.damage}`, '#fb923c', {
+            scale: 1.08,
+            subtext: 'THIÊU ĐỐT!',
+            stroke: '#7c2d12',
+          });
+          playGunnySfx('fire_dragon');
+        } else {
+          this.particles.spawnPopup(x, y, 'ĐÓNG BĂNG!', '#38bdf8', {
+            scale: 1.15,
+            subtext: 'MẤT LƯỢT!',
+            stroke: '#0c4a6e',
+          });
+          playGunnySfx('ice_shatter');
+        }
+      }
+    }
   }
 
   private prepareSurface(state: GunnyGameState): void {
@@ -315,6 +381,8 @@ export class GunnyStage {
     this.syncedCraters = null;
     this.shot = null;
     this.displayed.clear();
+    this.prevAliveByActor.clear();
+    this.statusTicksKey = '';
   }
 
   private get actors(): readonly GunnyActorState[] {
@@ -451,16 +519,23 @@ export class GunnyStage {
     // camera reuses them instead of repainting each one every frame.
     const spriteScale = Math.ceil(this.tacticalZoom * pixelScale * 4) / 4;
 
+    const aliveBoss = this.actors.find(
+      (a) => a.playerType === 'boss' && a.alive,
+    );
+    const myActor =
+      this.actors.find((a) => a.id === controller.myActorId) ?? null;
+
     this.particles.renderAmbient(ctx, mapSpec);
-    this.drawSweepWarning(ctx, timeSec);
     this.surface?.draw(ctx);
     renderAbyssMist(ctx, state.mapId, timeSec);
+    renderBossProximityZone(ctx, aliveBoss, myActor, timeSec, spriteScale);
     renderHazardZones(
       ctx,
       state.hazardZones,
-      this.actors.find((a) => a.playerType === 'boss' && a.alive),
+      aliveBoss,
       timeSec,
       spriteScale,
+      myActor,
     );
     renderCrystalWalls(ctx, shot?.walls ?? state.crystalWalls, timeSec);
     this.drawActors(ctx, timeSec, spriteScale);
@@ -525,22 +600,5 @@ export class GunnyStage {
         },
       );
     }
-  }
-
-  private drawSweepWarning(
-    ctx: CanvasRenderingContext2D,
-    timeSec: number,
-  ): void {
-    const mathias = this.actors.find((a) => a.bossId === 'mathias' && a.alive);
-    const cycle = mathias?.bossCycleIndex ?? 0;
-    if (!mathias || cycle % 5 !== 0) return;
-    const leftSide = cycle % 10 === 0;
-    ctx.fillStyle = `rgba(239, 68, 68, ${0.07 + Math.sin(timeSec * 5) * 0.04})`;
-    ctx.fillRect(
-      leftSide ? 0 : 640,
-      0,
-      leftSide ? 640 : 960,
-      GUNNY_WORLD.WORLD_HEIGHT,
-    );
   }
 }

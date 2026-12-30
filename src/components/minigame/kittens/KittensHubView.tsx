@@ -25,12 +25,16 @@ import {
   type KittensAvatarId,
   type KittensDifficulty,
   type KittensMode,
+  type KittensPlayerCount,
   type KittensRoomSummary,
   type KittensTableTheme,
   deleteKittensRoom,
   getDefaultKittensThemeForMode,
+  getExpectedKittensDeckSize,
+  isKittensPartyPack,
   KITTENS_AVATARS,
   KITTENS_MODES,
+  KITTENS_PLAYER_COUNT_OPTIONS,
   KITTENS_POSTER_URL,
   KITTENS_TABLE_THEMES,
   listKittensRooms,
@@ -95,7 +99,7 @@ export function KittensHubView({
   const { t } = useTranslation();
 
   const [selectedMode, setSelectedMode] = useState<KittensMode>('classic');
-  const [playerCount, setPlayerCount] = useState<2 | 3 | 4 | 5>(4);
+  const [playerCount, setPlayerCount] = useState<KittensPlayerCount>(4);
   const [aiDifficulty, setAiDifficulty] = useState<KittensDifficulty>('medium');
   const [turnTimeoutSec, setTurnTimeoutSec] = useState<15 | 20 | 30>(20);
   const [isPrivateRoom, setIsPrivateRoom] = useState(false);
@@ -107,6 +111,12 @@ export function KittensHubView({
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [roomsOffline, setRoomsOffline] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  const partyPack = isKittensPartyPack(playerCount);
+  const expectedDeckSize = getExpectedKittensDeckSize(
+    selectedMode,
+    playerCount,
+  );
 
   const effectiveViewerId = viewerIdentityId ?? guestProfile?.id ?? null;
 
@@ -252,7 +262,7 @@ export function KittensHubView({
             <p className="max-w-xl text-sm font-medium leading-relaxed text-orange-50/95 drop-shadow-sm sm:text-base">
               {t(
                 'minigame.kittens.heroDesc',
-                'Đấu trí sinh tồn kịch tính với 3 chế độ đỉnh cao: Classic Bản Gốc 56 lá, Imploding Mèo Tự Hủy ngửa bài không thể gỡ và Chaos Pro (Mèo Cầm Bom Streaking, Bom Nguyên Tử Catomic, Bịt Mắt & Chôn Bài).',
+                'Đấu trí sinh tồn kịch tính cho 2-10 người (tự động nhân đôi bộ bài Party Pack x2 từ 6 người) với 3 chế độ đỉnh cao: Classic Bản Gốc, Imploding Mèo Tự Hủy ngửa bài không thể gỡ và Chaos Pro (Mèo Cầm Bom Streaking, Bom Nguyên Tử Catomic, Bịt Mắt & Chôn Bài).',
               )}
             </p>
           </div>
@@ -264,7 +274,7 @@ export function KittensHubView({
                 {modeSpec.nameVi} · {avatarSpec.nameVi}
               </span>
               <span className="font-mono rounded-full bg-orange-500/30 px-2 py-0.5 text-[11px] font-bold text-orange-100">
-                {playerCount}P
+                {playerCount}P{partyPack ? ' · x2' : ''}
               </span>
             </div>
 
@@ -378,35 +388,59 @@ export function KittensHubView({
                     <p className="text-xs text-[var(--ink-secondary)]">
                       {t(
                         'minigame.kittens.lobby.soloDesc',
-                        'Vào bàn ngay lập tức cùng 1-4 Bot AI chiến thuật (tự tính tỷ lệ bom, chặn NOPE & gài Defuse).',
+                        'Vào bàn ngay lập tức cùng 1-9 Bot AI chiến thuật (tự tính tỷ lệ bom, chặn NOPE & gài Defuse).',
                       )}
                     </p>
                   </div>
                 </div>
 
-                {/* Players 2/3/4/5 */}
+                {/* Players 2..10 (Party Pack x2 at 6-10P) */}
                 <div className="space-y-1.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-                    {t(
-                      'minigame.kittens.lobby.playerCountLabel',
-                      'Số người chơi',
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+                      {t(
+                        'minigame.kittens.lobby.playerCountLabel',
+                        'Số người chơi',
+                      )}
+                    </p>
+                    {partyPack ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-black text-amber-700 dark:text-amber-300">
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        Party Pack x2 (~{expectedDeckSize} lá)
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-bold text-[var(--ink-muted)]">
+                        Bộ chuẩn ({expectedDeckSize} lá)
+                      </span>
                     )}
-                  </p>
-                  <div className="grid grid-cols-4 gap-2">
-                    {([2, 3, 4, 5] as const).map((cnt) => (
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                    {KITTENS_PLAYER_COUNT_OPTIONS.map((cnt) => (
                       <button
                         key={cnt}
                         type="button"
                         aria-pressed={playerCount === cnt}
                         onClick={() => setPlayerCount(cnt)}
                         className={cn(
-                          'min-h-[44px] rounded-xl border px-2 text-xs font-extrabold transition',
+                          'flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 text-xs font-extrabold transition',
                           playerCount === cnt
                             ? 'border-orange-600 bg-orange-600 text-white shadow-sm'
                             : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] hover:border-orange-500/50',
                         )}
                       >
-                        {cnt} người
+                        <span>{cnt}P</span>
+                        {cnt >= 6 ? (
+                          <span
+                            className={cn(
+                              'rounded px-1 py-0.5 text-[9px] font-black leading-none',
+                              playerCount === cnt
+                                ? 'bg-amber-300 text-slate-950'
+                                : 'bg-amber-500/20 text-amber-700 dark:text-amber-300',
+                            )}
+                          >
+                            x2
+                          </span>
+                        ) : null}
                       </button>
                     ))}
                   </div>
@@ -484,8 +518,9 @@ export function KittensHubView({
                   />
                   <span>
                     Bàn <strong>{modeSpec.nameVi}</strong> ·{' '}
-                    <strong>{playerCount} người</strong> · Mặt bàn{' '}
-                    <strong>{themeSpec.nameVi}</strong>
+                    <strong>{playerCount} người</strong>
+                    {partyPack ? ` (Party Pack x2 · ${expectedDeckSize} lá)` : ''} ·
+                    Mặt bàn <strong>{themeSpec.nameVi}</strong>
                   </span>
                 </div>
               </div>
@@ -520,7 +555,7 @@ export function KittensHubView({
                     <h2 className="text-xl font-black tracking-tight text-[var(--ink-primary)]">
                       {t(
                         'minigame.kittens.lobby.onlineHeading',
-                        'Phòng Đấu Online (2-5 Người)',
+                        'Phòng Đấu Online (2-10 Người)',
                       )}
                     </h2>
                     <p className="text-xs text-[var(--ink-secondary)]">
@@ -618,7 +653,8 @@ export function KittensHubView({
                     <strong className="text-[var(--ink-primary)]">
                       {modeSpec.nameVi}
                     </strong>{' '}
-                    · {playerCount} ghế · Mặt bàn:{' '}
+                    · {playerCount} ghế{partyPack ? ' (Party x2)' : ''} · Mặt
+                    bàn:{' '}
                     <strong className="text-[var(--ink-primary)]">
                       {themeSpec.nameVi}
                     </strong>
@@ -723,6 +759,11 @@ export function KittensHubView({
                                 >
                                   {rMode.nameVi}
                                 </span>
+                                {room.maxPlayers >= 6 ? (
+                                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black text-amber-700 dark:text-amber-300">
+                                    Party x2
+                                  </span>
+                                ) : null}
                               </div>
                               <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
                                 {room.playerCount}/{room.maxPlayers} ghế ·{' '}

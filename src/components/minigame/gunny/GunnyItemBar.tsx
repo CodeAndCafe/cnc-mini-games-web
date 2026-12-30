@@ -73,6 +73,13 @@ export const GunnyItemBar = memo(function GunnyItemBar({
 
   return (
     <div className='gn-itembar'>
+      {isSealed ? (
+        <div className='gn-seal-banner' role='status'>
+          Đang bị Phong Ấn ({actor?.statuses.sealTurns ?? 1} lượt) - Không thể
+          dùng đạo cụ!
+        </div>
+      ) : null}
+
       <div className='gn-itembar-mobile-tabs'>
         <button
           type='button'
@@ -88,9 +95,6 @@ export const GunnyItemBar = memo(function GunnyItemBar({
         >
           Chiến Thuật (Bay / Băng / Hồi)
         </button>
-        {isSealed ? (
-          <span className='gn-seal-pill'>Đang bị Phong Ấn!</span>
-        ) : null}
       </div>
 
       <div

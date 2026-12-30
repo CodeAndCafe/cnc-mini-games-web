@@ -29,6 +29,7 @@ import { VN_RULE_PRESETS } from '@/lib/minigame/monopoly/rulesHelpers';
 import type { MiniGameSlug } from '@/lib/minigame/registry';
 import { cn } from '@/lib/utils';
 
+import { BauCuaRulesSection } from '@/components/minigame/baucua/BauCuaRulesSection';
 import { BomberRulesSection } from '@/components/minigame/bomber/BomberRulesSection';
 import { GunnyRulesSection } from '@/components/minigame/gunny/GunnyRulesSection';
 import { KittensRulesSection } from '@/components/minigame/kittens/KittensRulesSection';
@@ -284,6 +285,9 @@ export function RulesEncyclopedia({
   }
   if (game === 'ludo') {
     return <LudoRulesSection />;
+  }
+  if (game === 'baucua') {
+    return <BauCuaRulesSection />;
   }
 
   const activeCards =

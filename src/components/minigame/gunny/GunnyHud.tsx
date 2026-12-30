@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AlertTriangle,
   BookOpen,
   ChevronDown,
   ChevronLeft,
@@ -8,7 +9,9 @@ import {
   ChevronUp,
   Eye,
   Flame,
+  Heart,
   LogOut,
+  ScrollText,
   Shield,
   SkipForward,
   Swords,
@@ -16,7 +19,7 @@ import {
   VolumeX,
   Wind,
 } from 'lucide-react';
-import React, { memo, useMemo } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 
 import { GUNNY_BOSSES } from '@/lib/minigame/gunny/bossCatalog';
 import {
@@ -32,6 +35,7 @@ import type {
 import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 import { GUNNY_WEAPONS } from '@/lib/minigame/gunny/weapons';
 
+import { isActorInHazardZone } from '@/components/minigame/gunny/GunnyBossVfx';
 import { GunnyItemBar } from '@/components/minigame/gunny/GunnyItemBar';
 import {
   AngleDial,
@@ -74,6 +78,7 @@ export const GunnyTopBar = memo(function GunnyTopBar({
   onOpenRules,
   onExit,
 }: GunnyTopBarProps) {
+  const [logOpen, setLogOpen] = useState(false);
   const mapSpec = GUNNY_MAPS[gameState.mapId];
   const bossActor = useMemo(() => {
     const bosses = gameState.actors.filter((a) => a.playerType === 'boss');
@@ -83,6 +88,18 @@ export const GunnyTopBar = memo(function GunnyTopBar({
   const pveModeSpec = gameState.pveMode
     ? GUNNY_PVE_MODES[gameState.pveMode]
     : null;
+  const recentLogs = useMemo(
+    () => gameState.battleLog.slice(-12).reverse(),
+    [gameState.battleLog],
+  );
+  const activeMechanicSummary = useMemo(() => {
+    const evs = gameState.lastShotReplay?.bossEvents;
+    if (!evs || evs.length === 0) return null;
+    for (let i = evs.length - 1; i >= 0; i -= 1) {
+      if (evs[i].mechanicSummaryVi) return evs[i].mechanicSummaryVi ?? null;
+    }
+    return null;
+  }, [gameState.lastShotReplay]);
 
   // Prioritize active actor + all alive players + boss so 4P squad never hides behind minions
   const turnOrder = useMemo(() => {
@@ -106,8 +123,19 @@ export const GunnyTopBar = memo(function GunnyTopBar({
     : 0;
   const bossShieldHp = bossActor?.bossShieldHp ?? 0;
   const bossShieldMax = bossActor?.bossShieldMaxHp ?? 0;
+  const bossShieldLabel =
+    bossActor?.bossId === 'frost_empress'
+      ? 'Khiên Pha Lê'
+      : bossActor?.bossId === 'sky_dragon'
+        ? 'Giáp Vảy Rồng'
+        : 'Giáp Nham Thạch';
+  const bossVulnTurns = bossActor?.bossVulnerableTurns ?? 0;
+  const frostWindLocked =
+    bossActor?.alive &&
+    bossActor.bossId === 'frost_empress' &&
+    windAbs >= 3.9;
   const bossRageCharging = bossActor?.bossRageState === 'charging';
-  const bossRageThreshold = bossActor?.bossRageThreshold ?? 750;
+  const bossRageThreshold = bossActor?.bossRageThreshold ?? 650;
   const bossRageTaken = bossActor?.bossRageDamageTaken ?? 0;
   const phaseNotches =
     bossActor?.bossPhaseThresholds ?? bossSpec?.phaseThresholds ?? [];
@@ -154,6 +182,16 @@ export const GunnyTopBar = memo(function GunnyTopBar({
             limitSec={gameState.turnTimeLimitSec || 20}
             paused={timerPaused}
           />
+          <button
+            type="button"
+            className={`gn-icon-btn ${logOpen ? 'is-active' : ''}`}
+            onClick={() => setLogOpen((v) => !v)}
+            title="Nhật Ký Chiến Đấu (Lý do mất máu & chiêu Boss)"
+            aria-label="Mở nhật ký chiến đấu"
+            aria-expanded={logOpen}
+          >
+            <ScrollText className="h-4 w-4" />
+          </button>
           <button
             type="button"
             className={`gn-icon-btn ${overviewMode ? 'is-active' : ''}`}
@@ -248,6 +286,17 @@ export const GunnyTopBar = memo(function GunnyTopBar({
                   CUỒNG NỘ
                 </span>
               ) : null}
+              {bossVulnTurns > 0 ? (
+                <span className="gn-boss-pill gn-boss-pill--vuln">
+                  Yếu Thế +25% ST ({bossVulnTurns}L)
+                </span>
+              ) : null}
+              {frostWindLocked ? (
+                <span className="gn-boss-pill gn-boss-pill--wind">
+                  Bão Gió {gameState.wind > 0 ? '+' : ''}
+                  {gameState.wind.toFixed(1)}
+                </span>
+              ) : null}
               {pveModeSpec && gameState.pveMode !== 'campaign' ? (
                 <span className="gn-boss-pill gn-boss-pill--mode">
                   {pveModeSpec.shortLabel}
@@ -296,7 +345,7 @@ export const GunnyTopBar = memo(function GunnyTopBar({
                 <div className="gn-boss-subbar text-sky-200">
                   <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
-                    Khiên {bossShieldHp}/{bossShieldMax}
+                    {bossShieldLabel} {bossShieldHp}/{bossShieldMax}
                   </span>
                   <div className="gn-boss-subbar-track">
                     <div
@@ -322,14 +371,60 @@ export const GunnyTopBar = memo(function GunnyTopBar({
                       }}
                     />
                   </div>
+                  <span className="gn-boss-rage-hint">
+                    Điểm Yếu x2 · Đạn Băng +400
+                  </span>
                 </div>
               ) : null}
             </div>
           ) : null}
 
-          {gameState.bossBannerAlert ? (
-            <div className="gn-boss-alert">{gameState.bossBannerAlert}</div>
+          {gameState.bossBannerAlert || activeMechanicSummary ? (
+            <div className="gn-boss-alert-wrap">
+              {gameState.bossBannerAlert ? (
+                <div className="gn-boss-alert">{gameState.bossBannerAlert}</div>
+              ) : null}
+              {activeMechanicSummary ? (
+                <div className="gn-boss-mechanic-note">
+                  Cơ chế: {activeMechanicSummary}
+                </div>
+              ) : null}
+            </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {logOpen ? (
+        <div
+          className="gn-battle-log-drawer"
+          role="region"
+          aria-label="Nhật ký chiến đấu gần đây"
+        >
+          <div className="gn-battle-log-head">
+            <span>Nhật Ký Chiến Đấu ({gameState.battleLog.length})</span>
+            <button
+              type="button"
+              className="gn-battle-log-close"
+              onClick={() => setLogOpen(false)}
+            >
+              Thu gọn
+            </button>
+          </div>
+          {recentLogs.length === 0 ? (
+            <div className="gn-battle-log-empty">Chưa có diễn biến nào.</div>
+          ) : (
+            <ul className="gn-battle-log-list">
+              {recentLogs.map((entry) => (
+                <li
+                  key={entry.seq}
+                  className={`gn-battle-log-item gn-battle-log-item--${entry.kind}`}
+                >
+                  <span className="gn-battle-log-turn">L{entry.turn}</span>
+                  <span>{entry.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       ) : null}
     </header>
@@ -426,6 +521,33 @@ export const GunnyBottomConsole = memo(function GunnyBottomConsole({
     return tags;
   }, [myActor]);
 
+  const aliveBoss = useMemo(
+    () => gameState.actors.find((a) => a.playerType === 'boss' && a.alive),
+    [gameState.actors],
+  );
+  const myDangerWarning = useMemo(() => {
+    if (!myActor || !myActor.alive) return null;
+    const hitZone = (gameState.hazardZones ?? []).find((z) =>
+      isActorInHazardZone(myActor, z, aliveBoss),
+    );
+    if (hitZone) {
+      return `Đang trong ${hitZone.label} (-${hitZone.damage} HP) - NÉ NGAY!`;
+    }
+    if (aliveBoss?.bossId) {
+      const spec = GUNNY_BOSSES[aliveBoss.bossId];
+      if (spec && Math.abs(myActor.x - aliveBoss.x) <= spec.proximityRange) {
+        return `Quá gần Boss ${aliveBoss.displayName} - Lùi ra để tránh Đập Cận Chiến!`;
+      }
+    }
+    return null;
+  }, [aliveBoss, gameState.hazardZones, myActor]);
+
+  const myHpPct = myActor
+    ? Math.max(0, Math.min(100, (myActor.hp / Math.max(1, myActor.maxHp)) * 100))
+    : 0;
+  const myHpTone =
+    myHpPct <= 25 ? 'critical' : myHpPct <= 55 ? 'warn' : 'healthy';
+
   return (
     <section className="gn-console" aria-label="Bảng điều khiển pháo thủ">
       <div className="gn-console-ticker">
@@ -451,6 +573,80 @@ export const GunnyBottomConsole = memo(function GunnyBottomConsole({
           </span>
         ) : null}
       </div>
+
+      {myActor ? (
+        <div
+          className="gn-player-status-strip"
+          aria-label="Trạng thái máu và hiệu ứng của bạn"
+        >
+          <div className={`gn-hp-pill gn-hp-pill--${myHpTone}`}>
+            <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              HP {myActor.hp.toLocaleString('vi-VN')}/
+              {myActor.maxHp.toLocaleString('vi-VN')}
+            </span>
+            <span className="gn-hp-pill-bar">
+              <span
+                className="gn-hp-pill-fill"
+                style={{ width: `${myHpPct}%` }}
+              />
+            </span>
+          </div>
+
+          {myDangerWarning ? (
+            <span className="gn-status-pill gn-status-pill--danger" role="alert">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              {myDangerWarning}
+            </span>
+          ) : null}
+
+          {myActor.statuses.burnTurns > 0 ? (
+            <span className="gn-status-pill gn-status-pill--burn">
+              Thiêu Đốt -{myActor.statuses.burnDamage}/L (
+              {myActor.statuses.burnTurns}L)
+            </span>
+          ) : null}
+          {myActor.statuses.frozenTurns > 0 ? (
+            <span className="gn-status-pill gn-status-pill--frost">
+              Đóng Băng ({myActor.statuses.frozenTurns}L)
+            </span>
+          ) : null}
+          {myActor.statuses.sealTurns > 0 ? (
+            <span className="gn-status-pill gn-status-pill--seal">
+              Phong Ấn ({myActor.statuses.sealTurns}L)
+            </span>
+          ) : null}
+          {myActor.statuses.fatigueTurns > 0 ? (
+            <span className="gn-status-pill gn-status-pill--fatigue">
+              Mệt Mỏi -40E ({myActor.statuses.fatigueTurns}L)
+            </span>
+          ) : null}
+          {myActor.statuses.noHoleTurns > 0 ? (
+            <span className="gn-status-pill gn-status-pill--buff">
+              Miễn Hố ({myActor.statuses.noHoleTurns}L)
+            </span>
+          ) : null}
+          {myActor.statuses.hideTurns > 0 ? (
+            <span className="gn-status-pill gn-status-pill--buff">
+              Ẩn Thân ({myActor.statuses.hideTurns}L)
+            </span>
+          ) : null}
+          {myActor.statuses.armorBuffTurns > 0 ? (
+            <span className="gn-status-pill gn-status-pill--buff">
+              Tăng Giáp ({myActor.statuses.armorBuffTurns}L)
+            </span>
+          ) : null}
+
+          {myActor.lastDamageReason && myActor.hp < myActor.maxHp ? (
+            <span
+              className="gn-last-dmg-reason"
+              title={myActor.lastDamageReason}
+            >
+              Mất máu gần nhất: {myActor.lastDamageReason}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       <GunnyItemBar
         actor={myActor}

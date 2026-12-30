@@ -229,7 +229,10 @@ export function dealDirectBossDamage(
     burnDamage?: number;
     burnTurns?: number;
     frostTurns?: number;
+    fatigueTurns?: number;
     koReason?: 'damage' | 'wipe';
+    reason?: string;
+    sourceLabelVi?: string;
   },
 ): GunnyShotHit {
   const enrageMult = boss.bossEnraged ? 1.2 : 1.0;
@@ -251,6 +254,12 @@ export function dealDirectBossDamage(
   target.hp = Math.max(0, target.hp - dmg);
   boss.damageDealt += dmg;
   if (dmg > boss.bestHit) boss.bestHit = dmg;
+  if (dmg > 0) {
+    target.lastDamageReason =
+      extra?.sourceLabelVi
+        ? `${extra.sourceLabelVi} (-${dmg} HP)`
+        : `${boss.displayName} (-${dmg} HP)`;
+  }
 
   if (target.hp > 0 && dmg > 0) {
     addDander(target, Math.floor(((dmg * 2) / 5 + 5) / 2), state);
@@ -265,13 +274,19 @@ export function dealDirectBossDamage(
     );
     target.statuses.burnDamage = Math.max(
       target.statuses.burnDamage,
-      extra.burnDamage ?? 110,
+      extra.burnDamage ?? 85,
     );
   }
   if (extra?.frostTurns && target.hp > 0) {
     target.statuses.frozenTurns = Math.max(
       target.statuses.frozenTurns,
       extra.frostTurns,
+    );
+  }
+  if (extra?.fatigueTurns && target.hp > 0) {
+    target.statuses.fatigueTurns = Math.max(
+      target.statuses.fatigueTurns,
+      extra.fatigueTurns,
     );
   }
   let killed = false;
@@ -285,6 +300,8 @@ export function dealDirectBossDamage(
     targetId: target.id,
     damage: dmg,
     isCrit: dmg >= 420,
+    ...(extra?.reason ? { reason: extra.reason } : {}),
+    ...(extra?.sourceLabelVi ? { sourceLabelVi: extra.sourceLabelVi } : {}),
     thawed: thawed || undefined,
     sealed: extra?.seal || undefined,
     burned: Boolean(extra?.burnTurns) || undefined,
@@ -471,19 +488,32 @@ export function detonateDueHazardZones(
     const hitIds: string[] = [];
     const blastHits: GunnyShotHit[] = [];
     const hitRadius = z.width ? z.width / 2 : z.radius;
+    const beamHalfH = Math.max(60, z.radius);
+    const sourceLabel =
+      z.kind === 'meteor'
+        ? 'Thiên Thạch'
+        : z.kind === 'frost_nova'
+          ? 'Bão Tuyết'
+          : z.kind === 'dragon_breath'
+            ? 'Hơi Thở Hắc Long'
+            : z.label || 'Tia Laser';
+
     for (const p of players) {
       const dist =
         z.kind === 'laser' || z.kind === 'dragon_breath'
-          ? Math.abs(p.y - z.y) <= Math.max(85, z.radius) && p.x <= boss.x
+          ? Math.abs(p.y - z.y) <= beamHalfH && p.x <= boss.x
             ? 0
             : 999
           : Math.abs(p.x - z.x);
-      if (dist <= hitRadius + 20) {
+      if (dist <= hitRadius + 18) {
         const hit = dealDirectBossDamage(state, boss, p, z.damage, {
           burnTurns:
             z.kind === 'flame_sweep' || z.kind === 'dragon_breath' ? 2 : undefined,
-          burnDamage: 110,
+          burnDamage: z.kind === 'dragon_breath' ? 95 : 85,
           frostTurns: z.kind === 'frost_nova' ? 1 : undefined,
+          fatigueTurns: z.kind === 'frost_nova' ? 1 : undefined,
+          reason: z.kind,
+          sourceLabelVi: sourceLabel,
         });
         hitIds.push(p.id);
         blastHits.push(hit);
@@ -491,58 +521,82 @@ export function detonateDueHazardZones(
     }
 
     if (z.kind === 'meteor') {
-      const craterR = Math.round(42 * fragile);
+      const craterR = Math.round(38 * fragile);
       const cleared = terrain.digCrater(z.x, z.y, craterR);
       if (cleared > 0) {
         state.craters.push({ x: Math.round(z.x), y: Math.round(z.y), radius: craterR });
       }
       settleActorsAfterBlast(state, terrain, boss, blastHits);
+      const maxHitDmg = blastHits.reduce((m, h) => Math.max(m, h.damage), z.damage);
+      const summary =
+        hitIds.length > 0
+          ? `Thiên Thạch giáng xuống trúng ${hitIds.length} xạ thủ (-${maxHitDmg} HP & đào hố)!`
+          : 'Thiên Thạch nổ tung đào hố sâu! Né đòn thành công!';
       bossEvents.push({
         kind: 'meteor_impact',
-        label:
-          hitIds.length > 0
-            ? `Thiên thạch giáng xuống trúng ${hitIds.length} xạ thủ (-${z.damage} HP)!`
-            : 'Thiên thạch nổ tung đào hố sâu! Né đòn thành công!',
+        hazardKind: 'meteor',
+        reason: 'meteor_impact',
+        sourceLabelVi: 'Thiên Thạch',
+        mechanicSummaryVi: summary,
+        hits: blastHits,
+        label: summary,
         x: z.x,
         y: z.y,
         radius: z.radius,
-        damage: z.damage,
+        damage: maxHitDmg,
         targetIds: hitIds,
         intensity: 'heavy',
         sfxCue: 'boss_meteor',
       });
+      pushBattleLog(state, 'boss', summary, boss.id);
     } else if (z.kind === 'laser' || z.kind === 'dragon_breath') {
+      const maxHitDmg = blastHits.reduce((m, h) => Math.max(m, h.damage), z.damage);
+      const summary =
+        hitIds.length > 0
+          ? `${z.label} xuyên phá ${hitIds.length} xạ thủ (-${maxHitDmg} HP${z.kind === 'dragon_breath' ? ' + Thiêu Đốt' : ''})!`
+          : `${z.label} quét ngang bầu trời! Né thành công!`;
       bossEvents.push({
         kind: 'laser_beam',
-        label:
-          hitIds.length > 0
-            ? `${z.label} xuyên phá ${hitIds.length} xạ thủ (-${z.damage} HP)!`
-            : `${z.label} quét ngang bầu trời!`,
+        hazardKind: z.kind,
+        reason: z.kind,
+        sourceLabelVi: sourceLabel,
+        mechanicSummaryVi: summary,
+        hits: blastHits,
+        label: summary,
         x: boss.x - 45,
         y: boss.y - 78,
         targetX: Math.max(80, z.x - 240),
         targetY: z.y,
         radius: z.radius,
-        damage: z.damage,
+        damage: maxHitDmg,
         targetIds: hitIds,
         intensity: 'heavy',
         sfxCue: 'boss_laser',
       });
+      pushBattleLog(state, 'boss', summary, boss.id);
     } else if (z.kind === 'frost_nova') {
+      const maxHitDmg = blastHits.reduce((m, h) => Math.max(m, h.damage), z.damage);
+      const summary =
+        hitIds.length > 0
+          ? `Bão Tuyết nổ tung trúng ${hitIds.length} xạ thủ (-${maxHitDmg} HP + Đóng Băng & Mệt Mỏi)!`
+          : 'Bão Tuyết phát nổ! Né đòn thành công!';
       bossEvents.push({
-        kind: 'shatter',
-        label:
-          hitIds.length > 0
-            ? `Vòng Băng Hủy Diệt nổ tung trúng ${hitIds.length} xạ thủ (-${z.damage} HP)!`
-            : 'Vòng Băng Hủy Diệt phát nổ!',
+        kind: 'frost_nova',
+        hazardKind: 'frost_nova',
+        reason: 'frost_nova',
+        sourceLabelVi: 'Bão Tuyết',
+        mechanicSummaryVi: summary,
+        hits: blastHits,
+        label: summary,
         x: z.x,
         y: z.y,
         radius: z.radius,
-        damage: z.damage,
+        damage: maxHitDmg,
         targetIds: hitIds,
         intensity: 'heavy',
         sfxCue: 'ice_shatter',
       });
+      pushBattleLog(state, 'boss', summary, boss.id);
     }
   }
   state.hazardZones = remaining;
@@ -580,10 +634,24 @@ export function checkBossPhaseTransition(
     state.windTenths = windShift;
     state.wind = windShift / 10;
 
+    const shieldKind =
+      boss.bossId === 'frost_empress'
+        ? 'cryo_shield'
+        : boss.bossId === 'sky_dragon'
+          ? 'dragon_shield'
+          : 'magma_shield';
+    const shieldName =
+      boss.bossId === 'frost_empress'
+        ? 'Khiên Pha Lê Băng'
+        : boss.bossId === 'sky_dragon'
+          ? 'Giáp Vảy Rồng'
+          : 'Giáp Nham Thạch';
+
     bossEvents.push({
       kind: 'phase_transition',
       phase: 2,
-      label: `PHA 2! ${boss.displayName} kích hoạt Khiên Năng Lượng (${shieldHp} HP) & xoay gió dữ dội!`,
+      mechanicSummaryVi: `PHA 2! ${boss.displayName} kích hoạt ${shieldName} (${shieldHp} HP) & xoay gió!`,
+      label: `PHA 2! ${boss.displayName} kích hoạt ${shieldName} (${shieldHp} HP) & xoay gió dữ dội!`,
       x: boss.x,
       y: boss.y - 75,
       radius: 115,
@@ -591,20 +659,22 @@ export function checkBossPhaseTransition(
       sfxCue: 'boss_phase_roar',
     });
     bossEvents.push({
-      kind: 'magma_shield',
+      kind: shieldKind,
       phase: 2,
-      label: `Khiên ${shieldHp} HP kích hoạt!`,
+      sourceLabelVi: shieldName,
+      mechanicSummaryVi: `${shieldName} (${shieldHp} HP) hấp thụ sát thương cho Boss!`,
+      label: `${shieldName} ${shieldHp} HP kích hoạt!`,
       x: boss.x,
       y: boss.y - 68,
       radius: 95,
       intensity: 'heavy',
       sfxCue: 'boss_phase_roar',
     });
-    state.bossBannerAlert = `PHA 2: ${boss.displayName} bật Khiên ${shieldHp} HP! Phá khiên ngay!`;
+    state.bossBannerAlert = `PHA 2: ${boss.displayName} bật ${shieldName} ${shieldHp} HP! Phá khiên để gây +25% ST!`;
     pushBattleLog(
       state,
       'boss',
-      `PHA 2! ${boss.displayName} bật Khiên Năng Lượng ${shieldHp} HP!`,
+      `PHA 2! ${boss.displayName} bật ${shieldName} ${shieldHp} HP!`,
       boss.id,
     );
     return true;

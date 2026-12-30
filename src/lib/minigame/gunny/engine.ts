@@ -48,6 +48,7 @@ import type {
   GunnyProjectileReplay,
   GunnyShotHit,
   GunnyShotReplay,
+  GunnyStatusTickEvent,
 } from '@/lib/minigame/gunny/types';
 import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 import { GUNNY_WEAPONS } from '@/lib/minigame/gunny/weapons';
@@ -134,6 +135,7 @@ function advanceTurnQueue(
   rng: DeterministicRng,
   stepWind: boolean,
   extraBossEvents: GunnyBossEvent[],
+  statusTicks: GunnyStatusTickEvent[] = [],
 ): void {
   if (checkMatchWinner(state)) return;
 
@@ -189,14 +191,24 @@ function advanceTurnQueue(
 
     if (nextActor.statuses.burnTurns > 0) {
       nextActor.statuses.burnTurns -= 1;
-      const burnDmg = Math.max(1, nextActor.statuses.burnDamage || 95);
+      const burnDmg = Math.max(1, nextActor.statuses.burnDamage || 85);
       if (nextActor.hp > 2) {
         const applied = Math.min(burnDmg, nextActor.hp - 2);
         nextActor.hp -= applied;
+        nextActor.lastDamageReason = `Thiêu Đốt (-${applied} HP)`;
+        const labelVi = `-${applied} · Thiêu Đốt`;
+        statusTicks.push({
+          actorId: nextActor.id,
+          actorName: nextActor.displayName,
+          kind: 'burn',
+          damage: applied,
+          newHp: nextActor.hp,
+          labelVi,
+        });
         pushBattleLog(
           state,
           'info',
-          `${nextActor.displayName} chịu thiêu đốt (-${applied} HP)!`,
+          `${nextActor.displayName} chịu Thiêu Đốt (-${applied} HP)!`,
           nextActor.id,
         );
       }
@@ -212,10 +224,18 @@ function advanceTurnQueue(
     if (nextActor.statuses.frozenTurns > 0) {
       nextActor.statuses.frozenTurns -= 1;
       nextActor.delay += computeBaseDelay(nextActor.agility, nextActor.attack);
+      statusTicks.push({
+        actorId: nextActor.id,
+        actorName: nextActor.displayName,
+        kind: 'frozen_skip',
+        damage: 0,
+        newHp: nextActor.hp,
+        labelVi: 'Đóng Băng - Mất Lượt!',
+      });
       pushBattleLog(
         state,
         'info',
-        `${nextActor.displayName} bị đóng băng và mất lượt!`,
+        `${nextActor.displayName} bị Đóng Băng và mất lượt!`,
         nextActor.id,
       );
       continue;
@@ -273,6 +293,7 @@ export function applyGunnyAction(
     ? cachedTerrain.clone()
     : buildMapTerrain(state.mapId, state.craters);
   const extraBossEvents: GunnyBossEvent[] = [];
+  const statusTicks: GunnyStatusTickEvent[] = [];
 
   if (action.type === 'move') {
     const dir: -1 | 1 = action.direction < 0 ? -1 : 1;
@@ -293,6 +314,7 @@ export function applyGunnyAction(
         actor.hp = 0;
         actor.alive = false;
         actor.koReason = 'abyss';
+        actor.lastDamageReason = 'Trượt chân rơi xuống vực thẳm!';
         pushBattleLog(
           state,
           'abyss',
@@ -300,8 +322,9 @@ export function applyGunnyAction(
           actor.id,
         );
         if (!checkMatchWinner(state)) {
-          advanceTurnQueue(state, rng, true, extraBossEvents);
+          advanceTurnQueue(state, rng, true, extraBossEvents, statusTicks);
         }
+        state.statusTicks = statusTicks;
         state.rngState = rng.state;
         return { state, ok: true };
       }
@@ -333,8 +356,9 @@ export function applyGunnyAction(
       actor.id,
     );
     if (!recordTimedRaidTurn(state, actor.team, extraBossEvents)) {
-      advanceTurnQueue(state, rng, true, extraBossEvents);
+      advanceTurnQueue(state, rng, true, extraBossEvents, statusTicks);
     }
+    state.statusTicks = statusTicks;
     state.rngState = rng.state;
     return { state, ok: true };
   }
@@ -600,7 +624,7 @@ export function applyGunnyAction(
     recordTimedRaidTurn(state, actor.team, extraBossEvents);
 
   if (!finishedAfterShot && !finishedAfterTimer && !checkMatchWinner(state)) {
-    advanceTurnQueue(state, rng, true, extraBossEvents);
+    advanceTurnQueue(state, rng, true, extraBossEvents, statusTicks);
   }
 
   const replay: GunnyShotReplay = {
@@ -618,7 +642,9 @@ export function applyGunnyAction(
     windBefore,
     projectiles,
     ...(extraBossEvents.length > 0 ? { bossEvents: extraBossEvents } : {}),
+    ...(statusTicks.length > 0 ? { statusTicks } : {}),
   };
+  state.statusTicks = statusTicks;
   state.lastShotReplay = replay;
   state.rngState = rng.state;
   return { state, ok: true };
@@ -650,12 +676,23 @@ export function stepGunnyBotOrBoss(prevState: GunnyGameState): {
         : executeMinionTurn(state, terrain, actor, rng, nextSeq);
 
     const extraBossEvents: GunnyBossEvent[] = [];
+    const statusTicks: GunnyStatusTickEvent[] = [];
     if (!checkMatchWinner(state)) {
-      advanceTurnQueue(state, rng, actor.playerType === 'boss', extraBossEvents);
+      advanceTurnQueue(
+        state,
+        rng,
+        actor.playerType === 'boss',
+        extraBossEvents,
+        statusTicks,
+      );
     }
     if (extraBossEvents.length > 0) {
       replay.bossEvents = [...(replay.bossEvents ?? []), ...extraBossEvents];
     }
+    if (statusTicks.length > 0) {
+      replay.statusTicks = statusTicks;
+    }
+    state.statusTicks = statusTicks;
     state.lastShotReplay = replay;
     state.rngState = rng.state;
     return { state, acted: true };
@@ -764,6 +801,16 @@ export function computeGunnyMatchSummary(
       };
     });
 
+  const defeatReasonVi =
+    !won && !isDraw
+      ? me?.lastDamageReason ||
+        (me?.koReason === 'abyss'
+          ? 'Rơi xuống vực thẳm (Đào Hố KO)'
+          : me?.koReason === 'wipe'
+            ? 'Trúng chiêu hủy diệt toàn màn hình của Boss'
+            : state.finishedReason || undefined)
+      : undefined;
+
   return {
     mode: state.mode,
     pvpFormat: state.pvpFormat,
@@ -785,6 +832,7 @@ export function computeGunnyMatchSummary(
     eloDelta,
     totalTurns: state.turnNumber,
     isOffline,
+    ...(defeatReasonVi ? { defeatReasonVi } : {}),
     standings,
     verifiedResult,
   };

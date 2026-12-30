@@ -23,6 +23,7 @@ import type {
   UnoLeaderboardFilter,
   UnoLeaderboardModeFilter,
   UnoLeaderboardResponse,
+  UnoLeaderboardSort,
   UnoRoomSnapshot,
   UnoRoomSummary,
   UpdateUnoRoomConfigRequest,
@@ -246,6 +247,7 @@ export async function fetchUnoLeaderboard(
   params?: {
     mode?: UnoLeaderboardModeFilter;
     filter?: UnoLeaderboardFilter;
+    sort?: UnoLeaderboardSort;
     search?: string;
     limit?: number;
     offset?: number;
@@ -262,6 +264,7 @@ export async function fetchUnoLeaderboard(
   });
   if (mode !== 'all') qs.set('mode', mode);
   if (filter !== 'all') qs.set('filter', filter);
+  if (params?.sort) qs.set('sort', params.sort);
   if (params?.search?.trim()) qs.set('search', params.search.trim());
 
   const res = await arcadeFetch(

@@ -23,6 +23,11 @@ import {
   isValidLudoTheme,
   LUDO_COLOR_ORDER,
 } from '@/lib/minigame/ludo/types';
+import {
+  computeWinRate,
+  normalizeRankNumber,
+  normalizeRankTier,
+} from '@/lib/minigame/shared/rankTier';
 import { normalizeVerifiedResult } from '@/lib/minigame/verifier/types';
 
 function asRec(val: unknown): Record<string, unknown> | null {
@@ -606,24 +611,33 @@ export function normalizeLudoLeaderboard(raw: unknown): {
 
   const parseEntry = (
     item: unknown,
-    idx: number,
+    fallbackRank: number,
   ): LudoLeaderboardEntry | null => {
     const r = asRec(item);
     if (!r) return null;
     const playerId = asStr(r.playerId ?? r.player_id).trim();
     if (!playerId) return null;
+    const eloRating = asNum(r.eloRating ?? r.elo_rating, 1200);
+    const matchesPlayed = asNum(r.matchesPlayed ?? r.matches_played, 0);
+    const wins = asNum(r.wins, 0);
     return {
-      rank: asNum(r.rank, idx + 1),
+      rank: normalizeRankNumber(r.rank, fallbackRank),
       playerType:
         r.playerType === 'user' || r.player_type === 'user' ? 'user' : 'guest',
       playerId,
       displayName: asStr(r.displayName ?? r.display_name, 'Kỵ Sĩ'),
       username: typeof r.username === 'string' ? r.username : null,
-      eloRating: asNum(r.eloRating ?? r.elo_rating, 1200),
-      peakElo: asNum(r.peakElo ?? r.peak_elo, 1200),
-      matchesPlayed: asNum(r.matchesPlayed ?? r.matches_played, 0),
-      wins: asNum(r.wins, 0),
-      losses: asNum(r.losses, 0),
+      eloRating,
+      peakElo: Math.max(eloRating, asNum(r.peakElo ?? r.peak_elo, eloRating)),
+      matchesPlayed,
+      wins,
+      losses: asNum(r.losses, Math.max(0, matchesPlayed - wins)),
+      winRate:
+        typeof r.winRate === 'number' && Number.isFinite(r.winRate)
+          ? r.winRate
+          : computeWinRate(wins, matchesPlayed),
+      classicVnWins: asNum(r.classicVnWins ?? r.classic_vn_wins, 0),
+      turboArcadeWins: asNum(r.turboArcadeWins ?? r.turbo_arcade_wins, 0),
       totalCaptures: asNum(r.totalCaptures ?? r.total_captures, 0),
       totalHorsesFinished: asNum(
         r.totalHorsesFinished ?? r.total_horses_finished,
@@ -632,11 +646,13 @@ export function normalizeLudoLeaderboard(raw: unknown): {
       bestScore: asNum(r.bestScore ?? r.best_score, 0),
       currentStreak: asNum(r.currentStreak ?? r.current_streak, 0),
       bestStreak: asNum(r.bestStreak ?? r.best_streak, 0),
+      rankTier: normalizeRankTier(r.rankTier ?? r.rank_tier, eloRating),
     };
   };
 
+  const offset = asNum(rec.offset, 0);
   const entries = list
-    .map((item, idx) => parseEntry(item, idx))
+    .map((item, idx) => parseEntry(item, offset + idx + 1))
     .filter((e): e is LudoLeaderboardEntry => e !== null);
   const myEntry = parseEntry(rec.myEntry ?? rec.my_entry, 0);
   return {

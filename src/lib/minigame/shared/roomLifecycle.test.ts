@@ -6,6 +6,11 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
+  deleteBauCuaRoom,
+  normalizeBauCuaRoomSnapshot,
+} from '@/lib/minigame/baucua';
+import type { BauCuaRoomSnapshot } from '@/lib/minigame/baucua/types';
+import {
   deleteBomberRoom,
   normalizeBomberRoomSnapshot,
 } from '@/lib/minigame/bomber';
@@ -49,6 +54,8 @@ import {
 } from '@/lib/minigame/uno';
 import type { UnoRoomSummary } from '@/lib/minigame/uno/types';
 
+import { BauCuaHubView } from '@/components/minigame/baucua/BauCuaHubView';
+import { BauCuaWaitingLobby } from '@/components/minigame/baucua/BauCuaWaitingLobby';
 import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
 import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
 import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
@@ -408,11 +415,16 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
       const lRes = await deleteLudoRoom('rm-l', { authToken: 't1' });
       assert.equal(lRes.ok, true);
 
+      nextStatus = 200;
+      nextBody = '{"ok":true,"roomId":"rm-bc"}';
+      const bcRes = await deleteBauCuaRoom('rm-bc', { authToken: 't1' });
+      assert.equal(bcRes.ok, true);
+
       const directRes = await deleteArcadeRoom('/api/minigames/uno/rooms/rm-x');
       assert.equal(directRes.ok, true);
     });
 
-    assert.deepEqual(methods, ['DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE']);
+    assert.deepEqual(methods, ['DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE']);
     assert.deepEqual(urls, [
       'https://api.example.com/api/minigames/monopoly/rooms/rm-m',
       'https://api.example.com/api/minigames/uno/rooms/rm-u',
@@ -420,6 +432,7 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
       'https://api.example.com/api/minigames/gunny/rooms/rm-g',
       'https://api.example.com/api/minigames/bomber/rooms/rm-b',
       'https://api.example.com/api/minigames/ludo/rooms/rm-l',
+      'https://api.example.com/api/minigames/baucua/rooms/rm-bc',
       'https://api.example.com/api/minigames/uno/rooms/rm-x',
     ]);
   });
@@ -492,6 +505,18 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
     });
     assert.equal(ludo?.isHost, true);
     assert.equal(ludo?.hostPlayerId, 'user-1');
+
+    const baucua = normalizeBauCuaRoomSnapshot({
+      id: 'bc1',
+      roomCode: 'BC0001',
+      status: 'waiting',
+      hostActorId: 'seat-0',
+      hostPlayerId: 'user-1',
+      isHost: true,
+      players: [],
+    });
+    assert.equal(baucua?.isHost, true);
+    assert.equal(baucua?.hostPlayerId, 'user-1');
 
     // Server-provided boolean isHost takes precedence over ID fallback
     assert.equal(isViewerRoomHost({ isHost: true, hostPlayerId: 'other' }, 'me'), true);
@@ -850,6 +875,57 @@ describe('Host-Only Delete Room UI Rendering (All 4 Hubs & Waiting Lobbies)', ()
     );
     assert.ok(ludoHtml.includes('aria-label="Xóa phòng LDHOST"'));
     assert.equal(ludoHtml.includes('aria-label="Xóa phòng LDOTHR"'), false);
+
+    const baucuaRooms: BauCuaRoomSnapshot[] = [
+      {
+        id: 'bc-host',
+        roomCode: 'BCHOST',
+        status: 'waiting',
+        mode: 'festival_chaos',
+        maxPlayers: 4,
+        isPrivate: false,
+        hostActorId: 'p1',
+        isHost: true,
+        players: [],
+        gameState: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'bc-other',
+        roomCode: 'BCOTHR',
+        status: 'waiting',
+        mode: 'festival_chaos',
+        maxPlayers: 4,
+        isPrivate: false,
+        hostActorId: 'p2',
+        isHost: false,
+        players: [],
+        gameState: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ];
+    const baucuaHtml = renderToStaticMarkup(
+      React.createElement(BauCuaHubView, {
+        activeTab: 'lobby',
+        onTabChange: () => undefined,
+        isAuthenticated: true,
+        viewerIdentityId: 'u-me',
+        guestProfile: null,
+        initialOpenRooms: baucuaRooms,
+        initialModeTab: 'online',
+        busyAction: null,
+        leaderboardRefreshKey: 0,
+        onLaunchSolo: () => undefined,
+        onCreateOnlineRoom: () => undefined,
+        onJoinOnlineRoom: () => undefined,
+      }),
+    );
+    assert.ok(baucuaHtml.includes('aria-label="Xóa phòng BCHOST"'));
+    assert.equal(baucuaHtml.includes('aria-label="Xóa phòng BCOTHR"'), false);
   });
 
   it('renders host-only Delete button in Waiting Lobbies only for host', () => {
@@ -1071,6 +1147,47 @@ describe('Host-Only Delete Room UI Rendering (All 4 Hubs & Waiting Lobbies)', ()
     );
     assert.ok(ludoHostHtml.includes('Xóa Phòng'));
     assert.equal(ludoGuestHtml.includes('Xóa Phòng'), false);
+
+    const bauCuaBaseRoom: BauCuaRoomSnapshot = {
+      id: 'bc1',
+      roomCode: 'BC1111',
+      status: 'waiting',
+      mode: 'festival_chaos',
+      maxPlayers: 4,
+      isPrivate: false,
+      hostActorId: 'p1',
+      players: [],
+      gameState: null,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const bcHostHtml = renderToStaticMarkup(
+      React.createElement(BauCuaWaitingLobby, {
+        room: bauCuaBaseRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    const bcGuestHtml = renderToStaticMarkup(
+      React.createElement(BauCuaWaitingLobby, {
+        room: bauCuaBaseRoom,
+        myActorId: 'p2',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    assert.ok(bcHostHtml.includes('Xóa Phòng'));
+    assert.equal(bcGuestHtml.includes('Xóa Phòng'), false);
   });
 
   it('enforces zero Unicode em/en dashes in all new lifecycle files', () => {

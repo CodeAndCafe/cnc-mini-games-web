@@ -24,7 +24,7 @@ const MODE_EMBLEMS: Record<KittensMode, string> = {
 };
 
 const MODE_CHIPS: Record<KittensMode, readonly string[]> = {
-  classic: ['56 Lá Gốc', 'Gỡ Bom Defuse', 'NOPE / YUP', 'Combo 2-3-5'],
+  classic: ['56 / 113 Lá', 'Party Pack x2', 'NOPE / YUP', 'Combo 2-3-5'],
   imploding: ['Mèo Tự Hủy', 'Sửa Tương Lai', 'Mèo Hoang', 'Rút Đáy'],
   chaos: ['Mèo Cầm Bom', 'Bom Catomic', 'Bịt Mắt', 'Chôn Bài & Siêu Skip'],
 };
@@ -64,7 +64,7 @@ export function KittensHubCustomizeSection({
             <p className="text-xs text-[var(--ink-secondary)]">
               {t(
                 'minigame.kittens.modes.subtitle',
-                'Ba bộ bài đầy đủ từ bản gốc kinh điển đến đấu trường Chaos Pro rực lửa (2-5 người)',
+                'Ba bộ bài đầy đủ từ bản gốc kinh điển đến đấu trường Chaos Pro rực lửa (2-10 người · Party Pack x2 từ 6 người)',
               )}
             </p>
           </div>

@@ -1,6 +1,16 @@
+import type { RankTierInfo } from '@/lib/minigame/shared/rankTier';
 import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
 
 export type KittensMode = 'classic' | 'imploding' | 'chaos';
+
+export const KITTENS_MIN_PLAYERS = 2;
+export const KITTENS_MAX_PLAYERS = 10;
+
+export type KittensPlayerCount = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+
+export const KITTENS_PLAYER_COUNT_OPTIONS: readonly KittensPlayerCount[] = [
+  2, 3, 4, 5, 6, 7, 8, 9, 10,
+] as const;
 
 export type KittensCardCategory =
   | 'hazard'
@@ -86,7 +96,20 @@ export type KittensActionType =
 
 export type KittensLeaderboardModeFilter = 'all' | KittensMode;
 
-export type KittensLeaderboardFilter = 'all' | 'member' | 'guest';
+export type KittensLeaderboardFilter =
+  | 'all'
+  | 'member'
+  | 'registered'
+  | 'guest';
+
+export type KittensLeaderboardSort =
+  | 'elo'
+  | 'wins'
+  | 'chaos_wins'
+  | 'defuses_used'
+  | 'nopes_played'
+  | 'combos_played'
+  | 'best_streak';
 
 export interface KittensCard {
   id: string;
@@ -206,6 +229,8 @@ export interface KittensMatchState {
   rules: KittensRulesConfig;
   tableTheme: KittensTableTheme;
   totalDeckSize: number;
+  deckScale?: 1 | 2;
+  isPartyPack?: boolean;
   seed: number;
   rngState: number;
   phase: KittensPhase;
@@ -319,7 +344,7 @@ export interface KittensRoomSnapshot {
 
 export interface CreateKittensRoomRequest {
   mode: KittensMode;
-  maxPlayers?: 2 | 3 | 4 | 5;
+  maxPlayers?: KittensPlayerCount;
   tableTheme?: KittensTableTheme;
   avatarId?: KittensAvatarId;
   isSoloAi?: boolean;
@@ -331,7 +356,7 @@ export interface CreateKittensRoomRequest {
 
 export interface UpdateKittensRoomConfigRequest {
   mode?: KittensMode;
-  maxPlayers?: 2 | 3 | 4 | 5;
+  maxPlayers?: KittensPlayerCount;
   tableTheme?: KittensTableTheme;
   avatarId?: KittensAvatarId;
   aiDifficulty?: KittensDifficulty;
@@ -352,6 +377,7 @@ export interface KittensLeaderboardEntry {
   matchesPlayed: number;
   wins: number;
   losses: number;
+  winRate?: number;
   classicWins: number;
   implodingWins: number;
   chaosWins: number;
@@ -360,6 +386,7 @@ export interface KittensLeaderboardEntry {
   combosPlayed: number;
   currentStreak: number;
   bestStreak: number;
+  rankTier?: RankTierInfo;
   lastPlayedAt?: string;
 }
 
@@ -394,7 +421,7 @@ export interface KittensHistoryItem {
 
 export interface KittensLocalLaunchConfig {
   mode: KittensMode;
-  playerCount: 2 | 3 | 4 | 5;
+  playerCount: KittensPlayerCount;
   aiDifficulty: KittensDifficulty;
   tableTheme: KittensTableTheme;
   avatarId: KittensAvatarId;

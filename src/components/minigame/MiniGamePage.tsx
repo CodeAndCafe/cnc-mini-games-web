@@ -22,35 +22,35 @@ import {
 } from '@/lib/minigame/registry';
 import { useAuthViewer } from '@/hooks/useAuthViewer';
 
-import { ArcadeCatalogHome } from '@/components/minigame/ArcadeCatalogHome';
-import { ArcadeGameTopBar } from '@/components/minigame/ArcadeGameTopBar';
 import {
-  ArcadeNoticeBanners,
+  BauCuaArenaSkeleton,
   BomberArenaSkeleton,
   GunnyArenaSkeleton,
   KittensArenaSkeleton,
   LudoArenaSkeleton,
   MonopolyArenaSkeleton,
-  MonopolyCameraRibbon,
+  UnoArenaSkeleton,
+} from '@/components/minigame/ArcadeArenaSkeletons';
+import { ArcadeCatalogHome } from '@/components/minigame/ArcadeCatalogHome';
+import { ArcadeGameHubSwitch } from '@/components/minigame/ArcadeGameHubSwitch';
+import { ArcadeGameTopBar } from '@/components/minigame/ArcadeGameTopBar';
+import {
+  ArcadeNoticeBanners,
   SharedIdentityBar,
   syncMiniGameUrlSearch,
-  UnoArenaSkeleton,
 } from '@/components/minigame/ArcadeHeaderBar';
-import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
+import { BauCuaWaitingLobby } from '@/components/minigame/baucua/BauCuaWaitingLobby';
+import { useBauCuaSession } from '@/components/minigame/baucua/useBauCuaSession';
 import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
 import { useBomberSession } from '@/components/minigame/bomber/useBomberSession';
-import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
 import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
 import { useGunnySession } from '@/components/minigame/gunny/useGunnySession';
-import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
 import { KittensWaitingLobby } from '@/components/minigame/kittens/KittensWaitingLobby';
 import { useKittensSession } from '@/components/minigame/kittens/useKittensSession';
-import { LudoHubView } from '@/components/minigame/ludo/LudoHubView';
 import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
 import { useLudoSession } from '@/components/minigame/ludo/useLudoSession';
-import { type HubTab, MiniGameHub } from '@/components/minigame/MiniGameHub';
+import type { HubTab } from '@/components/minigame/MiniGameHub';
 import { useMonopolySession } from '@/components/minigame/monopoly/useMonopolySession';
-import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
 import { UnoWaitingLobby } from '@/components/minigame/uno/UnoWaitingLobby';
 import { useUnoSession } from '@/components/minigame/uno/useUnoSession';
 
@@ -76,6 +76,10 @@ const LazyBomberGameShell = lazy(
 
 const LazyLudoGameShell = lazy(
   () => import('@/components/minigame/ludo/LudoGameShell'),
+);
+
+const LazyBauCuaGameShell = lazy(
+  () => import('@/components/minigame/baucua/BauCuaGameShell'),
 );
 
 export interface MiniGamePageProps {
@@ -156,26 +160,8 @@ export function MiniGamePage({
     ? viewer.userId
     : (guestProfile?.id ?? null);
 
-  // Extracted session hooks across all 5 games
-  const {
-    preferredCameraMode,
-    activeRoom,
-    activeOfflineState,
-    monopolySessionId,
-    monopolyReplaying,
-    deletingMonopolyRoom,
-    inMonopolyArena,
-    handleSelectCameraMode,
-    handleStartSoloBot,
-    handleCreateOnlineRoom,
-    handleJoinOnlineRoom,
-    handleMonopolyPlayAgain,
-    handleFollowMonopolyRematch,
-    handleMonopolyLifecycleChange,
-    handleLeaveMonopolyToHub,
-    handleMonopolyRoomClosed,
-    handleDeleteMonopolyLobby,
-  } = useMonopolySession({
+  // Extracted session hooks across all 7 games
+  const monopoly = useMonopolySession({
     authToken: viewer.token,
     isAuthenticated: viewer.isAuthenticated,
     username: viewer.username,
@@ -188,6 +174,36 @@ export function MiniGamePage({
     onRefreshLeaderboard: bumpLeaderboard,
   });
 
+  const {
+    preferredCameraMode,
+    activeRoom,
+    activeOfflineState,
+    monopolySessionId,
+    monopolyReplaying,
+    deletingMonopolyRoom,
+    inMonopolyArena,
+    handleSelectCameraMode,
+    handleJoinOnlineRoom,
+    handleMonopolyPlayAgain,
+    handleFollowMonopolyRematch,
+    handleMonopolyLifecycleChange,
+    handleLeaveMonopolyToHub,
+    handleMonopolyRoomClosed,
+    handleDeleteMonopolyLobby,
+  } = monopoly;
+
+  const sharedSessionParams = {
+    authToken: viewer.token,
+    isAuthenticated: viewer.isAuthenticated,
+    username: viewer.username,
+    viewerIdentityId,
+    guestProfile,
+    ensureGuestReady,
+    setBusyAction,
+    setErrorMessage,
+    onRefreshLeaderboard: bumpLeaderboard,
+  };
+
   const gunny = useGunnySession({
     authToken: viewer.token,
     viewerIdentityId,
@@ -196,56 +212,13 @@ export function MiniGamePage({
     setErrorMessage,
     onRefreshLeaderboard: bumpLeaderboard,
   });
+  const uno = useUnoSession(sharedSessionParams);
+  const kittens = useKittensSession(sharedSessionParams);
+  const bomber = useBomberSession(sharedSessionParams);
+  const ludo = useLudoSession(sharedSessionParams);
+  const baucua = useBauCuaSession(sharedSessionParams);
 
-  const uno = useUnoSession({
-    authToken: viewer.token,
-    isAuthenticated: viewer.isAuthenticated,
-    username: viewer.username,
-    viewerIdentityId,
-    guestProfile,
-    ensureGuestReady,
-    setBusyAction,
-    setErrorMessage,
-    onRefreshLeaderboard: bumpLeaderboard,
-  });
-
-  const kittens = useKittensSession({
-    authToken: viewer.token,
-    isAuthenticated: viewer.isAuthenticated,
-    username: viewer.username,
-    viewerIdentityId,
-    guestProfile,
-    ensureGuestReady,
-    setBusyAction,
-    setErrorMessage,
-    onRefreshLeaderboard: bumpLeaderboard,
-  });
-
-  const bomber = useBomberSession({
-    authToken: viewer.token,
-    isAuthenticated: viewer.isAuthenticated,
-    username: viewer.username,
-    viewerIdentityId,
-    guestProfile,
-    ensureGuestReady,
-    setBusyAction,
-    setErrorMessage,
-    onRefreshLeaderboard: bumpLeaderboard,
-  });
-
-  const ludo = useLudoSession({
-    authToken: viewer.token,
-    isAuthenticated: viewer.isAuthenticated,
-    username: viewer.username,
-    viewerIdentityId,
-    guestProfile,
-    ensureGuestReady,
-    setBusyAction,
-    setErrorMessage,
-    onRefreshLeaderboard: bumpLeaderboard,
-  });
-
-  // Identity Initialization (shared across all 6 games)
+  // Identity Initialization (shared across all 7 games)
   useEffect(() => {
     if (!viewer.mounted) return;
     if (viewer.isAuthenticated) {
@@ -292,6 +265,19 @@ export function MiniGamePage({
     [navigateSearch],
   );
 
+  const handleOpenGameLeaderboard = useCallback(
+    (slug: MiniGameSlug) => {
+      setSelectedGame(slug);
+      setActiveTab('leaderboard');
+      setErrorMessage(null);
+      navigateSearch(slug, 'leaderboard', 'push');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    },
+    [navigateSearch],
+  );
+
   const handleBackToCatalog = useCallback(() => {
     setSelectedGame(null);
     setActiveTab('lobby');
@@ -321,7 +307,7 @@ export function MiniGamePage({
       setHasClaimableGuest(false);
       setClaimNotice(
         res.mergedGames && res.mergedGames > 0
-          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD & Cờ Cá Ngựa HD) vào tài khoản!`
+          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD, Cờ Cá Ngựa HD & Bầu Cua 3D) vào tài khoản!`
           : 'Đã gộp thành tích Khách vào tài khoản chính thức của bạn!',
       );
       bumpLeaderboard();
@@ -343,6 +329,7 @@ export function MiniGamePage({
   const { handleJoinKittensOnline } = kittens;
   const { handleJoinBomberOnline } = bomber;
   const { handleJoinLudoOnlineRoom } = ludo;
+  const { handleJoinBauCuaOnlineRoom } = baucua;
 
   const closeActiveSessionsRef = useRef<() => void>(() => undefined);
   closeActiveSessionsRef.current = () => {
@@ -357,6 +344,8 @@ export function MiniGamePage({
     else if (bomber.inBomberArena) bomber.handleCloseBomberShell();
     if (ludo.inLudoWaitingLobby) void ludo.handleLeaveLudoLobby();
     else if (ludo.inLudoArena) ludo.handleCloseLudoShell();
+    if (baucua.inBauCuaWaitingLobby) void baucua.handleLeaveBauCuaLobby();
+    else if (baucua.inBauCuaArena) baucua.handleCloseBauCuaShell();
   };
 
   // Sync selected game whenever TanStack Router search updates (Logo click or Back/Forward)
@@ -407,7 +396,7 @@ export function MiniGamePage({
     return () => window.removeEventListener('popstate', onPopState);
   }, [onNavigateSearch]);
 
-  // URL Deep-Link Initialization (`?game=ludo|bomber|kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
+  // URL Deep-Link Initialization (`?game=baucua|ludo|bomber|kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
   useEffect(() => {
     if (
       !viewer.mounted ||
@@ -444,6 +433,8 @@ export function MiniGamePage({
           await handleJoinBomberOnline(normalized.room as string);
         } else if (targetGame === 'ludo') {
           await handleJoinLudoOnlineRoom(normalized.room as string);
+        } else if (targetGame === 'baucua') {
+          await handleJoinBauCuaOnlineRoom(normalized.room as string);
         } else {
           await handleJoinOnlineRoom(normalized.room as string, 'nonla');
         }
@@ -453,6 +444,7 @@ export function MiniGamePage({
     ensureGuestReady,
     gunnyAvatar,
     gunnyWeapon,
+    handleJoinBauCuaOnlineRoom,
     handleJoinBomberOnline,
     handleJoinGunnyOnline,
     handleJoinKittensOnline,
@@ -677,6 +669,50 @@ export function MiniGamePage({
             onMatchFinished={bumpLeaderboard}
           />
         </Suspense>
+      ) : baucua.inBauCuaWaitingLobby && baucua.activeBauCuaRoom ? (
+        <BauCuaWaitingLobby
+          room={baucua.activeBauCuaRoom}
+          myActorId={baucua.bauCuaMyActorId}
+          starting={busyAction === 'baucua_start'}
+          updatingConfig={baucua.updatingBauCuaConfig}
+          deletingRoom={baucua.deletingBauCuaRoom}
+          onUpdateConfig={(patch) =>
+            void baucua.handleUpdateBauCuaLobbyConfig(patch)
+          }
+          onStartMatch={() => void baucua.handleStartBauCuaLobbyMatch()}
+          onLeaveRoom={() => void baucua.handleLeaveBauCuaLobby()}
+          onDeleteRoom={() => void baucua.handleDeleteBauCuaLobby()}
+        />
+      ) : baucua.inBauCuaArena ? (
+        <Suspense fallback={<BauCuaArenaSkeleton />}>
+          <LazyBauCuaGameShell
+            key={`${baucua.activeBauCuaRoom?.id ?? 'local'}-${baucua.bauCuaSessionId}`}
+            initialState={baucua.activeBauCuaRoom?.gameState ?? undefined}
+            initialVerifiedResult={
+              baucua.activeBauCuaRoom?.verifiedResult ?? null
+            }
+            localConfig={baucua.activeBauCuaLocal ?? undefined}
+            roomId={baucua.activeBauCuaRoom?.id}
+            roomCode={baucua.activeBauCuaRoom?.roomCode}
+            myPlayerId={baucua.bauCuaMyActorId ?? undefined}
+            isHost={Boolean(
+              baucua.activeBauCuaRoom &&
+                (baucua.activeBauCuaRoom.isHost ||
+                  baucua.activeBauCuaRoom.hostActorId ===
+                    baucua.bauCuaMyActorId),
+            )}
+            hostActorId={baucua.activeBauCuaRoom?.hostActorId}
+            authToken={viewer.token}
+            replaying={baucua.replayingBauCua}
+            onExit={baucua.handleCloseBauCuaShell}
+            onRematch={() => void baucua.handleRematchBauCua()}
+            onFollowRematch={(rematchRoomId, room) =>
+              void baucua.handleFollowBauCuaRematch(rematchRoomId, room)
+            }
+            onRoomClosed={baucua.handleBauCuaRoomClosed}
+            onMatchFinished={bumpLeaderboard}
+          />
+        </Suspense>
       ) : (
         <div className="space-y-5">
           <SharedIdentityBar
@@ -697,7 +733,16 @@ export function MiniGamePage({
           />
 
           {selectedGame === null ? (
-            <ArcadeCatalogHome onSelectGame={handleSelectGame} />
+            <ArcadeCatalogHome
+              onSelectGame={handleSelectGame}
+              onOpenGameLeaderboard={handleOpenGameLeaderboard}
+              authToken={viewer.token}
+              isAuthenticated={viewer.isAuthenticated}
+              username={viewer.username}
+              guestProfile={guestProfile}
+              leaderboardRefreshKey={leaderboardRefreshKey}
+              initialView={activeTab === 'leaderboard' ? 'leaderboard' : 'games'}
+            />
           ) : (
             <div className="space-y-4">
               <ArcadeGameTopBar
@@ -706,151 +751,27 @@ export function MiniGamePage({
                 onSwitchGame={handleSelectGame}
               />
 
-              {selectedGame === 'gunny' ? (
-                <GunnyHubView
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                  isAuthenticated={viewer.isAuthenticated}
-                  authToken={viewer.token}
-                  username={viewer.username}
-                  viewerIdentityId={viewerIdentityId}
-                  guestProfile={guestProfile}
-                  busyAction={busyAction}
-                  leaderboardRefreshKey={leaderboardRefreshKey}
-                  selectedWeapon={gunny.gunnyWeapon}
-                  selectedAvatar={gunny.gunnyAvatar}
-                  onSelectWeapon={gunny.setGunnyWeapon}
-                  onSelectAvatar={gunny.setGunnyAvatar}
-                  onLaunchSolo={(cfg) => void gunny.handleLaunchGunnySolo(cfg)}
-                  onLaunchBoss={(cfg) => void gunny.handleLaunchGunnyBoss(cfg)}
-                  onCreateOnlineRoom={(cfg) =>
-                    void gunny.handleCreateGunnyOnline(cfg)
-                  }
-                  onJoinOnlineRoom={(code, wpn, av) =>
-                    void gunny.handleJoinGunnyOnline(code, wpn, av)
-                  }
-                />
-              ) : selectedGame === 'uno' ? (
-                <UnoHubView
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                  isAuthenticated={viewer.isAuthenticated}
-                  authToken={viewer.token}
-                  username={viewer.username}
-                  viewerIdentityId={viewerIdentityId}
-                  guestProfile={guestProfile}
-                  busyAction={busyAction}
-                  leaderboardRefreshKey={leaderboardRefreshKey}
-                  selectedAvatar={uno.unoAvatar}
-                  selectedTheme={uno.unoTheme}
-                  onSelectAvatar={uno.setUnoAvatar}
-                  onSelectTheme={uno.setUnoTheme}
-                  onLaunchSolo={(cfg) => void uno.handleLaunchUnoSolo(cfg)}
-                  onCreateOnlineRoom={(cfg) =>
-                    void uno.handleCreateUnoOnline(cfg)
-                  }
-                  onJoinOnlineRoom={(code, av) =>
-                    void uno.handleJoinUnoOnline(code, av)
-                  }
-                />
-              ) : selectedGame === 'kittens' ? (
-                <KittensHubView
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                  isAuthenticated={viewer.isAuthenticated}
-                  authToken={viewer.token}
-                  username={viewer.username}
-                  viewerIdentityId={viewerIdentityId}
-                  guestProfile={guestProfile}
-                  busyAction={busyAction}
-                  leaderboardRefreshKey={leaderboardRefreshKey}
-                  selectedAvatar={kittens.kittensAvatar}
-                  selectedTheme={kittens.kittensTheme}
-                  onSelectAvatar={kittens.setKittensAvatar}
-                  onSelectTheme={kittens.setKittensTheme}
-                  onLaunchSolo={(cfg) =>
-                    void kittens.handleLaunchKittensSolo(cfg)
-                  }
-                  onCreateOnlineRoom={(cfg) =>
-                    void kittens.handleCreateKittensOnline(cfg)
-                  }
-                  onJoinOnlineRoom={(code, av) =>
-                    void kittens.handleJoinKittensOnline(code, av)
-                  }
-                />
-              ) : selectedGame === 'bomber' ? (
-                <BomberHubView
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                  isAuthenticated={viewer.isAuthenticated}
-                  authToken={viewer.token}
-                  username={viewer.username}
-                  viewerIdentityId={viewerIdentityId}
-                  guestProfile={guestProfile}
-                  busyAction={busyAction}
-                  leaderboardRefreshKey={leaderboardRefreshKey}
-                  selectedCharacter={bomber.bomberCharacter}
-                  onSelectCharacter={bomber.setBomberCharacter}
-                  onLaunchCampaign={(req) =>
-                    void bomber.handleLaunchBomberCampaign(req)
-                  }
-                  onLaunchAiBattle={(req) =>
-                    void bomber.handleLaunchBomberAiBattle(req)
-                  }
-                  onCreateOnlineRoom={(req) =>
-                    void bomber.handleCreateBomberOnline(req)
-                  }
-                  onJoinOnlineRoom={(code, ch) =>
-                    void bomber.handleJoinBomberOnline(code, ch)
-                  }
-                />
-              ) : selectedGame === 'ludo' ? (
-                <LudoHubView
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                  isAuthenticated={viewer.isAuthenticated}
-                  authToken={viewer.token}
-                  username={viewer.username}
-                  viewerIdentityId={viewerIdentityId}
-                  guestProfile={guestProfile}
-                  busyAction={busyAction}
-                  leaderboardRefreshKey={leaderboardRefreshKey}
-                  selectedTheme={ludo.ludoTheme}
-                  onSelectTheme={ludo.setLudoTheme}
-                  onLaunchSolo={(req) => void ludo.handleLaunchLudoSolo(req)}
-                  onCreateOnlineRoom={(req) =>
-                    void ludo.handleCreateLudoOnlineRoom(req)
-                  }
-                  onJoinOnlineRoom={(code) =>
-                    void ludo.handleJoinLudoOnlineRoom(code)
-                  }
-                />
-              ) : (
-                <div className="space-y-4">
-                  <MonopolyCameraRibbon
-                    preferredCameraMode={preferredCameraMode}
-                    onSelectCameraMode={handleSelectCameraMode}
-                  />
-                  <MiniGameHub
-                    activeTab={activeTab}
-                    onTabChange={handleTabChange}
-                    isAuthenticated={viewer.isAuthenticated}
-                    authToken={viewer.token}
-                    username={viewer.username}
-                    viewerIdentityId={viewerIdentityId}
-                    guestProfile={guestProfile}
-                    busyAction={busyAction}
-                    leaderboardRefreshKey={leaderboardRefreshKey}
-                    onStartSoloBot={(cfg) => void handleStartSoloBot(cfg)}
-                    onCreateOnlineRoom={(cfg) =>
-                      void handleCreateOnlineRoom(cfg)
-                    }
-                    onJoinOnlineRoom={(code, token) =>
-                      void handleJoinOnlineRoom(code, token)
-                    }
-                  />
-                </div>
-              )}
+              <ArcadeGameHubSwitch
+                selectedGame={selectedGame}
+                activeTab={activeTab}
+                onTabChange={handleTabChange}
+                isAuthenticated={viewer.isAuthenticated}
+                authToken={viewer.token}
+                username={viewer.username}
+                viewerIdentityId={viewerIdentityId}
+                guestProfile={guestProfile}
+                busyAction={busyAction}
+                leaderboardRefreshKey={leaderboardRefreshKey}
+                preferredCameraMode={preferredCameraMode}
+                onSelectCameraMode={handleSelectCameraMode}
+                monopoly={monopoly}
+                gunny={gunny}
+                uno={uno}
+                kittens={kittens}
+                bomber={bomber}
+                ludo={ludo}
+                baucua={baucua}
+              />
             </div>
           )}
         </div>
