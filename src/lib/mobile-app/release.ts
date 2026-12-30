@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.11-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.12-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.11',
-  versionCode: 12,
+  versionName: '1.0.12',
+  versionCode: 13,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T17:53:39Z',
-  fileName: 'cnc-mini-games-v1.0.11-release.apk',
+  publishedAt: '2026-12-30T18:40:17Z',
+  fileName: 'cnc-mini-games-v1.0.12-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 8_515_253,
-  sha256: 'c5d9f02099c6879b3adc282d917ea335588411584f7047e19d74810004043c4b',
+  sizeBytes: 8_515_862,
+  sha256: '9cc4560e60936fc09fecf2a18e7e3b8ff6472a0d3270ad475448b73a5f4e7a12',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Ra mắt trọn bộ 4 game cờ Luxury 2027 (Atelier 2027): Cờ Vua chuẩn FIDE, Cờ Tướng 10x9 đổi Chữ Hán / Hán-Việt, Cờ Domino 2-4 người Monte Carlo, và Cờ Vây 9x9 / 13x13 / 19x19 chuẩn Ko/Superko & đếm đất Trung Quốc.',
-      'Mỗi game sở hữu 3 chất liệu bàn cờ cao cấp, âm thanh gỗ/đá/ngà thủ công qua WebAudio singleton, Bot AI 3 cấp ngoại tuyến và chế độ sáng/tối tương phản cao.',
-      'Tối ưu xoay ngang 3 cột trên điện thoại với nút chạm chuẩn 44px, đồng bộ 159 tài nguyên ngoại tuyến (thêm 4 ảnh bìa 2027) và tích hợp trọn vẹn 12 game vào Sảnh chờ trực tuyến, phòng PvP và Bảng Vàng ELO.',
+      'Sửa triệt để lỗi Bot AI không phản hồi trong chế độ Domino và Cờ Vây (áp dụng trực tiếp nước đi AI trên API, bổ sung tự động retry và tự chuyển sang Bot ngoại tuyến mượt mà khi mất kết nối phòng solo).',
+      'Cải thiện thao tác Cờ Domino: chạm 1 lần đánh ngay khi mở bàn hoặc quân chỉ khớp 1 đầu, giữ nguyên màn tổng kết điểm cuối ván trước khi sang ván mới.',
+      'Reset sạch bộ máy ván đấu khi đổi game hoặc khai cuộc ván mới trên giao diện Mobile WebView.',
     ],
   },
 };

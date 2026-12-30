@@ -138,6 +138,7 @@ export function BoardGameShell({
   const [showRules, setShowRules] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [aiRetryTick, setAiRetryTick] = useState(0);
 
   // Local offline engines for all 4 board games
   const localChessRef = useRef<LocalChessGame | null>(null);
@@ -345,6 +346,8 @@ export function BoardGameShell({
           localDominoRef.current = res.state;
           playBoardSfx(aiAct.type === 'draw' ? 'domino_draw' : 'domino_place');
           setLocalTick((t) => t + 1);
+        } else {
+          setNotice(res.error);
         }
       }, 520);
       return () => window.clearTimeout(timer);
@@ -369,6 +372,8 @@ export function BoardGameShell({
             (res.state.lastMove?.capturedCount ?? 0) > 0 ? 'go_capture' : 'go_stone',
           );
           setLocalTick((t) => t + 1);
+        } else {
+          setNotice(res.error);
         }
       }, 460);
       return () => window.clearTimeout(timer);
@@ -376,31 +381,75 @@ export function BoardGameShell({
     return undefined;
   }, [game, isOnline, localConfig, localTick, outcome]);
 
-  // Auto-step online bot seat if current player is a bot (host triggers step-ai)
+  // Reset online AI retry counter whenever room version advances
+  useEffect(() => {
+    setAiRetryTick(0);
+  }, [room?.id, room?.version]);
+
+  // Auto-step online bot seat (host 450ms, seated human fallback 1800ms, retry 1200ms)
   useEffect(() => {
     if (!isOnline || !room || room.status !== 'playing' || outcome) return;
     const isHost = Boolean(myActorId && room.hostActorId === myActorId);
-    if (!isHost) return;
-    const snap = room.state as { turn?: string; turnSeat?: number } | null;
-    const turnSeat =
-      typeof snap?.turnSeat === 'number'
-        ? snap.turnSeat
-        : room.game === 'go'
-          ? snap?.turn === 'white'
-            ? 1
-            : 0
-          : snap?.turn === 'black'
-            ? 1
-            : 0;
-    const activePlayer = room.players.find((p) => p.seatIndex === turnSeat);
-    if (!activePlayer?.isBot) return;
+    if (!isHost && mySeatIndex < 0) return;
+    const snap = room.state as {
+      turn?: string;
+      turnSeat?: number;
+      phase?: string;
+      scoreConfirmedBy?: { black?: boolean; white?: boolean };
+    } | null;
+    if (
+      !snap ||
+      snap.phase === 'match_end' ||
+      snap.phase === 'finished' ||
+      (room.game === 'domino' && snap.phase === 'round_end')
+    ) {
+      return;
+    }
+    const botNeedsStep =
+      room.game === 'go' && snap.phase === 'scoring'
+        ? room.players.some(
+            (p) =>
+              p.isBot &&
+              (p.seatIndex === 0 ? !snap.scoreConfirmedBy?.black : !snap.scoreConfirmedBy?.white),
+          )
+        : Boolean(
+            room.players.find(
+              (p) =>
+                p.seatIndex ===
+                (typeof snap.turnSeat === 'number'
+                  ? snap.turnSeat
+                  : room.game === 'go'
+                    ? snap.turn === 'white'
+                      ? 1
+                      : 0
+                    : snap.turn === 'black'
+                      ? 1
+                      : 0),
+            )?.isBot,
+          );
+    if (!botNeedsStep) return;
+    let cancelled = false;
+    const delayMs = aiRetryTick > 0 ? 1200 : isHost ? 450 : 1800;
     const timer = window.setTimeout(() => {
-      void stepBoardRoomAI(room.game, room.id, { authToken }).then((res) => {
-        if (res.room) setRoom(res.room);
-      });
-    }, 550);
-    return () => window.clearTimeout(timer);
-  }, [authToken, isOnline, myActorId, outcome, room]);
+      void stepBoardRoomAI(room.game, room.id, { authToken })
+        .then((res) => {
+          if (cancelled) return;
+          if (res.room && (res.room.version !== room.version || res.room.status !== room.status)) {
+            setRoom(res.room);
+            setAiRetryTick(0);
+          } else {
+            setAiRetryTick((t) => t + 1);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setAiRetryTick((t) => t + 1);
+        });
+    }, delayMs);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [aiRetryTick, authToken, isOnline, myActorId, mySeatIndex, outcome, room]);
 
   // Record finished solo match to leaderboard + play victory/defeat fanfare
   useEffect(() => {

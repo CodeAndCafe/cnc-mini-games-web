@@ -503,9 +503,12 @@ export function DominoBoardCanvas({
       onPlaySound?.('invalid');
       return;
     }
+    if (snapshot.chain.length === 0 || sides.length === 1) {
+      submitPlay(tile.id, sides[0]);
+      return;
+    }
     if (selectedTileId === tile.id) {
-      if (sides.length === 1 || snapshot.chain.length === 0) submitPlay(tile.id, sides[0]);
-      else setSelectedTileId(null);
+      setSelectedTileId(null);
       return;
     }
     onPlaySound?.('select');

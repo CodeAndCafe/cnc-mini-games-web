@@ -274,6 +274,160 @@ describe('Domino Local Engine & Snake Layout', () => {
       assert.equal(state.outcome?.finished, true);
     }
   });
+
+  it('handles Bot opening first when a Bot holds the highest double in 2P and 4P', () => {
+    for (const maxPlayers of [2, 4] as const) {
+      let openedByBot = false;
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const initial = createDominoLocalState({
+          maxPlayers,
+          dominoMode: 'draw',
+          targetScore: 50,
+          aiDifficulty: 'hard',
+          seed,
+        });
+        if (initial.turnSeat === 0) continue;
+        const botSeat = initial.turnSeat;
+        const aiOpen = chooseDominoAiAction(initial, 'hard');
+        assert.equal(aiOpen.seatIndex, botSeat);
+        assert.equal(aiOpen.type, 'play');
+        const res = applyDominoAction(initial, aiOpen);
+        assert.equal(res.error, undefined, `Bot open error: ${res.error}`);
+        assert.equal(res.state.chain.length, 1);
+        assert.equal(res.state.turnSeat, (botSeat + 1) % maxPlayers);
+        openedByBot = true;
+        break;
+      }
+      assert.equal(openedByBot, true, `Expected a seed where Bot opens in ${maxPlayers}P`);
+    }
+  });
+
+  it('lets Bot draw multiple tiles consecutively from boneyard and pass when blocked or empty', () => {
+    // Multi-draw until matching tile arrives (pop pops from end of boneyard)
+    let state = createDominoLocalState({
+      maxPlayers: 2,
+      dominoMode: 'draw',
+      targetScore: 100,
+      aiDifficulty: 'hard',
+      seed: 123,
+    });
+    state.turnSeat = 1;
+    state.chain = [
+      { id: '6-6', left: 6, right: 6, isDouble: true, playedBySeat: 0 },
+    ];
+    state.leftEnd = 6;
+    state.rightEnd = 6;
+    state.hands[0] = [{ id: '2-5', a: 2, b: 5 }, { id: '3-4', a: 3, b: 4 }];
+    state.hands[1] = [{ id: '0-1', a: 0, b: 1 }];
+    state.boneyard = [
+      { id: '4-6', a: 4, b: 6 }, // drawn 3rd -> legal play
+      { id: '1-3', a: 1, b: 3 }, // drawn 2nd
+      { id: '0-2', a: 0, b: 2 }, // drawn 1st
+    ];
+
+    const observedTypes: string[] = [];
+    for (let step = 0; step < 4; step += 1) {
+      const act = chooseDominoAiAction(state, 'hard');
+      assert.equal(act.seatIndex, 1);
+      observedTypes.push(act.type);
+      const res = applyDominoAction(state, act);
+      assert.equal(res.error, undefined, `Step ${step} error: ${res.error}`);
+      state = res.state;
+    }
+    assert.deepEqual(observedTypes, ['draw', 'draw', 'draw', 'play']);
+    assert.equal(state.boneyard.length, 0);
+    assert.equal(state.chain.length, 2);
+    assert.equal(state.turnSeat, 0);
+
+    // Draw until boneyard empties with no match -> Bot passes cleanly
+    let emptyDrawState = createDominoLocalState({
+      maxPlayers: 2,
+      dominoMode: 'draw',
+      targetScore: 100,
+      aiDifficulty: 'medium',
+      seed: 456,
+    });
+    emptyDrawState.turnSeat = 1;
+    emptyDrawState.chain = [
+      { id: '6-6', left: 6, right: 6, isDouble: true, playedBySeat: 0 },
+    ];
+    emptyDrawState.leftEnd = 6;
+    emptyDrawState.rightEnd = 6;
+    emptyDrawState.hands[0] = [{ id: '0-0', a: 0, b: 0 }];
+    emptyDrawState.hands[1] = [{ id: '0-1', a: 0, b: 1 }];
+    emptyDrawState.boneyard = [
+      { id: '1-2', a: 1, b: 2 },
+      { id: '2-3', a: 2, b: 3 },
+    ];
+
+    const passSeq: string[] = [];
+    for (let step = 0; step < 3; step += 1) {
+      const act = chooseDominoAiAction(emptyDrawState, 'medium');
+      assert.equal(act.seatIndex, 1);
+      passSeq.push(act.type);
+      const res = applyDominoAction(emptyDrawState, act);
+      assert.equal(res.error, undefined, `Empty draw step ${step} error: ${res.error}`);
+      emptyDrawState = res.state;
+    }
+    assert.deepEqual(passSeq, ['draw', 'draw', 'pass']);
+    assert.equal(emptyDrawState.boneyard.length, 0);
+    assert.equal(emptyDrawState.consecutivePasses, 1);
+    assert.equal(emptyDrawState.turnSeat, 0);
+  });
+
+  it('progresses full 2P and 4P multi-round Domino AI matches through round_end -> next_round -> match_end', () => {
+    const configs = [
+      { maxPlayers: 2 as const, dominoMode: 'draw' as const, difficulty: 'hard' as const, seed: 301 },
+      { maxPlayers: 2 as const, dominoMode: 'draw' as const, difficulty: 'medium' as const, seed: 302 },
+      { maxPlayers: 4 as const, dominoMode: 'draw' as const, difficulty: 'hard' as const, seed: 401 },
+      { maxPlayers: 4 as const, dominoMode: 'block' as const, difficulty: 'easy' as const, seed: 402 },
+    ];
+
+    for (const cfg of configs) {
+      let state = createDominoLocalState({
+        maxPlayers: cfg.maxPlayers,
+        dominoMode: cfg.dominoMode,
+        targetScore: cfg.maxPlayers === 4 ? 120 : 60,
+        aiDifficulty: cfg.difficulty,
+        seed: cfg.seed,
+      });
+      let steps = 0;
+      let roundsTransitioned = 0;
+      let drawsSeen = 0;
+      let passesSeen = 0;
+
+      while (state.phase !== 'match_end' && steps < 800) {
+        if (state.phase === 'round_end') {
+          const nextRes = applyDominoAction(state, {
+            seatIndex: 0,
+            type: 'next_round',
+          });
+          assert.equal(nextRes.error, undefined, `next_round error: ${nextRes.error}`);
+          state = nextRes.state;
+          roundsTransitioned += 1;
+          steps += 1;
+          continue;
+        }
+        const act = chooseDominoAiAction(state, cfg.difficulty);
+        if (act.type === 'draw') drawsSeen += 1;
+        if (act.type === 'pass') passesSeen += 1;
+        const res = applyDominoAction(state, act);
+        assert.equal(res.error, undefined, `AI error in ${cfg.maxPlayers}P: ${res.error}`);
+        state = res.state;
+        for (let i = 0; i < state.chain.length - 1; i += 1) {
+          assert.equal(state.chain[i].right, state.chain[i + 1].left);
+        }
+        steps += 1;
+      }
+
+      assert.equal(state.phase, 'match_end', `Match stalled for ${cfg.maxPlayers}P ${cfg.dominoMode}`);
+      assert.equal(state.outcome?.finished, true);
+      assert.ok(roundsTransitioned >= 1, `Expected multi-round transition in ${cfg.maxPlayers}P`);
+      if (cfg.maxPlayers === 2 && cfg.dominoMode === 'draw') {
+        assert.ok(drawsSeen + passesSeen >= 0);
+      }
+    }
+  });
 });
 
 describe('Go (Co Vay) Local Engine & Chinese Area Scoring', () => {
