@@ -23,6 +23,11 @@ import {
   KITTENS_TABLE_THEME_LIST,
 } from '@/lib/minigame/kittens';
 import {
+  LUDO_MODE_LIST,
+  LUDO_THEME_LIST,
+} from '@/lib/minigame/ludo/themes';
+import type { LudoRoomSnapshot } from '@/lib/minigame/ludo/types';
+import {
   buildMiniGameShareUrl,
   MINIGAME_BY_SLUG,
   MINIGAME_CATALOG,
@@ -46,6 +51,9 @@ import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby
 import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
 import { KittensLeaderboardPanel } from '@/components/minigame/kittens/KittensLeaderboardPanel';
 import { KittensWaitingLobby } from '@/components/minigame/kittens/KittensWaitingLobby';
+import { LudoHubView } from '@/components/minigame/ludo/LudoHubView';
+import { LudoLeaderboardPanel } from '@/components/minigame/ludo/LudoLeaderboardPanel';
+import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
 import { MiniGameHub } from '@/components/minigame/MiniGameHub';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
@@ -148,11 +156,37 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/bomber/BomberGameShell.tsx',
   'src/components/minigame/bomber/useBomberSession.ts',
   'src/styles/minigame-bomber.css',
+  'src/lib/minigame/ludo/types.ts',
+  'src/lib/minigame/ludo/themes.ts',
+  'src/lib/minigame/ludo/rules.ts',
+  'src/lib/minigame/ludo/engine.ts',
+  'src/lib/minigame/ludo/aiBot.ts',
+  'src/lib/minigame/ludo/soundFx.ts',
+  'src/lib/minigame/ludo/backendAdapter.ts',
+  'src/lib/minigame/ludo/api.ts',
+  'src/lib/minigame/ludo/matchController.ts',
+  'src/lib/minigame/verifier/verifyLudo.ts',
+  'src/components/minigame/ludo/LudoParticles.ts',
+  'src/components/minigame/ludo/LudoAnimations.ts',
+  'src/components/minigame/ludo/LudoHorsePainter.ts',
+  'src/components/minigame/ludo/LudoDicePainter.ts',
+  'src/components/minigame/ludo/LudoBoardRenderer.ts',
+  'src/components/minigame/ludo/LudoStage.ts',
+  'src/components/minigame/ludo/LudoCanvas.tsx',
+  'src/components/minigame/ludo/LudoVictoryModal.tsx',
+  'src/components/minigame/ludo/LudoGameShell.tsx',
+  'src/components/minigame/ludo/LudoHubOnlineSection.tsx',
+  'src/components/minigame/ludo/LudoHubView.tsx',
+  'src/components/minigame/ludo/LudoWaitingLobby.tsx',
+  'src/components/minigame/ludo/LudoLeaderboardPanel.tsx',
+  'src/components/minigame/ludo/LudoRulesSection.tsx',
+  'src/components/minigame/ludo/useLudoSession.ts',
+  'src/styles/minigame-ludo.css',
 ] as const;
 
 describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility', () => {
-  it('registers Monopoly, Gunny II, UNO Studio-HD, Exploding Kittens HD, and Bomber HD with bespoke banner & trophy assets', () => {
-    assert.equal(MINIGAME_CATALOG.length, 5);
+  it('registers Monopoly, Gunny II, UNO Studio-HD, Exploding Kittens HD, Bomber HD, and Ludo HD with bespoke banner & trophy assets', () => {
+    assert.equal(MINIGAME_CATALOG.length, 6);
     assert.equal(
       MINIGAME_BY_SLUG.monopoly.heroBanner,
       '/minigames/monopoly/hero-banner.webp',
@@ -189,11 +223,20 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       MINIGAME_BY_SLUG.bomber.trophyIcon,
       '/minigames/bomber/trophy.webp',
     );
+    assert.equal(
+      MINIGAME_BY_SLUG.ludo.heroBanner,
+      '/minigames/ludo/hero-banner.webp',
+    );
+    assert.equal(
+      MINIGAME_BY_SLUG.ludo.trophyIcon,
+      '/minigames/ludo/trophy.webp',
+    );
     assert.equal(MINIGAME_BY_SLUG.monopoly.liveBadgeVi, '3D / 2.5D');
     assert.equal(MINIGAME_BY_SLUG.gunny.liveBadgeVi, 'Bắn Tọa Độ HD');
     assert.equal(MINIGAME_BY_SLUG.uno.liveBadgeVi, 'Studio-HD');
     assert.equal(MINIGAME_BY_SLUG.kittens.liveBadgeVi, 'Mèo Nổ HD');
     assert.equal(MINIGAME_BY_SLUG.bomber.liveBadgeVi, 'Đặt Boom HD');
+    assert.equal(MINIGAME_BY_SLUG.ludo.liveBadgeVi, 'Cờ Cá Ngựa HD');
   });
 
   it('resolves search params with strict backward compatibility for Monopoly, Gunny, UNO, and Kittens', () => {
@@ -256,6 +299,18 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       },
     );
     assert.deepEqual(
+      resolveMiniGameSearch({
+        game: 'ludo',
+        room: 'ld8821',
+        tab: 'rules',
+      }),
+      {
+        game: 'ludo',
+        room: 'LD8821',
+        tab: 'rules',
+      },
+    );
+    assert.deepEqual(
       resolveMiniGameSearch({ game: 'unknown', tab: 'invalid' }),
       {
         game: 'monopoly',
@@ -283,6 +338,10 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'bomber', 'bm4041'),
       'https://codeandcafe.com/mini-game?game=bomber&room=BM4041',
+    );
+    assert.equal(
+      buildMiniGameShareUrl('https://codeandcafe.com/', 'ludo', 'ld8821'),
+      'https://codeandcafe.com/mini-game?game=ludo&room=LD8821',
     );
   });
 });
@@ -520,6 +579,90 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     );
     assert.ok(lbHtml.includes('/minigames/bomber/trophy.webp'));
     assert.ok(lbHtml.includes('Thứ hạng Đặt Boom của bạn'));
+    assert.ok(lbHtml.includes('Lịch Sử Trận Đấu Gần Đây'));
+  });
+
+  it('renders LudoHubView, LudoWaitingLobby, and LudoLeaderboardPanel cleanly', () => {
+    const hubHtml = renderToStaticMarkup(
+      React.createElement(LudoHubView, {
+        activeTab: 'lobby',
+        onTabChange: () => undefined,
+        isAuthenticated: false,
+        guestProfile: null,
+        busyAction: null,
+        leaderboardRefreshKey: 0,
+        selectedTheme: 'royal_wood',
+        onSelectTheme: () => undefined,
+        onLaunchSolo: () => undefined,
+        onCreateOnlineRoom: () => undefined,
+        onJoinOnlineRoom: () => undefined,
+      }),
+    );
+    assert.ok(hubHtml.includes('/minigames/ludo/hero-banner.webp'));
+    assert.ok(hubHtml.includes('Cờ Cá Ngựa HD'));
+    for (const m of LUDO_MODE_LIST) {
+      assert.ok(hubHtml.includes(m.nameVi), `missing Ludo mode ${m.nameVi}`);
+    }
+    for (const th of LUDO_THEME_LIST) {
+      assert.ok(hubHtml.includes(th.nameVi), `missing Ludo theme ${th.nameVi}`);
+    }
+
+    const mockLudoRoom: LudoRoomSnapshot = {
+      id: 'ludo-room-1',
+      roomCode: 'LD8821',
+      status: 'waiting',
+      mode: 'classic_vn',
+      boardTheme: 'jade_cafe',
+      maxPlayers: 4,
+      aiDifficulty: 'medium',
+      isPrivate: false,
+      hostActorId: 'p1',
+      myActorId: 'p1',
+      players: [
+        {
+          id: 'p1',
+          seatIndex: 0,
+          playerType: 'user',
+          playerId: 'u1',
+          displayName: 'HostLudo',
+          color: 'red',
+          isHost: true,
+          isBot: false,
+          ready: true,
+          connected: true,
+        },
+      ],
+      gameState: null,
+      version: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const lobbyHtml = renderToStaticMarkup(
+      React.createElement(LudoWaitingLobby, {
+        room: mockLudoRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    assert.ok(lobbyHtml.includes('LD8821'));
+    assert.ok(lobbyHtml.includes('HostLudo'));
+    assert.ok(lobbyHtml.includes('Bắt Đầu Ván Cờ Cá Ngựa'));
+    assert.ok(lobbyHtml.includes('Xóa Phòng'));
+
+    const lbHtml = renderToStaticMarkup(
+      React.createElement(LudoLeaderboardPanel, {
+        isAuthenticated: true,
+        username: 'hieulm',
+        guestProfile: null,
+      }),
+    );
+    assert.ok(lbHtml.includes('/minigames/ludo/trophy.webp'));
+    assert.ok(lbHtml.includes('Thứ hạng Cờ Cá Ngựa của bạn'));
     assert.ok(lbHtml.includes('Lịch Sử Trận Đấu Gần Đây'));
   });
 
@@ -815,6 +958,13 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     assert.ok(bomberHtml.includes('Cẩm Nang Đặt Boom Đại Chiến HD'));
     assert.ok(bomberHtml.includes('Hướng Dẫn Điều Khiển'));
     assert.ok(bomberHtml.includes('12 Bí Mật Ẩn'));
+
+    const ludoHtml = renderToStaticMarkup(
+      React.createElement(RulesEncyclopedia, { game: 'ludo' }),
+    );
+    assert.ok(ludoHtml.includes('Cẩm Nang Cờ Cá Ngựa HD'));
+    assert.ok(ludoHtml.includes('Cổ Điển Việt Nam (2 Xúc Xắc)'));
+    assert.ok(ludoHtml.includes('Siêu Tốc Turbo Arcade'));
   });
 
   it('keeps Monopoly MiniGameHub rendering cleanly without regressions', () => {
@@ -888,6 +1038,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(viKeys.some((k) => k.startsWith('bomber.hud.')));
     assert.ok(viKeys.some((k) => k.startsWith('bomber.leaderboard.')));
     assert.ok(viKeys.some((k) => k.startsWith('bomber.rules.')));
+    assert.ok(viKeys.some((k) => k.startsWith('ludo.modes.')));
+    assert.ok(viKeys.some((k) => k.startsWith('ludo.hud.')));
+    assert.ok(viKeys.some((k) => k.startsWith('ludo.leaderboard.')));
+    assert.ok(viKeys.some((k) => k.startsWith('ludo.rules.')));
 
     for (const legacyKey of [
       'title',
@@ -980,6 +1134,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'MiniGamePage must lazy-load BomberGameShell',
     );
     assert.ok(
+      pageSrc.includes("import('@/components/minigame/ludo/LudoGameShell')"),
+      'MiniGamePage must lazy-load LudoGameShell',
+    );
+    assert.ok(
       pageSrc.includes('onExit={gunny.handleCloseGunnyShell}'),
       'LazyGunnyGameShell onExit must not duplicate leaveGunnyRoom()',
     );
@@ -994,6 +1152,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(
       pageSrc.includes('onExit={bomber.handleCloseBomberShell}'),
       'LazyBomberGameShell onExit must not duplicate leaveBomberRoom()',
+    );
+    assert.ok(
+      pageSrc.includes('onExit={ludo.handleCloseLudoShell}'),
+      'LazyLudoGameShell onExit must not duplicate leaveLudoRoom()',
     );
     assert.ok(
       pageSrc.includes('await ensureGuestReady();'),
@@ -1079,6 +1241,22 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(
       bomberHookSrc.includes('myActorId: prev.myActorId ?? updated.myActorId'),
       'useBomberSession SSE handler must preserve local prev.myActorId',
+    );
+
+    const ludoHookSrc = fs.readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/components/minigame/ludo/useLudoSession.ts',
+      ),
+      'utf8',
+    );
+    assert.ok(
+      ludoHookSrc.includes('await ensureGuestReady();'),
+      'useLudoSession must bootstrap guest session before join/create',
+    );
+    assert.ok(
+      ludoHookSrc.includes('myActorId: prev.myActorId ?? updated.myActorId'),
+      'useLudoSession SSE handler must preserve local prev.myActorId',
     );
 
     const headerSrc = fs.readFileSync(

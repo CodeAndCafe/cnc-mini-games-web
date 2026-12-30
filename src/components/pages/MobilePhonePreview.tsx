@@ -236,53 +236,40 @@ export default function MobilePhonePreview({
         </span>
       </div>
 
-      <div className="my-2.5 flex flex-1 flex-col gap-2 overflow-hidden">
+      <div className="my-2 flex flex-1 flex-col gap-1.5 overflow-hidden">
         <p className="px-0.5 text-[11px] font-extrabold text-[var(--ink-primary)]">
           {t('mobileApp.previewHubHeading')}
         </p>
 
         <div className="grid flex-1 grid-cols-2 gap-1.5">
-          {MINIGAME_CATALOG.map((entry, idx) => {
-            const isFeaturedLast =
-              MINIGAME_CATALOG.length % 2 === 1 &&
-              idx === MINIGAME_CATALOG.length - 1;
-            return (
-              <div
-                key={entry.slug}
-                className={`flex overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm ${
-                  isFeaturedLast ? 'col-span-2 flex-row items-center' : 'flex-col'
-                }`}
-              >
-                <div
-                  className={`relative overflow-hidden bg-slate-900 ${
-                    isFeaturedLast
-                      ? 'h-[62px] w-24 shrink-0'
-                      : 'h-[58px] w-full'
-                  }`}
-                >
-                  <img
-                    src={entry.heroBanner}
-                    alt={entry.titleVi}
-                    width={240}
-                    height={130}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-slate-950/75 px-1.5 py-0.5 text-[8px] font-bold text-white backdrop-blur-sm">
-                    {entry.liveBadgeVi}
-                  </span>
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col justify-between p-1.5">
-                  <p className="line-clamp-1 text-[10px] font-extrabold text-[var(--ink-primary)]">
-                    {entry.titleVi}
-                  </p>
-                  <p className="text-[8.5px] font-semibold text-[var(--ink-secondary)]">
-                    {entry.playerRangeVi}
-                  </p>
-                </div>
+          {MINIGAME_CATALOG.map((entry) => (
+            <div
+              key={entry.slug}
+              className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm"
+            >
+              <div className="relative h-[50px] w-full overflow-hidden bg-slate-900">
+                <img
+                  src={entry.heroBanner}
+                  alt={entry.titleVi}
+                  width={240}
+                  height={130}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+                <span className="absolute left-1.5 top-1 whitespace-nowrap rounded-full bg-slate-950/80 px-1.5 py-0.5 text-[7.5px] font-bold text-white backdrop-blur-sm">
+                  {entry.liveBadgeVi}
+                </span>
               </div>
-            );
-          })}
+              <div className="flex min-w-0 flex-1 flex-col justify-between px-1.5 py-1">
+                <p className="line-clamp-1 text-[9.5px] font-extrabold leading-tight text-[var(--ink-primary)]">
+                  {entry.titleVi}
+                </p>
+                <p className="whitespace-nowrap text-[8px] font-semibold text-[var(--ink-secondary)]">
+                  {entry.playerRangeVi}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

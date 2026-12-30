@@ -45,7 +45,8 @@ export function MiniGameSkeleton() {
       className="mx-auto flex min-h-[calc(100dvh-140px)] w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8"
     >
       <div className="h-16 w-full animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
         <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
         <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
         <div className="h-44 animate-pulse rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)]" />
@@ -79,9 +80,9 @@ export const Route = createFileRoute('/')({
       '',
     );
     const includeMonopolyCss = loaderData?.includeMonopolyCss ?? true;
-    const title = `Mini Game Arcade - Ai Là Tỷ Phú?, Gunny II, UNO HD, Mèo Nổ HD & Đặt Boom HD | ${SITE_NAME}`;
+    const title = `Mini Game Arcade - Ai Là Tỷ Phú?, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD & Cờ Cá Ngựa HD | ${SITE_NAME}`;
     const description =
-      'Trung tâm Mini Game trực tuyến Code & Cafe: chơi Ai Là Tỷ Phú? (Cờ Tỷ Phú Việt Nam 40 ô 3D/2.5D), Gunny II: Huyền Thoại Gà (Bắn tọa độ phá địa hình HD, 3 Phó Bản Boss), UNO Studio-HD, Mèo Nổ Đại Chiến HD và Đặt Boom Đại Chiến HD cùng Bảng Xếp Hạng ELO.';
+      'Trung tâm Mini Game trực tuyến Code & Cafe: chơi Ai Là Tỷ Phú? (Cờ Tỷ Phú Việt Nam 40 ô 3D/2.5D), Gunny II: Huyền Thoại Gà (Bắn tọa độ HD), UNO Studio-HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD 60fps cùng Bảng Xếp Hạng ELO.';
 
     return buildSeoHead({
       title,

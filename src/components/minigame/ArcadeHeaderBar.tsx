@@ -7,6 +7,7 @@ import {
   Box,
   Check,
   Crosshair,
+  Dices,
   Edit3,
   ExternalLink,
   Flame,
@@ -372,6 +373,38 @@ export function BomberArenaSkeleton() {
   );
 }
 
+export function LudoArenaSkeleton() {
+  return (
+    <section
+      aria-label="Đang mở bàn cờ Cờ Cá Ngựa HD"
+      className="space-y-3 pb-10"
+    >
+      <div className="flex min-h-[60px] items-center justify-between gap-2 rounded-2xl border border-violet-500/35 bg-[var(--surface-card)] px-4 py-2.5 shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="h-7 w-28 animate-pulse rounded-lg bg-[var(--surface-elevated)]" />
+          <div className="h-7 w-24 animate-pulse rounded-lg bg-[var(--surface-elevated)]" />
+        </div>
+        <div className="h-11 w-24 animate-pulse rounded-xl bg-[var(--surface-elevated)]" />
+      </div>
+
+      <div className="relative min-h-[540px] w-full overflow-hidden rounded-3xl border-2 border-violet-500/40 bg-gradient-to-br from-violet-950 via-indigo-950 to-slate-950 shadow-xl">
+        <div className="flex h-full min-h-[540px] w-full flex-col items-center justify-center gap-3 p-6 text-center">
+          <Dices
+            className="h-10 w-10 animate-pulse text-amber-300"
+            aria-hidden="true"
+          />
+          <p className="text-sm font-black tracking-wide text-white sm:text-base">
+            Đang mở bàn cờ Cờ Cá Ngựa HD 60fps...
+          </p>
+          <p className="text-xs text-violet-200/85">
+            Khởi tạo đường đua 56 ô, bộ xúc xắc 3D và hiệu ứng đá ngựa mượt mà
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export interface SharedIdentityBarProps {
   activeGame: MiniGameSlug;
   isAuthenticated: boolean;
@@ -424,8 +457,8 @@ export function SharedIdentityBar({
             {username || 'Thành viên Code & Cafe'}
           </span>
           <span className="text-xs text-[var(--ink-secondary)]">
-            · Lưu ELO & Bảng Vàng vĩnh viễn trên Tỷ Phú, Gunny II, UNO HD, Mèo
-            Nổ HD & Đặt Boom HD
+            · Lưu ELO & Bảng Vàng vĩnh viễn trên cả 6 mini-game (Tỷ Phú, Gunny
+            II, UNO HD, Mèo Nổ HD, Đặt Boom HD & Cờ Cá Ngựa HD)
           </span>
           {ssoAccountUrl ? (
             <a
@@ -483,8 +516,8 @@ export function SharedIdentityBar({
                   {guestProfile?.displayName ?? 'Khách Tỷ Phú'}
                 </span>
                 <span className="hidden text-xs leading-5 text-[var(--ink-secondary)] md:inline">
-                  · Dùng chung mã Khách cho Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD
-                  & Đặt Boom HD
+                  · Dùng chung mã Khách cho cả 6 mini-game (Tỷ Phú, Gunny II,
+                  UNO HD, Mèo Nổ HD, Đặt Boom HD & Cờ Cá Ngựa HD)
                 </span>
               </>
             )}
@@ -526,7 +559,7 @@ export function SharedIdentityBar({
           <Award className="h-4 w-4" aria-hidden="true" />
           {claimingGuest
             ? 'Đang gộp thành tích Khách...'
-            : 'Gộp thành tích Khách (Tỷ Phú, Gunny, UNO, Mèo Nổ & Đặt Boom)'}
+            : 'Gộp thành tích Khách (Tỷ Phú, Gunny, UNO, Mèo Nổ, Đặt Boom & Cờ Cá Ngựa)'}
         </button>
       ) : null}
     </section>
@@ -543,7 +576,7 @@ export function ArcadeGameSwitcher({
   return (
     <section
       aria-label="Chọn trò chơi Mini Game"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
     >
       {MINIGAME_CATALOG.map((entry) => {
         const active = activeGame === entry.slug;
@@ -556,7 +589,9 @@ export function ArcadeGameSwitcher({
                 ? 'border-orange-500 shadow-lg shadow-orange-500/15 ring-2 ring-orange-500/30'
                 : entry.accentTone === 'amber'
                   ? 'border-amber-500 shadow-lg shadow-amber-500/15 ring-2 ring-amber-500/30'
-                  : 'border-emerald-500 shadow-lg shadow-emerald-500/15 ring-2 ring-emerald-500/30';
+                  : entry.accentTone === 'violet'
+                    ? 'border-violet-500 shadow-lg shadow-violet-500/15 ring-2 ring-violet-500/30'
+                    : 'border-emerald-500 shadow-lg shadow-emerald-500/15 ring-2 ring-emerald-500/30';
         const badgeCls =
           entry.accentTone === 'sky'
             ? 'bg-sky-600/90 text-white'
@@ -566,7 +601,9 @@ export function ArcadeGameSwitcher({
                 ? 'bg-orange-600/90 text-white'
                 : entry.accentTone === 'amber'
                   ? 'bg-amber-500/95 text-slate-950'
-                  : 'bg-emerald-600/90 text-white';
+                  : entry.accentTone === 'violet'
+                    ? 'bg-violet-600/95 text-white'
+                    : 'bg-emerald-600/90 text-white';
         const pillCls =
           entry.accentTone === 'sky'
             ? 'bg-sky-600 text-white'
@@ -576,7 +613,9 @@ export function ArcadeGameSwitcher({
                 ? 'bg-orange-600 text-white'
                 : entry.accentTone === 'amber'
                   ? 'bg-amber-500 text-slate-950'
-                  : 'bg-emerald-600 text-white';
+                  : entry.accentTone === 'violet'
+                    ? 'bg-violet-600 text-white'
+                    : 'bg-emerald-600 text-white';
 
         return (
           <button
@@ -591,7 +630,7 @@ export function ArcadeGameSwitcher({
                 : 'border-[var(--border-subtle)] hover:border-amber-500/55',
             )}
           >
-            <div className="relative w-[36%] shrink-0 self-stretch overflow-hidden bg-slate-900 sm:w-[38%] xl:w-[32%]">
+            <div className="relative w-[36%] shrink-0 self-stretch overflow-hidden bg-slate-900 sm:w-[38%]">
               <img
                 src={entry.heroBanner}
                 alt={entry.titleVi}
@@ -609,17 +648,17 @@ export function ArcadeGameSwitcher({
               </span>
             </div>
 
-            <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3.5 xl:p-2.5">
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3.5">
               <div className="space-y-1">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-extrabold uppercase tracking-tight text-[var(--ink-muted)]">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">
                     <Gamepad2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{entry.playerRangeVi}</span>
                   </span>
                   {active ? (
                     <span
                       className={cn(
-                        'shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-black',
+                        'shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black',
                         pillCls,
                       )}
                     >

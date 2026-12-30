@@ -8,6 +8,8 @@ import { BomberMatchController } from '@/lib/minigame/bomber/matchController';
 import { createGunnyMatch } from '@/lib/minigame/gunny/engine';
 import { GunnyMatchController } from '@/lib/minigame/gunny/matchController';
 import { applyKittensAction, createKittensMatch } from '@/lib/minigame/kittens/engine';
+import { createLudoMatch } from '@/lib/minigame/ludo/engine';
+import { LudoMatchController } from '@/lib/minigame/ludo/matchController';
 import { applyMonopolyAction, createMonopolyGame } from '@/lib/minigame/monopoly/engine';
 import { createSeededRng } from '@/lib/minigame/monopoly/engineHelpers';
 import {
@@ -16,7 +18,7 @@ import {
 } from '@/lib/minigame/shared/transport';
 import { applyUnoAction, createUnoMatch } from '@/lib/minigame/uno/engine';
 
-describe('Replay Regression Suite - All 5 Mini-Games (Match 1 -> Finish -> Replay -> Match 2 Turn 1)', () => {
+describe('Replay Regression Suite - All 6 Mini-Games (Match 1 -> Finish -> Replay -> Match 2 Turn 1)', () => {
   it('Gunny II: restartLocally fixes myActorId mismatch freeze, resets aim/inputHeld, and allows Match 2 Turn 1', () => {
     // Match 1 originated from server with server-assigned UUID actorId
     const match1 = createGunnyMatch({
@@ -230,6 +232,45 @@ describe('Replay Regression Suite - All 5 Mini-Games (Match 1 -> Finish -> Repla
     controller.stop();
   });
 
+  it('Ludo HD: Match 1 -> Finish -> restartLocally -> Match 2 starts fresh and rolls dice cleanly', async () => {
+    const match1 = createLudoMatch({
+      mode: 'classic_vn',
+      boardTheme: 'royal_wood',
+      playerCount: 2,
+      difficulty: 'medium',
+      playerName: 'Hero',
+      isGuest: true,
+      playerId: 'p1',
+      seed: 101,
+    });
+    match1.phase = 'finished';
+    match1.winnerId = 'p1';
+
+    const controller = new LudoMatchController({
+      initialState: match1,
+      myActorId: 'p1',
+    });
+    assert.equal(controller.getHud().phase, 'finished');
+
+    controller.restartLocally({
+      mode: 'turbo_arcade',
+      boardTheme: 'jade_cafe',
+      playerCount: 2,
+      difficulty: 'medium',
+      playerName: 'Hero',
+      isGuest: true,
+      playerId: 'p1',
+      seed: 202,
+    });
+    assert.notEqual(controller.state.matchId, match1.matchId);
+    assert.equal(controller.getHud().phase, 'waiting_roll');
+    assert.equal(controller.getHud().mode, 'turbo_arcade');
+
+    await controller.rollDice();
+    assert.ok(controller.state.eventSeq > 0, 'Match 2 Turn 1 dice roll must emit animation event');
+    controller.stop();
+  });
+
   it('Shared Transport: parses SSE rematch event & /rematch response without query-string credential leaks', () => {
     const frames: Array<{ event: string; data: string }> = [];
     const parser = createSseParser((frame) => frames.push(frame));
@@ -290,6 +331,11 @@ describe('Replay Regression Suite - All 5 Mini-Games (Match 1 -> Finish -> Repla
       true,
       'BomberGameShell must have an explicit remount key',
     );
+    assert.equal(
+      pageSrc.includes('key={`${ludo.activeLudoRoom?.id ?? \'local\'}-${ludo.ludoSessionId}`}'),
+      true,
+      'LudoGameShell must have an explicit remount key',
+    );
 
     // Online PvP rematch button is NOT hidden by `!isOnline` in UNO or Kittens
     const unoModalsSrc = fs.readFileSync(
@@ -322,8 +368,16 @@ describe('Replay Regression Suite - All 5 Mini-Games (Match 1 -> Finish -> Repla
     assert.equal(bomberVictorySrc.includes('HÒA TRẬN!'), true);
     assert.equal(bomberVictorySrc.includes('!isOnline ?'), false);
 
-    // All 5 sound engines delegate to sharedArcadeAudio (zero local new AudioCtx)
-    for (const game of ['monopoly', 'gunny', 'uno', 'kittens', 'bomber'] as const) {
+    const ludoVictorySrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/ludo/LudoVictoryModal.tsx'),
+      'utf8',
+    );
+    assert.equal(ludoVictorySrc.includes('createPortal'), true);
+    assert.equal(ludoVictorySrc.includes('HÒA TRẬN!'), true);
+    assert.equal(ludoVictorySrc.includes('!isOnline ?'), false);
+
+    // All 6 sound engines delegate to sharedArcadeAudio (zero local new AudioCtx)
+    for (const game of ['monopoly', 'gunny', 'uno', 'kittens', 'bomber', 'ludo'] as const) {
       const sfxSrc = fs.readFileSync(
         path.join(root, `src/lib/minigame/${game}/soundFx.ts`),
         'utf8',

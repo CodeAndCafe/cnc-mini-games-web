@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { createBomberMatch } from '@/lib/minigame/bomber/engine';
 import { computeGunnyMatchSummary, createGunnyMatch } from '@/lib/minigame/gunny/engine';
 import { createKittensMatch } from '@/lib/minigame/kittens/engine';
+import { createLudoMatch } from '@/lib/minigame/ludo/engine';
 import { createMonopolyGame } from '@/lib/minigame/monopoly/engine';
 import { createSeededRng } from '@/lib/minigame/monopoly/engineHelpers';
 import { computeFinalStandings } from '@/lib/minigame/monopoly/scoring';
@@ -15,6 +16,7 @@ import {
   verifyBomberResult,
   verifyGunnyResult,
   verifyKittensResult,
+  verifyLudoResult,
   verifyMonopolyResult,
   verifyUnoResult,
 } from '@/lib/minigame/verifier';
@@ -497,5 +499,73 @@ describe('Bomber HD Result Verifier', () => {
     assert.ok(env.violations.some((v) => v.includes('bomber.grid_dimensions')));
     assert.ok(env.violations.some((v) => v.includes('bomber.player_stats_and_hp')));
     assert.ok(env.violations.some((v) => v.includes('bomber.outcome_consistency')));
+  });
+});
+
+describe('Ludo HD Result Verifier', () => {
+  it('verifies valid Ludo win with 4 locked crowns (6-5-4-3) and rejects tampered crown states', () => {
+    const state = createLudoMatch({
+      mode: 'classic_vn',
+      boardTheme: 'royal_wood',
+      playerCount: 2,
+      difficulty: 'medium',
+      playerName: 'Hero',
+      isGuest: false,
+      playerId: 'p1',
+      seed: 91,
+    });
+    const hero = state.players[0];
+    [6, 5, 4, 3].forEach((rk, i) => {
+      hero.horses[i].location = 'home';
+      hero.horses[i].homeRank = rk;
+      hero.horses[i].locked = true;
+    });
+    hero.horsesFinished = 4;
+    hero.score = 2400;
+    state.phase = 'finished';
+    state.winnerId = 'p1';
+    state.winnerColor = hero.color;
+    state.finishedAt = new Date().toISOString();
+
+    const okEnv = verifyLudoResult(state, { myActorId: 'p1', isOffline: true });
+    assert.equal(okEnv.integrityPassed, true);
+    assert.equal(okEnv.gameSlug, 'ludo');
+    assert.equal(okEnv.outcome, 'win');
+    assert.equal(okEnv.digest.length, 64);
+
+    // Online forfeit / turn_limit win with < 4 locked crowns passes integrity check
+    const forfeitState = createLudoMatch({
+      mode: 'classic_vn',
+      boardTheme: 'jade_cafe',
+      playerCount: 2,
+      difficulty: 'medium',
+      playerName: 'Survivor',
+      isGuest: false,
+      playerId: 'p1',
+      seed: 92,
+    });
+    forfeitState.players[0].horses[0].location = 'home';
+    forfeitState.players[0].horses[0].homeRank = 6;
+    forfeitState.players[0].horses[0].locked = true;
+    forfeitState.players[0].horsesFinished = 1;
+    forfeitState.phase = 'finished';
+    forfeitState.winnerId = 'p1';
+    forfeitState.winnerColor = forfeitState.players[0].color;
+    forfeitState.endReason = 'forfeit';
+    const forfeitEnv = verifyLudoResult(forfeitState, { myActorId: 'p1' });
+    assert.equal(forfeitEnv.integrityPassed, true);
+    assert.equal(forfeitEnv.outcome, 'win');
+
+    forfeitState.endReason = 'turn_limit';
+    const turnLimitEnv = verifyLudoResult(forfeitState, { myActorId: 'p1' });
+    assert.equal(turnLimitEnv.integrityPassed, true);
+
+    // Tampered: duplicate locked rank & mismatched horsesFinished
+    hero.horses[3].homeRank = 6;
+    hero.horsesFinished = 2;
+    const badEnv = verifyLudoResult(state, { myActorId: 'p1' });
+    assert.equal(badEnv.integrityPassed, false);
+    assert.ok(badEnv.violations.some((v) => v.includes('ludo.horse_and_crown_bounds')));
+    assert.ok(badEnv.violations.some((v) => v.includes('ludo.winner_crown_consistency')));
   });
 });

@@ -32,7 +32,7 @@
   },
   "auth": {
     "title": "Đăng nhập tài khoản",
-    "subtitle": "Dùng tài khoản Code & Cafe Blog hoặc Code & Cafe SSO để lưu điểm ELO, bảng vàng và gộp toàn bộ thành tích phiên Khách trên cả 5 mini-game.",
+    "subtitle": "Dùng tài khoản Code & Cafe Blog hoặc Code & Cafe SSO để lưu điểm ELO, bảng vàng và gộp toàn bộ thành tích phiên Khách trên cả 6 mini-game.",
     "usernamePlaceholder": "Tên đăng nhập hoặc email Code & Cafe",
     "passwordPlaceholder": "Mật khẩu",
     "submitBtn": "Đăng nhập",
@@ -1120,12 +1120,40 @@
         "badge": "Cẩm Nang Đặt Boom Đại Chiến HD",
         "title": "Hướng Dẫn Điều Khiển, 10+1 Màn Chiến Dịch & 12 Bí Mật Ẩn"
       }
+    },
+    "ludo": {
+      "title": "Cờ Cá Ngựa HD",
+      "subtitle": "2 Xúc Xắc Cổ Điển · Turbo Boost · 60fps",
+      "heroTag": "LUDO HD · 60FPS ANIMATION",
+      "heroDesc": "Tung xúc xắc 3D lẩy nảy mượt mà, xuất chuồng 1-6 hoặc Đôi, đá bay ngựa đối thủ và khóa trọn 4 vương miện bậc 6-5-4-3.",
+      "tabs": {
+        "lobby": "Sảnh Cờ Cá Ngựa",
+        "leaderboard": "Bảng Xếp Hạng",
+        "rules": "Cẩm Nang Luật"
+      },
+      "modes": {
+        "classicVn": "Cổ Điển Việt Nam (2 Xúc Xắc)",
+        "turboArcade": "Siêu Tốc Arcade (1 Xúc Xắc)"
+      },
+      "hud": {
+        "rollDice": "Tung Xúc Xắc (Space)",
+        "animSpeed": "Tốc độ hiệu ứng",
+        "exit": "Thoát"
+      },
+      "leaderboard": {
+        "title": "Bảng Vàng Kỵ Sĩ Cờ Cá Ngựa HD",
+        "yourRank": "Thứ hạng Cờ Cá Ngựa của bạn"
+      },
+      "rules": {
+        "badge": "Cẩm Nang Cờ Cá Ngựa HD",
+        "title": "Luật Cổ Điển Việt Nam 2 Xúc Xắc & Siêu Tốc Turbo Arcade"
+      }
     }
   },
   "mobileApp": {
     "badge": "Phát hành Android chính thức",
     "title": "Code & Cafe Mini-Games",
-    "subtitle": "Chơi trọn bộ 5 tựa game đình đám Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD và Đặt Boom Đại Chiến HD ngay trên điện thoại Android với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ Bảng Vàng ELO cùng Web.",
+    "subtitle": "Chơi trọn bộ 6 tựa game đình đám Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD ngay trên điện thoại Android với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ Bảng Vàng ELO cùng Web.",
     "downloadCta": "Tải APK v{{version}}",
     "installGuideCta": "Hướng dẫn cài đặt",
     "copyLinkCta": "Sao chép link tải",
@@ -1137,11 +1165,11 @@
     "specUpdated": "Ngày phát hành",
     "buildLabel": "build {{code}}",
     "previewTitle": "Xem trước giao diện ứng dụng Mini-Games",
-    "previewTabHub": "Sảnh 5 Game",
+    "previewTabHub": "Sảnh 6 Game",
     "previewTabMonopoly": "Ai Là Tỷ Phú",
     "previewTabGunny": "Gunny II HD",
     "previewTabCards": "UNO & Mèo Nổ",
-    "previewHubHeading": "5 Mini-Games trong một ứng dụng",
+    "previewHubHeading": "6 Mini-Games trong một ứng dụng",
     "previewHubSyncBadge": "Đồng bộ ELO",
     "previewNavArcade": "Sảnh",
     "previewNavRooms": "Phòng",
@@ -1171,21 +1199,21 @@
     "copySha256": "Sao chép SHA-256",
     "viewManifest": "Xem latest.json",
     "verifiedBadge": "Đã xác thực 21/21 kiểm tra phát hành",
-    "featuresEyebrow": "5 Mini-Games & Trải nghiệm di động",
+    "featuresEyebrow": "6 Mini-Games & Trải nghiệm di động",
     "featuresTitle": "Trọn bộ đấu trường Mini-Games gọn nhẹ ngay trong túi bạn",
     "featuresSubtitle": "Đóng gói sẵn toàn bộ đồ họa HD trên máy giúp vào trận nhanh, chơi mượt với Bot AI cả khi ngoại tuyến và kết nối phòng Online tức thì.",
     "features": {
-      "fourGamesTitle": "5 Mini-Games trong 1 ứng dụng",
-      "fourGamesDesc": "Chuyển đổi tức thì giữa Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD và Đặt Boom Đại Chiến HD mà không cần cài nhiều app rời.",
+      "fourGamesTitle": "6 Mini-Games trong 1 ứng dụng",
+      "fourGamesDesc": "Chuyển đổi tức thì giữa Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD mà không cần cài nhiều app rời.",
       "offlineAiTitle": "Chơi ngay ngoại tuyến với Bot AI",
-      "offlineAiDesc": "Trọn bộ 85 tài nguyên đồ họa HD và logic Bot AI đóng gói sẵn trong APK giúp luyện tay mượt mà ngay cả khi không có mạng.",
+      "offlineAiDesc": "Trọn bộ 87 tài nguyên đồ họa HD và logic Bot AI đóng gói sẵn trong APK giúp luyện tay mượt mà ngay cả khi không có mạng.",
       "realtimeRoomsTitle": "Phòng đấu Online thời gian thực",
       "realtimeRoomsDesc": "Tạo phòng mã 6 ký tự, mời bạn bè qua link hoặc ghép bàn công khai đa nền tảng giữa điện thoại Android và trình duyệt Web.",
       "cncSsoTitle": "Đăng nhập 1 chạm CNC SSO & Khách",
       "cncSsoDesc": "Chơi ngay không cần đăng ký với chế độ Khách, hoặc đăng nhập Code & Cafe SSO qua Chrome Custom Tabs để lưu hạng vĩnh viễn.",
       "eloSyncTitle": "Đồng bộ Bảng Vàng ELO Web & Mobile",
       "eloSyncDesc": "Mọi ván thắng, điểm ELO, danh hiệu Diệt Boss và thành tích Khách đều đồng bộ trực tiếp về cùng một máy chủ Code & Cafe.",
-      "androidNativeTitle": "Nhẹ ~3.95 MB & tối ưu cảm ứng Android",
+      "androidNativeTitle": "Nhẹ ~4.13 MB & tối ưu cảm ứng Android",
       "androidNativeDesc": "Xây dựng trên ReactLynx kết hợp host Android Kotlin, nén R8 gọn nhẹ, tương thích rộng từ Android 8.0 (API 26) tới Android 15 (API 35)."
     },
     "changelogEyebrow": "Nhật ký phát hành",
@@ -1194,7 +1222,7 @@
     "platformSummaryTitle": "Kiến trúc & Bảo mật gói APK",
     "platformHighlights": [
       "Kiến trúc ReactLynx + Android Kotlin WebView Shell mượt mà, tối ưu cho màn hình cảm ứng.",
-      "Đóng gói sẵn 85 hình ảnh đồ họa WebP HD giúp tải bàn đấu tức thì và tiết kiệm băng thông.",
+      "Đóng gói sẵn 87 hình ảnh đồ họa WebP HD giúp tải bàn đấu tức thì và tiết kiệm băng thông.",
       "Ký phát hành chính thức bằng chứng chỉ RSA-4096 (v1/v2/v3), không bật debug và không chèn quảng cáo.",
       "Phân phối trực tiếp qua CDN SeaweedFS chính chủ (s3.codeandcafe.com) kèm kiểm chứng SHA-256 công khai."
     ],
@@ -1211,7 +1239,7 @@
     "upgradeNoteTitle": "Cập nhật phiên bản mới?",
     "upgradeNoteDesc": "Khi có bản cập nhật mới từ v{{version}} trở đi, bạn chỉ cần tải tệp APK mới và cài đè trực tiếp. Vì dùng chung chữ ký phát hành chính thức, phiên đăng nhập và cài đặt vẫn được giữ nguyên.",
     "iosNoteTitle": "Dùng iPhone / iPad?",
-    "iosNoteDesc": "Bản cài đặt chính thức hiện ưu tiên Android APK. Trên iOS, bạn có thể chơi trực tiếp cả 5 tựa game trên trình duyệt Safari tại mini-games.codeandcafe.com và chọn Thêm vào màn hình chính.",
+    "iosNoteDesc": "Bản cài đặt chính thức hiện ưu tiên Android APK. Trên iOS, bạn có thể chơi trực tiếp cả 6 tựa game trên trình duyệt Safari tại mini-games.codeandcafe.com và chọn Thêm vào màn hình chính.",
     "playOnWebCta": "Chơi ngay trên Web Arcade"
   }
 }

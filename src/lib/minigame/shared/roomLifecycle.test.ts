@@ -21,6 +21,11 @@ import {
 } from '@/lib/minigame/kittens';
 import type { KittensRoomSummary } from '@/lib/minigame/kittens/types';
 import {
+  deleteLudoRoom,
+  normalizeLudoRoomSnapshot,
+} from '@/lib/minigame/ludo';
+import type { LudoRoomSnapshot } from '@/lib/minigame/ludo/types';
+import {
   DEFAULT_GAME_RULES,
   deleteMonopolyRoom,
   normalizeRoomSnapshot,
@@ -50,6 +55,8 @@ import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
 import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
 import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
 import { KittensWaitingLobby } from '@/components/minigame/kittens/KittensWaitingLobby';
+import { LudoHubView } from '@/components/minigame/ludo/LudoHubView';
+import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
 import { MiniGameHub } from '@/components/minigame/MiniGameHub';
 import { MonopolyWaitingLobby } from '@/components/minigame/monopoly/MonopolyWaitingLobby';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
@@ -396,17 +403,23 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
       const bRes = await deleteBomberRoom('rm-b', { authToken: 't1' });
       assert.equal(bRes.ok, true);
 
+      nextStatus = 200;
+      nextBody = '{"ok":true,"roomId":"rm-l"}';
+      const lRes = await deleteLudoRoom('rm-l', { authToken: 't1' });
+      assert.equal(lRes.ok, true);
+
       const directRes = await deleteArcadeRoom('/api/minigames/uno/rooms/rm-x');
       assert.equal(directRes.ok, true);
     });
 
-    assert.deepEqual(methods, ['DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE']);
+    assert.deepEqual(methods, ['DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE']);
     assert.deepEqual(urls, [
       'https://api.example.com/api/minigames/monopoly/rooms/rm-m',
       'https://api.example.com/api/minigames/uno/rooms/rm-u',
       'https://api.example.com/api/minigames/kittens/rooms/rm-k',
       'https://api.example.com/api/minigames/gunny/rooms/rm-g',
       'https://api.example.com/api/minigames/bomber/rooms/rm-b',
+      'https://api.example.com/api/minigames/ludo/rooms/rm-l',
       'https://api.example.com/api/minigames/uno/rooms/rm-x',
     ]);
   });
@@ -467,6 +480,18 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
     });
     assert.equal(bomber?.isHost, true);
     assert.equal(bomber?.hostPlayerId, 'user-1');
+
+    const ludo = normalizeLudoRoomSnapshot({
+      id: 'l1',
+      roomCode: 'LD0001',
+      status: 'waiting',
+      hostActorId: 'seat-0',
+      hostPlayerId: 'user-1',
+      isHost: true,
+      players: [],
+    });
+    assert.equal(ludo?.isHost, true);
+    assert.equal(ludo?.hostPlayerId, 'user-1');
 
     // Server-provided boolean isHost takes precedence over ID fallback
     assert.equal(isViewerRoomHost({ isHost: true, hostPlayerId: 'other' }, 'me'), true);
@@ -768,6 +793,63 @@ describe('Host-Only Delete Room UI Rendering (All 4 Hubs & Waiting Lobbies)', ()
     );
     assert.ok(bomberHtml.includes('aria-label="Xóa phòng BMHOST"'));
     assert.equal(bomberHtml.includes('aria-label="Xóa phòng BMOTHR"'), false);
+
+    const ludoRooms: LudoRoomSnapshot[] = [
+      {
+        id: 'l-host',
+        roomCode: 'LDHOST',
+        status: 'waiting',
+        mode: 'classic_vn',
+        boardTheme: 'royal_wood',
+        maxPlayers: 4,
+        aiDifficulty: 'medium',
+        isPrivate: false,
+        hostActorId: 'p1',
+        isHost: true,
+        players: [],
+        gameState: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'l-other',
+        roomCode: 'LDOTHR',
+        status: 'waiting',
+        mode: 'classic_vn',
+        boardTheme: 'royal_wood',
+        maxPlayers: 4,
+        aiDifficulty: 'medium',
+        isPrivate: false,
+        hostActorId: 'p2',
+        isHost: false,
+        players: [],
+        gameState: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ];
+    const ludoHtml = renderToStaticMarkup(
+      React.createElement(LudoHubView, {
+        activeTab: 'lobby',
+        onTabChange: () => undefined,
+        isAuthenticated: true,
+        viewerIdentityId: 'u-me',
+        guestProfile: null,
+        initialOpenRooms: ludoRooms,
+        initialModeTab: 'online',
+        busyAction: null,
+        leaderboardRefreshKey: 0,
+        selectedTheme: 'royal_wood',
+        onSelectTheme: () => undefined,
+        onLaunchSolo: () => undefined,
+        onCreateOnlineRoom: () => undefined,
+        onJoinOnlineRoom: () => undefined,
+      }),
+    );
+    assert.ok(ludoHtml.includes('aria-label="Xóa phòng LDHOST"'));
+    assert.equal(ludoHtml.includes('aria-label="Xóa phòng LDOTHR"'), false);
   });
 
   it('renders host-only Delete button in Waiting Lobbies only for host', () => {
@@ -946,6 +1028,49 @@ describe('Host-Only Delete Room UI Rendering (All 4 Hubs & Waiting Lobbies)', ()
     );
     assert.ok(bomberHostHtml.includes('Xóa Phòng'));
     assert.equal(bomberGuestHtml.includes('Xóa Phòng'), false);
+
+    const ludoBaseRoom: LudoRoomSnapshot = {
+      id: 'l1',
+      roomCode: 'LD1111',
+      status: 'waiting',
+      mode: 'classic_vn',
+      boardTheme: 'royal_wood',
+      maxPlayers: 4,
+      aiDifficulty: 'medium',
+      isPrivate: false,
+      hostActorId: 'p1',
+      players: [],
+      gameState: null,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const ludoHostHtml = renderToStaticMarkup(
+      React.createElement(LudoWaitingLobby, {
+        room: ludoBaseRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    const ludoGuestHtml = renderToStaticMarkup(
+      React.createElement(LudoWaitingLobby, {
+        room: ludoBaseRoom,
+        myActorId: 'p2',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    assert.ok(ludoHostHtml.includes('Xóa Phòng'));
+    assert.equal(ludoGuestHtml.includes('Xóa Phòng'), false);
   });
 
   it('enforces zero Unicode em/en dashes in all new lifecycle files', () => {

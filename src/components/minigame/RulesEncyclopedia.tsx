@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { BomberRulesSection } from '@/components/minigame/bomber/BomberRulesSection';
 import { GunnyRulesSection } from '@/components/minigame/gunny/GunnyRulesSection';
 import { KittensRulesSection } from '@/components/minigame/kittens/KittensRulesSection';
+import { LudoRulesSection } from '@/components/minigame/ludo/LudoRulesSection';
 import {
   getGroupAccentColor,
   getRegionLabelVi,
@@ -280,6 +281,9 @@ export function RulesEncyclopedia({
   }
   if (game === 'bomber') {
     return <BomberRulesSection />;
+  }
+  if (game === 'ludo') {
+    return <LudoRulesSection />;
   }
 
   const activeCards =

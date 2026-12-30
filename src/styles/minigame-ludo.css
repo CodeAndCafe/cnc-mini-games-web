@@ -1,0 +1,48 @@
+/* Scoped styles for Co Ca Ngua HD (Ludo) 60fps Animated Arena */
+.ludo-arena-shell {
+  position: relative;
+  border-radius: 1.5rem;
+  border: 2px solid rgba(139, 92, 246, 0.35);
+  background: radial-gradient(
+    circle at 30% 0%,
+    rgba(139, 92, 246, 0.16),
+    rgba(15, 23, 42, 0.96) 68%
+  );
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.38);
+}
+
+.ludo-board-frame {
+  position: relative;
+  width: 100%;
+  max-width: min(100%, max(300px, calc(100vh - 205px)));
+  aspect-ratio: 1 / 1;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 2px solid rgba(251, 191, 36, 0.32);
+  background: #1c1917;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    inset 0 0 22px rgba(0, 0, 0, 0.4);
+}
+
+@keyframes ludoPulseRoll {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(251, 191, 36, 0);
+  }
+}
+
+.ludo-roll-cta-pulse {
+  animation: ludoPulseRoll 1.7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ludo-roll-cta-pulse {
+    animation: none;
+  }
+}

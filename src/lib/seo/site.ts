@@ -16,9 +16,9 @@ export function getSiteUrl(): string {
 
 export const SITE_METADATA = {
   title:
-    'Code & Cafe Mini-Games - Ai Là Tỷ Phú?, Gunny II HD, UNO HD, Mèo Nổ HD & Đặt Boom HD',
+    'Code & Cafe Mini-Games - Ai Là Tỷ Phú?, Gunny II HD, UNO HD, Mèo Nổ HD, Đặt Boom HD & Cờ Cá Ngựa HD',
   description:
-    'Trung tâm Mini-Games trực tuyến Code & Cafe: chơi Ai Là Tỷ Phú? (Cờ Tỷ Phú Việt Nam 40 ô 3D/2.5D), Gunny II: Huyền Thoại Gà (Bắn tọa độ HD & 3 Phó Bản Boss), UNO Studio-HD, Mèo Nổ Đại Chiến HD & Đặt Boom Đại Chiến HD cùng Bảng Xếp Hạng ELO.',
+    'Trung tâm Mini-Games trực tuyến Code & Cafe: chơi Ai Là Tỷ Phú? (Cờ Tỷ Phú Việt Nam 40 ô 3D/2.5D), Gunny II: Huyền Thoại Gà (Bắn tọa độ HD), UNO Studio-HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD & Cờ Cá Ngựa HD cùng Bảng Xếp Hạng ELO.',
   ogLocale: 'vi_VN',
   keywords: [
     'Mini Games',
@@ -28,8 +28,8 @@ export const SITE_METADATA = {
     'UNO Studio-HD',
     'Mèo Nổ Đại Chiến HD',
     'Đặt Boom Đại Chiến HD',
-    'Bomber Arena HD',
-    'Exploding Kittens Online',
+    'Cờ Cá Ngựa HD',
+    'Ludo Việt Nam Online',
     'Code & Cafe',
   ],
 } as const;

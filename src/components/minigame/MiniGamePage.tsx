@@ -28,6 +28,7 @@ import {
   BomberArenaSkeleton,
   GunnyArenaSkeleton,
   KittensArenaSkeleton,
+  LudoArenaSkeleton,
   MonopolyArenaSkeleton,
   MonopolyCameraRibbon,
   SharedIdentityBar,
@@ -43,6 +44,9 @@ import { useGunnySession } from '@/components/minigame/gunny/useGunnySession';
 import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
 import { KittensWaitingLobby } from '@/components/minigame/kittens/KittensWaitingLobby';
 import { useKittensSession } from '@/components/minigame/kittens/useKittensSession';
+import { LudoHubView } from '@/components/minigame/ludo/LudoHubView';
+import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
+import { useLudoSession } from '@/components/minigame/ludo/useLudoSession';
 import { type HubTab, MiniGameHub } from '@/components/minigame/MiniGameHub';
 import { useMonopolySession } from '@/components/minigame/monopoly/useMonopolySession';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
@@ -67,6 +71,10 @@ const LazyKittensGameShell = lazy(
 
 const LazyBomberGameShell = lazy(
   () => import('@/components/minigame/bomber/BomberGameShell'),
+);
+
+const LazyLudoGameShell = lazy(
+  () => import('@/components/minigame/ludo/LudoGameShell'),
 );
 
 export interface MiniGamePageProps {
@@ -211,7 +219,19 @@ export function MiniGamePage({
     onRefreshLeaderboard: bumpLeaderboard,
   });
 
-  // Identity Initialization (shared across all 5 games)
+  const ludo = useLudoSession({
+    authToken: viewer.token,
+    isAuthenticated: viewer.isAuthenticated,
+    username: viewer.username,
+    viewerIdentityId,
+    guestProfile,
+    ensureGuestReady,
+    setBusyAction,
+    setErrorMessage,
+    onRefreshLeaderboard: bumpLeaderboard,
+  });
+
+  // Identity Initialization (shared across all 6 games)
   useEffect(() => {
     if (!viewer.mounted) return;
     if (viewer.isAuthenticated) {
@@ -248,7 +268,7 @@ export function MiniGamePage({
       setHasClaimableGuest(false);
       setClaimNotice(
         res.mergedGames && res.mergedGames > 0
-          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD & Đặt Boom HD) vào tài khoản!`
+          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD & Cờ Cá Ngựa HD) vào tài khoản!`
           : 'Đã gộp thành tích Khách vào tài khoản chính thức của bạn!',
       );
       bumpLeaderboard();
@@ -269,8 +289,9 @@ export function MiniGamePage({
   const { handleJoinUnoOnline } = uno;
   const { handleJoinKittensOnline } = kittens;
   const { handleJoinBomberOnline } = bomber;
+  const { handleJoinLudoOnlineRoom } = ludo;
 
-  // URL Deep-Link Initialization (`?game=bomber|kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
+  // URL Deep-Link Initialization (`?game=ludo|bomber|kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
   useEffect(() => {
     if (
       !viewer.mounted ||
@@ -304,6 +325,8 @@ export function MiniGamePage({
           await handleJoinKittensOnline(normalized.room as string);
         } else if (normalized.game === 'bomber') {
           await handleJoinBomberOnline(normalized.room as string);
+        } else if (normalized.game === 'ludo') {
+          await handleJoinLudoOnlineRoom(normalized.room as string);
         } else {
           await handleJoinOnlineRoom(normalized.room as string, 'nonla');
         }
@@ -316,6 +339,7 @@ export function MiniGamePage({
     handleJoinBomberOnline,
     handleJoinGunnyOnline,
     handleJoinKittensOnline,
+    handleJoinLudoOnlineRoom,
     handleJoinOnlineRoom,
     handleJoinUnoOnline,
     initialGame,
@@ -531,6 +555,39 @@ export function MiniGamePage({
             onMatchFinished={bumpLeaderboard}
           />
         </Suspense>
+      ) : ludo.inLudoWaitingLobby && ludo.activeLudoRoom ? (
+        <LudoWaitingLobby
+          room={ludo.activeLudoRoom}
+          myActorId={ludo.ludoMyActorId}
+          starting={busyAction === 'ludo_start'}
+          updatingConfig={ludo.updatingLudoConfig}
+          deletingRoom={ludo.deletingLudoRoom}
+          onUpdateConfig={(patch) => void ludo.handleUpdateLudoLobbyConfig(patch)}
+          onStartMatch={() => void ludo.handleStartLudoLobbyMatch()}
+          onLeaveRoom={() => void ludo.handleLeaveLudoLobby()}
+          onDeleteRoom={() => void ludo.handleDeleteLudoLobby()}
+        />
+      ) : ludo.inLudoArena ? (
+        <Suspense fallback={<LudoArenaSkeleton />}>
+          <LazyLudoGameShell
+            key={`${ludo.activeLudoRoom?.id ?? 'local'}-${ludo.ludoSessionId}`}
+            initialState={ludo.activeLudoRoom?.gameState ?? undefined}
+            initialVerifiedResult={ludo.activeLudoRoom?.verifiedResult ?? null}
+            localConfig={ludo.activeLudoLocal ?? undefined}
+            roomId={ludo.activeLudoRoom?.id}
+            roomCode={ludo.activeLudoRoom?.roomCode}
+            myPlayerId={ludo.ludoMyActorId ?? undefined}
+            authToken={viewer.token}
+            replaying={ludo.replayingLudo}
+            onExit={ludo.handleCloseLudoShell}
+            onRematch={() => void ludo.handleRematchLudo()}
+            onFollowRematch={(rematchRoomId, room) =>
+              void ludo.handleFollowLudoRematch(rematchRoomId, room)
+            }
+            onRoomClosed={ludo.handleLudoRoomClosed}
+            onMatchFinished={bumpLeaderboard}
+          />
+        </Suspense>
       ) : (
         <div className="space-y-5">
           <SharedIdentityBar
@@ -647,6 +704,27 @@ export function MiniGamePage({
               }
               onJoinOnlineRoom={(code, ch) =>
                 void bomber.handleJoinBomberOnline(code, ch)
+              }
+            />
+          ) : activeGame === 'ludo' ? (
+            <LudoHubView
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              isAuthenticated={viewer.isAuthenticated}
+              authToken={viewer.token}
+              username={viewer.username}
+              viewerIdentityId={viewerIdentityId}
+              guestProfile={guestProfile}
+              busyAction={busyAction}
+              leaderboardRefreshKey={leaderboardRefreshKey}
+              selectedTheme={ludo.ludoTheme}
+              onSelectTheme={ludo.setLudoTheme}
+              onLaunchSolo={(req) => void ludo.handleLaunchLudoSolo(req)}
+              onCreateOnlineRoom={(req) =>
+                void ludo.handleCreateLudoOnlineRoom(req)
+              }
+              onJoinOnlineRoom={(code) =>
+                void ludo.handleJoinLudoOnlineRoom(code)
               }
             />
           ) : (

@@ -27,27 +27,27 @@ export interface IMobileAppRelease {
 }
 
 export const ANDROID_RELEASE_BASE_URL =
-  'https://s3.codeandcafe.com/cnc-mini-games/releases/android';
+  'https://s3.codeandcafe.com/cnc-blog/releases/android/mini-games';
 
 export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.json`;
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.0-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.1-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.0',
-  versionCode: 1,
+  versionName: '1.0.1',
+  versionCode: 2,
   releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T01:49:33Z',
-  fileName: 'cnc-mini-games-v1.0.0-release.apk',
+  publishedAt: '2026-12-30T05:01:39Z',
+  fileName: 'cnc-mini-games-v1.0.1-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 4_145_475,
-  sha256: '3440847e7076aae4e54d16d9ca4c26af78d25ede20341335950f25584ea431bf',
+  sizeBytes: 4_327_615,
+  sha256: 'b374c579ee9b6ae0d4377bf17e84ae840652c6a8d856ac86aeaa1376fbff956f',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Phát hành chính thức Code & Cafe Mini-Games Android APK v1.0.0 với trọn bộ 5 trò chơi: Ai Là Tỷ Phú (3D/2.5D/2D), Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD và Đặt Boom Đại Chiến HD.',
-      'Sửa lỗi phòng chờ bị treo khi chủ phòng thoát đột ngột: tự động đóng sảnh khi polling nhận mã 404/410 và xử lý sự kiện SSE room_closed đồng bộ trên toàn bộ client trò chơi.',
-      'Đóng gói offline toàn bộ 85 tài nguyên đồ họa .webp, kết nối trực tiếp https://api-mini-games.codeandcafe.com, hỗ trợ đăng nhập CNC SSO bảo mật bằng Android Keystore và đồng bộ bảng xếp hạng ELO.',
+      'Ra mắt trò chơi thứ 6 Cờ Cá Ngựa HD 60FPS với xúc xắc 3D nảy mượt, ngựa phi theo từng bước, hiệu ứng đá bay chuồng, leo thang khóa vương miện 6-5-4-3, 4 chủ đề bàn cờ, chế độ Truyền Thống VN (2 xúc xắc) & Turbo Siêu Tốc (1 xúc xắc + ô Tăng Tốc / Bí Ẩn) cùng đấu phòng Online SSE.',
+      'Nâng cấp trọn bộ 6 trò chơi offline & online (Ai Là Tỷ Phú, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD) với lưới chọn 3x2 cân đối và hiển thị phiên bản ứng dụng ngay tại màn hình Tài khoản.',
+      'Đóng gói offline toàn bộ 87 tài nguyên đồ họa .webp, kết nối trực tiếp https://api-mini-games.codeandcafe.com, bảo mật CNC SSO bằng Android Keystore và đồng bộ bảng xếp hạng ELO.',
     ],
   },
 };
@@ -72,7 +72,7 @@ export interface IMobileAppSeoMeta {
 export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
   title: 'Tải Ứng Dụng Code & Cafe Mini-Games (Android APK)',
   description:
-    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD và Đặt Boom Đại Chiến HD với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ ELO cùng Web.',
+    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Đại Chiến HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD và Cờ Cá Ngựa HD với Bot AI ngoại tuyến, phòng Online thời gian thực và đồng bộ ELO cùng Web.',
   keywords: [
     'Code & Cafe Mini-Games',
     'tải Mini-Games APK',
@@ -81,6 +81,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
     'UNO Đại Chiến HD Android',
     'Mèo Nổ Đại Chiến HD APK',
     'Đặt Boom Đại Chiến HD APK',
+    'Cờ Cá Ngựa HD APK',
     'Code & Cafe Android',
     'CNC SSO',
   ],
@@ -88,7 +89,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '3.95 MB';
+    return '4.13 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

@@ -1,4 +1,10 @@
-export type MiniGameSlug = 'monopoly' | 'gunny' | 'uno' | 'kittens' | 'bomber';
+export type MiniGameSlug =
+  | 'monopoly'
+  | 'gunny'
+  | 'uno'
+  | 'kittens'
+  | 'bomber'
+  | 'ludo';
 
 export type MiniGameHubTab = 'lobby' | 'leaderboard' | 'rules';
 
@@ -18,7 +24,7 @@ export interface MiniGameCatalogEntry {
   liveBadgeVi: string;
   liveBadgeEn: string;
   liveBadgeJa: string;
-  accentTone: 'emerald' | 'sky' | 'rose' | 'orange' | 'amber';
+  accentTone: 'emerald' | 'sky' | 'rose' | 'orange' | 'amber' | 'violet';
   playerRangeVi: string;
   featureChipsVi: readonly string[];
   supportsSolo: boolean;
@@ -163,6 +169,33 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsBossRaid: true,
     supportsLeaderboard: true,
   },
+  {
+    slug: 'ludo',
+    titleVi: 'Cờ Cá Ngựa HD',
+    titleEn: 'Ludo Championship HD',
+    titleJa: 'ルドー大戦HD',
+    subtitleVi: '2 Xúc Xắc Cổ Điển · Turbo Boost · 60fps',
+    subtitleEn: 'Vietnamese 2-Dice Classic & Turbo Arcade 60fps',
+    subtitleJa: 'ベトナム式2サイコロ＆ターボ60fps対戦',
+    taglineVi:
+      'Tung xúc xắc 3D, xuất chuồng 1-6, đá bay ngựa đối thủ, leo chuồng khóa vương miện 6-5-4-3 cùng AI & Online 2-4 người.',
+    taglineEn:
+      'Roll 3D tumbling dice, deploy on 1-6 or Doubles, kick rival horses home, and lock crowns 6-5-4-3 vs AI or Online.',
+    taglineJa:
+      '3Dサイコロで出陣し、相手を蹴り返して王冠6-5-4-3を目指すAI＆オンライン対戦。',
+    heroBanner: '/minigames/ludo/hero-banner.webp',
+    trophyIcon: '/minigames/ludo/trophy.webp',
+    liveBadgeVi: 'Cờ Cá Ngựa HD',
+    liveBadgeEn: 'Ludo HD',
+    liveBadgeJa: 'ルドーHD',
+    accentTone: 'violet',
+    playerRangeVi: '2-4 người',
+    featureChipsVi: ['2 Xúc Xắc VN', 'Đá Ngựa & Boost', '4 Chủ Đề Bàn'],
+    supportsSolo: true,
+    supportsOnline: true,
+    supportsBossRaid: false,
+    supportsLeaderboard: true,
+  },
 ] as const;
 
 export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
@@ -171,6 +204,7 @@ export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
   uno: MINIGAME_CATALOG[2],
   kittens: MINIGAME_CATALOG[3],
   bomber: MINIGAME_CATALOG[4],
+  ludo: MINIGAME_CATALOG[5],
 };
 
 export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
@@ -179,7 +213,8 @@ export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
     raw === 'gunny' ||
     raw === 'uno' ||
     raw === 'kittens' ||
-    raw === 'bomber'
+    raw === 'bomber' ||
+    raw === 'ludo'
   );
 }
 

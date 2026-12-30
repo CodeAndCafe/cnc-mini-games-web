@@ -24,6 +24,10 @@ export {
   verifyKittensResult,
 } from '@/lib/minigame/verifier/verifyKittens';
 export {
+  type VerifyLudoOptions,
+  verifyLudoResult,
+} from '@/lib/minigame/verifier/verifyLudo';
+export {
   type VerifyMonopolyOptions,
   verifyMonopolyResult,
 } from '@/lib/minigame/verifier/verifyMonopoly';
