@@ -228,7 +228,7 @@ export default function SsoLoginPage({
           <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
             {t(
               'auth.subtitle',
-              'Dùng tài khoản Code & Cafe Blog hoặc Code & Cafe SSO để lưu điểm ELO, bảng vàng và gộp toàn bộ thành tích phiên Khách trên cả 4 mini-game.',
+              'Dùng tài khoản Code & Cafe Blog hoặc Code & Cafe SSO để lưu điểm ELO, bảng vàng và gộp toàn bộ thành tích phiên Khách trên cả 5 mini-game.',
             )}
           </p>
         </div>

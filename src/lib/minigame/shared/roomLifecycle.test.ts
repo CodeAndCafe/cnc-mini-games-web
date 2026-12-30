@@ -6,6 +6,11 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
+  deleteBomberRoom,
+  normalizeBomberRoomSnapshot,
+} from '@/lib/minigame/bomber';
+import type { BomberRoomSnapshot } from '@/lib/minigame/bomber/types';
+import {
   deleteGunnyRoom,
   normalizeGunnyRoomSnapshot,
 } from '@/lib/minigame/gunny';
@@ -39,6 +44,8 @@ import {
 } from '@/lib/minigame/uno';
 import type { UnoRoomSummary } from '@/lib/minigame/uno/types';
 
+import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
+import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
 import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
 import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
 import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
@@ -384,16 +391,22 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
       const gRes = await deleteGunnyRoom('rm-g', { authToken: 't1' });
       assert.equal(gRes.ok, true);
 
+      nextStatus = 200;
+      nextBody = '{"ok":true,"roomId":"rm-b"}';
+      const bRes = await deleteBomberRoom('rm-b', { authToken: 't1' });
+      assert.equal(bRes.ok, true);
+
       const directRes = await deleteArcadeRoom('/api/minigames/uno/rooms/rm-x');
       assert.equal(directRes.ok, true);
     });
 
-    assert.deepEqual(methods, ['DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE']);
+    assert.deepEqual(methods, ['DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'DELETE']);
     assert.deepEqual(urls, [
       'https://api.example.com/api/minigames/monopoly/rooms/rm-m',
       'https://api.example.com/api/minigames/uno/rooms/rm-u',
       'https://api.example.com/api/minigames/kittens/rooms/rm-k',
       'https://api.example.com/api/minigames/gunny/rooms/rm-g',
+      'https://api.example.com/api/minigames/bomber/rooms/rm-b',
       'https://api.example.com/api/minigames/uno/rooms/rm-x',
     ]);
   });
@@ -442,6 +455,18 @@ describe('Room Lifecycle: SSE room_closed, 404/410 stop & keepalive unload', () 
     });
     assert.equal(kittens?.isHost, false);
     assert.equal(kittens?.hostPlayerId, 'user-2');
+
+    const bomber = normalizeBomberRoomSnapshot({
+      id: 'b1',
+      roomCode: 'BM0001',
+      status: 'waiting',
+      hostActorId: 'seat-0',
+      hostPlayerId: 'user-1',
+      isHost: true,
+      players: [],
+    });
+    assert.equal(bomber?.isHost, true);
+    assert.equal(bomber?.hostPlayerId, 'user-1');
 
     // Server-provided boolean isHost takes precedence over ID fallback
     assert.equal(isViewerRoomHost({ isHost: true, hostPlayerId: 'other' }, 'me'), true);
@@ -685,6 +710,64 @@ describe('Host-Only Delete Room UI Rendering (All 4 Hubs & Waiting Lobbies)', ()
     );
     assert.ok(gunnyHtml.includes('aria-label="Xóa phòng GNHOST"'));
     assert.equal(gunnyHtml.includes('aria-label="Xóa phòng GNOTHR"'), false);
+
+    const bomberRooms: BomberRoomSnapshot[] = [
+      {
+        id: 'b-host',
+        roomCode: 'BMHOST',
+        status: 'waiting',
+        mode: 'online_pvp',
+        mapId: 'cafe_plaza',
+        maxPlayers: 4,
+        botDifficulty: 'medium',
+        isPrivate: false,
+        hostActorId: 'p1',
+        isHost: true,
+        players: [],
+        gameState: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'b-other',
+        roomCode: 'BMOTHR',
+        status: 'waiting',
+        mode: 'online_pvp',
+        mapId: 'cafe_plaza',
+        maxPlayers: 4,
+        botDifficulty: 'medium',
+        isPrivate: false,
+        hostActorId: 'p2',
+        isHost: false,
+        players: [],
+        gameState: null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ];
+    const bomberHtml = renderToStaticMarkup(
+      React.createElement(BomberHubView, {
+        activeTab: 'lobby',
+        onTabChange: () => undefined,
+        isAuthenticated: true,
+        viewerIdentityId: 'u-me',
+        guestProfile: null,
+        initialOpenRooms: bomberRooms,
+        initialModeTab: 'online',
+        busyAction: null,
+        leaderboardRefreshKey: 0,
+        selectedCharacter: 'classic',
+        onSelectCharacter: () => undefined,
+        onLaunchCampaign: () => undefined,
+        onLaunchAiBattle: () => undefined,
+        onCreateOnlineRoom: () => undefined,
+        onJoinOnlineRoom: () => undefined,
+      }),
+    );
+    assert.ok(bomberHtml.includes('aria-label="Xóa phòng BMHOST"'));
+    assert.equal(bomberHtml.includes('aria-label="Xóa phòng BMOTHR"'), false);
   });
 
   it('renders host-only Delete button in Waiting Lobbies only for host', () => {
@@ -820,6 +903,49 @@ describe('Host-Only Delete Room UI Rendering (All 4 Hubs & Waiting Lobbies)', ()
       }),
     );
     assert.ok(kittensHostHtml.includes('Xóa Phòng'));
+
+    const bomberBaseRoom: BomberRoomSnapshot = {
+      id: 'b1',
+      roomCode: 'BM1111',
+      status: 'waiting',
+      mode: 'online_pvp',
+      mapId: 'cafe_plaza',
+      maxPlayers: 4,
+      botDifficulty: 'medium',
+      isPrivate: false,
+      hostActorId: 'p1',
+      players: [],
+      gameState: null,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const bomberHostHtml = renderToStaticMarkup(
+      React.createElement(BomberWaitingLobby, {
+        room: bomberBaseRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    const bomberGuestHtml = renderToStaticMarkup(
+      React.createElement(BomberWaitingLobby, {
+        room: bomberBaseRoom,
+        myActorId: 'p2',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    assert.ok(bomberHostHtml.includes('Xóa Phòng'));
+    assert.equal(bomberGuestHtml.includes('Xóa Phòng'), false);
   });
 
   it('enforces zero Unicode em/en dashes in all new lifecycle files', () => {

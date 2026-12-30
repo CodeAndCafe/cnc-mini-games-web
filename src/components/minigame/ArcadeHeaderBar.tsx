@@ -340,6 +340,38 @@ export function KittensArenaSkeleton() {
   );
 }
 
+export function BomberArenaSkeleton() {
+  return (
+    <section
+      aria-label="Đang nạp đấu trường Đặt Boom Đại Chiến HD"
+      className="space-y-3 pb-10"
+    >
+      <div className="flex min-h-[60px] items-center justify-between gap-2 rounded-2xl border border-amber-500/35 bg-[var(--surface-card)] px-4 py-2.5 shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="h-7 w-28 animate-pulse rounded-lg bg-[var(--surface-elevated)]" />
+          <div className="h-7 w-24 animate-pulse rounded-lg bg-[var(--surface-elevated)]" />
+        </div>
+        <div className="h-11 w-24 animate-pulse rounded-xl bg-[var(--surface-elevated)]" />
+      </div>
+
+      <div className="relative min-h-[520px] w-full overflow-hidden rounded-3xl border-2 border-amber-500/40 bg-gradient-to-br from-amber-950 via-slate-950 to-orange-950 shadow-xl">
+        <div className="flex h-full min-h-[520px] w-full flex-col items-center justify-center gap-3 p-6 text-center">
+          <Bomb
+            className="h-10 w-10 animate-pulse text-amber-300"
+            aria-hidden="true"
+          />
+          <p className="text-sm font-black tracking-wide text-white sm:text-base">
+            Đang nạp đấu trường Đặt Boom Đại Chiến HD...
+          </p>
+          <p className="text-xs text-amber-200/85">
+            Khởi tạo lưới 15x11, địa hình tương tác và hiệu ứng Domino 60fps
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export interface SharedIdentityBarProps {
   activeGame: MiniGameSlug;
   isAuthenticated: boolean;
@@ -392,8 +424,8 @@ export function SharedIdentityBar({
             {username || 'Thành viên Code & Cafe'}
           </span>
           <span className="text-xs text-[var(--ink-secondary)]">
-            · Lưu ELO & Bảng Vàng vĩnh viễn trên Tỷ Phú, Gunny II, UNO HD & Mèo
-            Nổ HD
+            · Lưu ELO & Bảng Vàng vĩnh viễn trên Tỷ Phú, Gunny II, UNO HD, Mèo
+            Nổ HD & Đặt Boom HD
           </span>
           {ssoAccountUrl ? (
             <a
@@ -451,7 +483,8 @@ export function SharedIdentityBar({
                   {guestProfile?.displayName ?? 'Khách Tỷ Phú'}
                 </span>
                 <span className="hidden text-xs leading-5 text-[var(--ink-secondary)] md:inline">
-                  · Dùng chung mã Khách cho Tỷ Phú, Gunny II, UNO HD & Mèo Nổ HD
+                  · Dùng chung mã Khách cho Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD
+                  & Đặt Boom HD
                 </span>
               </>
             )}
@@ -493,7 +526,7 @@ export function SharedIdentityBar({
           <Award className="h-4 w-4" aria-hidden="true" />
           {claimingGuest
             ? 'Đang gộp thành tích Khách...'
-            : 'Gộp thành tích Khách (Tỷ Phú, Gunny, UNO & Mèo Nổ)'}
+            : 'Gộp thành tích Khách (Tỷ Phú, Gunny, UNO, Mèo Nổ & Đặt Boom)'}
         </button>
       ) : null}
     </section>
@@ -510,7 +543,7 @@ export function ArcadeGameSwitcher({
   return (
     <section
       aria-label="Chọn trò chơi Mini Game"
-      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
     >
       {MINIGAME_CATALOG.map((entry) => {
         const active = activeGame === entry.slug;
@@ -521,7 +554,9 @@ export function ArcadeGameSwitcher({
               ? 'border-rose-500 shadow-lg shadow-rose-500/15 ring-2 ring-rose-500/30'
               : entry.accentTone === 'orange'
                 ? 'border-orange-500 shadow-lg shadow-orange-500/15 ring-2 ring-orange-500/30'
-                : 'border-emerald-500 shadow-lg shadow-emerald-500/15 ring-2 ring-emerald-500/30';
+                : entry.accentTone === 'amber'
+                  ? 'border-amber-500 shadow-lg shadow-amber-500/15 ring-2 ring-amber-500/30'
+                  : 'border-emerald-500 shadow-lg shadow-emerald-500/15 ring-2 ring-emerald-500/30';
         const badgeCls =
           entry.accentTone === 'sky'
             ? 'bg-sky-600/90 text-white'
@@ -529,7 +564,9 @@ export function ArcadeGameSwitcher({
               ? 'bg-rose-600/90 text-white'
               : entry.accentTone === 'orange'
                 ? 'bg-orange-600/90 text-white'
-                : 'bg-emerald-600/90 text-white';
+                : entry.accentTone === 'amber'
+                  ? 'bg-amber-500/95 text-slate-950'
+                  : 'bg-emerald-600/90 text-white';
         const pillCls =
           entry.accentTone === 'sky'
             ? 'bg-sky-600 text-white'
@@ -537,7 +574,9 @@ export function ArcadeGameSwitcher({
               ? 'bg-rose-600 text-white'
               : entry.accentTone === 'orange'
                 ? 'bg-orange-600 text-white'
-                : 'bg-emerald-600 text-white';
+                : entry.accentTone === 'amber'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-emerald-600 text-white';
 
         return (
           <button
@@ -552,7 +591,7 @@ export function ArcadeGameSwitcher({
                 : 'border-[var(--border-subtle)] hover:border-amber-500/55',
             )}
           >
-            <div className="relative w-[36%] shrink-0 self-stretch overflow-hidden bg-slate-900 sm:w-[38%]">
+            <div className="relative w-[36%] shrink-0 self-stretch overflow-hidden bg-slate-900 sm:w-[38%] xl:w-[32%]">
               <img
                 src={entry.heroBanner}
                 alt={entry.titleVi}
@@ -562,7 +601,7 @@ export function ArcadeGameSwitcher({
               />
               <span
                 className={cn(
-                  'absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black shadow-sm backdrop-blur-md',
+                  'absolute left-2 top-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-black shadow-sm backdrop-blur-md',
                   badgeCls,
                 )}
               >
@@ -570,17 +609,17 @@ export function ArcadeGameSwitcher({
               </span>
             </div>
 
-            <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3.5">
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3.5 xl:p-2.5">
               <div className="space-y-1">
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">
-                    <Gamepad2 className="h-3 w-3" aria-hidden="true" />
-                    {entry.playerRangeVi}
+                <div className="flex items-center justify-between gap-1">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-extrabold uppercase tracking-tight text-[var(--ink-muted)]">
+                    <Gamepad2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{entry.playerRangeVi}</span>
                   </span>
                   {active ? (
                     <span
                       className={cn(
-                        'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black',
+                        'shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-black',
                         pillCls,
                       )}
                     >

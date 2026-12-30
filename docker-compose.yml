@@ -1,5 +1,5 @@
 # =============================================================================
-# CNC Mini-Games Web — Pre-built GHCR Container Pull Compose (Coolify / Production)
+# CNC Mini-Games Web - Pre-built GHCR Container Pull Compose (Coolify / Production)
 # TanStack Start + Nitro Node server; all configuration supplied via Environment Variables.
 # Production domains:
 #   NEXT_PUBLIC_APP_URL=https://mini-games.codeandcafe.com
@@ -20,6 +20,7 @@ services:
       NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:?NEXT_PUBLIC_APP_URL is required}"
       NEXT_PUBLIC_SSO_ACCOUNT_URL: "${NEXT_PUBLIC_SSO_ACCOUNT_URL:-}"
       INTERNAL_API_URL: "${INTERNAL_API_URL:-}"
+      MOBILE_RELEASE_MANIFEST_URL: "${MOBILE_RELEASE_MANIFEST_URL:-}"
     expose:
       - "${PORT:?PORT is required}"
     healthcheck:

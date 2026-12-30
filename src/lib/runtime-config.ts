@@ -105,6 +105,19 @@ export function getRuntimeSsoAccountUrl(): string {
 }
 
 /**
+ * Resolve optional server-only mobile release manifest URL override from runtime
+ * environment variables (`NEXT_PUBLIC_MOBILE_RELEASE_MANIFEST_URL`,
+ * `VITE_MOBILE_RELEASE_MANIFEST_URL`, or `MOBILE_RELEASE_MANIFEST_URL`).
+ */
+export function getMobileReleaseManifestUrl(): string {
+  if (typeof window !== 'undefined') {
+    return '';
+  }
+
+  return readServerRuntimeEnv('MOBILE_RELEASE_MANIFEST_URL');
+}
+
+/**
  * Sanitize a relative return path so SSO redirects can never target external origins
  * or protocol-relative URLs.
  */

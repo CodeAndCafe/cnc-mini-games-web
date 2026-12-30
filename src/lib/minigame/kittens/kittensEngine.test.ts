@@ -125,7 +125,7 @@ function resolveNopeWindow(state: KittensMatchState): KittensMatchState {
 
 describe('Exploding Kittens Registry, Routing & Catalog Contracts', () => {
   it('registers kittens as 4th game while keeping ?room=CODE defaulting to monopoly', () => {
-    assert.equal(MINIGAME_CATALOG.length, 4);
+    assert.equal(MINIGAME_CATALOG.length, 5);
     assert.equal(isValidMiniGameSlug('kittens'), true);
     assert.equal(isValidMiniGameSlug('unknown'), false);
     assert.equal(

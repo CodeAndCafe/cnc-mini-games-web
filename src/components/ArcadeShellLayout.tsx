@@ -1,6 +1,6 @@
 'use client';
 
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import {
   ExternalLink,
   Gamepad2,
@@ -8,6 +8,7 @@ import {
   LogIn,
   LogOut,
   Moon,
+  Smartphone,
   Sun,
 } from 'lucide-react';
 import React, { startTransition, useEffect, useRef, useState } from 'react';
@@ -55,10 +56,12 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
   const viewer = useAuthViewer();
   const dispatch = useDispatch();
   const authUser = useSelector((state: IUserState) => state.user);
+  const pathName = useLocation({ select: (location) => location.pathname });
   const hydratedTokenRef = useRef<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const isDark = resolvedTheme === 'dark';
+  const isAppRoute = pathName === '/app' || pathName === '/download';
   const ssoAccountUrl = getRuntimeSsoAccountUrl();
   const displayName =
     authUser.fullName || viewer.username || authUser.username || 'Thành viên';
@@ -172,6 +175,27 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
           </Link>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Link
+              to="/app"
+              aria-current={isAppRoute ? 'page' : undefined}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition ${
+                isAppRoute
+                  ? 'border-amber-500/60 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                  : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--ink-primary)] hover:border-amber-500/50'
+              }`}
+            >
+              <Smartphone
+                className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-300"
+                aria-hidden="true"
+              />
+              <span className="sm:hidden">
+                {t('header.downloadAppShort', 'Tải App')}
+              </span>
+              <span className="hidden sm:inline">
+                {t('header.mobileApp', 'Ứng dụng')}
+              </span>
+            </Link>
+
             <button
               type="button"
               onClick={handleToggleTheme}
@@ -268,9 +292,23 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 flex-col">{children}</div>
 
       <footer className="border-t border-[var(--border-subtle)] bg-[var(--surface-card)]/60 py-4 text-center text-xs text-[var(--ink-muted)]">
-        <div className="mx-auto max-w-[1440px] px-4">
-          Code &amp; Cafe Mini-Games Arcade · Ai Là Tỷ Phú? · Gunny II HD · UNO
-          Studio-HD · Mèo Nổ Đại Chiến HD
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4">
+          <span>
+            Code &amp; Cafe Mini-Games Arcade · Ai Là Tỷ Phú? · Gunny II HD ·
+            UNO Studio-HD · Mèo Nổ Đại Chiến HD · Đặt Boom Đại Chiến HD
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
+          <Link
+            to="/app"
+            className="inline-flex items-center gap-1 font-bold text-amber-700 underline-offset-4 transition hover:underline dark:text-amber-300"
+          >
+            <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {t('footer.downloadAndroidApp', 'Tải ứng dụng Android (APK)')}
+            </span>
+          </Link>
         </div>
       </footer>
     </div>

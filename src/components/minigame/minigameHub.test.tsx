@@ -5,6 +5,9 @@ import { describe, it } from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { BOMBER_CHARACTER_LIST } from '@/lib/minigame/bomber/characters';
+import { BOMBER_STAGES } from '@/lib/minigame/bomber/stages';
+import type { BomberRoomSnapshot } from '@/lib/minigame/bomber/types';
 import { GUNNY_BOSS_LIST, GUNNY_MAP_LIST } from '@/lib/minigame/gunny/maps';
 import type { GunnyRoomSnapshot } from '@/lib/minigame/gunny/types';
 import {
@@ -34,6 +37,9 @@ import {
 } from '@/lib/minigame/uno/decks';
 import type { UnoRoomSnapshot } from '@/lib/minigame/uno/types';
 
+import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
+import { BomberLeaderboardPanel } from '@/components/minigame/bomber/BomberLeaderboardPanel';
+import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
 import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
 import { GunnyLeaderboardPanel } from '@/components/minigame/gunny/GunnyLeaderboardPanel';
 import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
@@ -109,11 +115,44 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/uno/uno-cards.css',
   'src/components/minigame/uno/uno-modals.css',
   'src/styles/minigame-uno.css',
+  'src/components/minigame/monopoly/useMonopolySession.ts',
+  'src/lib/minigame/bomber/types.ts',
+  'src/lib/minigame/bomber/characters.ts',
+  'src/lib/minigame/bomber/easterEggs.ts',
+  'src/lib/minigame/bomber/maps.ts',
+  'src/lib/minigame/bomber/stages.ts',
+  'src/lib/minigame/bomber/engineHazards.ts',
+  'src/lib/minigame/bomber/engineCombat.ts',
+  'src/lib/minigame/bomber/engineDamage.ts',
+  'src/lib/minigame/bomber/enginePowerUps.ts',
+  'src/lib/minigame/bomber/aiBot.ts',
+  'src/lib/minigame/bomber/engine.ts',
+  'src/lib/minigame/bomber/soundFx.ts',
+  'src/lib/minigame/bomber/backendAdapter.ts',
+  'src/lib/minigame/bomber/api.ts',
+  'src/lib/minigame/bomber/matchController.ts',
+  'src/lib/minigame/verifier/verifyBomber.ts',
+  'src/components/minigame/bomber/BomberParticles.ts',
+  'src/components/minigame/bomber/BomberCanvasRenderer.ts',
+  'src/components/minigame/bomber/BomberStage.ts',
+  'src/components/minigame/bomber/BomberCanvas.tsx',
+  'src/components/minigame/bomber/useBomberKeyboard.ts',
+  'src/components/minigame/bomber/BomberTouchControls.tsx',
+  'src/components/minigame/bomber/BomberEasterEggCodex.tsx',
+  'src/components/minigame/bomber/BomberVictoryModal.tsx',
+  'src/components/minigame/bomber/BomberRulesSection.tsx',
+  'src/components/minigame/bomber/BomberLeaderboardPanel.tsx',
+  'src/components/minigame/bomber/BomberWaitingLobby.tsx',
+  'src/components/minigame/bomber/BomberHubOnlineSection.tsx',
+  'src/components/minigame/bomber/BomberHubView.tsx',
+  'src/components/minigame/bomber/BomberGameShell.tsx',
+  'src/components/minigame/bomber/useBomberSession.ts',
+  'src/styles/minigame-bomber.css',
 ] as const;
 
 describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility', () => {
-  it('registers Monopoly, Gunny II, UNO Studio-HD, and Exploding Kittens HD with bespoke banner & trophy assets', () => {
-    assert.equal(MINIGAME_CATALOG.length, 4);
+  it('registers Monopoly, Gunny II, UNO Studio-HD, Exploding Kittens HD, and Bomber HD with bespoke banner & trophy assets', () => {
+    assert.equal(MINIGAME_CATALOG.length, 5);
     assert.equal(
       MINIGAME_BY_SLUG.monopoly.heroBanner,
       '/minigames/monopoly/hero-banner.webp',
@@ -142,10 +181,19 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       MINIGAME_BY_SLUG.kittens.trophyIcon,
       '/minigames/kittens/art_exploding_kitten.webp',
     );
+    assert.equal(
+      MINIGAME_BY_SLUG.bomber.heroBanner,
+      '/minigames/bomber/hero-banner.webp',
+    );
+    assert.equal(
+      MINIGAME_BY_SLUG.bomber.trophyIcon,
+      '/minigames/bomber/trophy.webp',
+    );
     assert.equal(MINIGAME_BY_SLUG.monopoly.liveBadgeVi, '3D / 2.5D');
     assert.equal(MINIGAME_BY_SLUG.gunny.liveBadgeVi, 'Bắn Tọa Độ HD');
     assert.equal(MINIGAME_BY_SLUG.uno.liveBadgeVi, 'Studio-HD');
     assert.equal(MINIGAME_BY_SLUG.kittens.liveBadgeVi, 'Mèo Nổ HD');
+    assert.equal(MINIGAME_BY_SLUG.bomber.liveBadgeVi, 'Đặt Boom HD');
   });
 
   it('resolves search params with strict backward compatibility for Monopoly, Gunny, UNO, and Kittens', () => {
@@ -196,6 +244,18 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       },
     );
     assert.deepEqual(
+      resolveMiniGameSearch({
+        game: 'bomber',
+        room: 'bm4041',
+        tab: 'leaderboard',
+      }),
+      {
+        game: 'bomber',
+        room: 'BM4041',
+        tab: 'leaderboard',
+      },
+    );
+    assert.deepEqual(
       resolveMiniGameSearch({ game: 'unknown', tab: 'invalid' }),
       {
         game: 'monopoly',
@@ -219,6 +279,10 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     assert.equal(
       buildMiniGameShareUrl('https://codeandcafe.com/', 'kittens', 'ek5522'),
       'https://codeandcafe.com/mini-game?game=kittens&room=EK5522',
+    );
+    assert.equal(
+      buildMiniGameShareUrl('https://codeandcafe.com/', 'bomber', 'bm4041'),
+      'https://codeandcafe.com/mini-game?game=bomber&room=BM4041',
     );
   });
 });
@@ -365,6 +429,98 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     }
     assert.ok(html.includes('Đấu Nhanh Solo vs Bot AI'));
     assert.ok(html.includes('Phòng Đấu Online (2-5 Người)'));
+  });
+
+  it('renders BomberHubView with banner, 10+1 stages, character skins, and Codex trigger', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(BomberHubView, {
+        activeTab: 'lobby',
+        onTabChange: () => undefined,
+        isAuthenticated: false,
+        guestProfile: null,
+        busyAction: null,
+        leaderboardRefreshKey: 0,
+        selectedCharacter: 'classic',
+        onSelectCharacter: () => undefined,
+        onLaunchCampaign: () => undefined,
+        onLaunchAiBattle: () => undefined,
+        onCreateOnlineRoom: () => undefined,
+        onJoinOnlineRoom: () => undefined,
+      }),
+    );
+
+    assert.ok(html.includes('/minigames/bomber/hero-banner.webp'));
+    assert.ok(html.includes('Đặt Boom Đại Chiến HD'));
+    assert.ok(html.includes('Sổ Tay Bí Mật'));
+    for (const ch of BOMBER_CHARACTER_LIST.filter((c) => !c.unlockRequirementVi)) {
+      assert.ok(html.includes(ch.nameVi), `missing Bomber skin ${ch.nameVi}`);
+    }
+    for (const st of BOMBER_STAGES.filter((s) => !s.isSecret)) {
+      const expected = st.nameVi.replace(/&/g, '&amp;');
+      assert.ok(html.includes(expected), `missing Bomber stage ${st.nameVi}`);
+    }
+    assert.ok(html.includes('Phòng Server 404'));
+  });
+
+  it('renders BomberWaitingLobby and BomberLeaderboardPanel cleanly', () => {
+    const mockBomberRoom: BomberRoomSnapshot = {
+      id: 'bomber-room-1',
+      roomCode: 'BM4041',
+      status: 'waiting',
+      mode: 'online_pvp',
+      mapId: 'portal_lab',
+      maxPlayers: 4,
+      botDifficulty: 'medium',
+      isPrivate: false,
+      hostActorId: 'p1',
+      myActorId: 'p1',
+      players: [
+        {
+          id: 'p1',
+          seatIndex: 0,
+          playerType: 'user',
+          playerId: 'u1',
+          displayName: 'HostBomber',
+          characterId: 'classic',
+          isHost: true,
+          isBot: false,
+          ready: true,
+          connected: true,
+        },
+      ],
+      gameState: null,
+      version: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const lobbyHtml = renderToStaticMarkup(
+      React.createElement(BomberWaitingLobby, {
+        room: mockBomberRoom,
+        myActorId: 'p1',
+        starting: false,
+        updatingConfig: false,
+        onUpdateConfig: () => undefined,
+        onStartMatch: () => undefined,
+        onLeaveRoom: () => undefined,
+        onDeleteRoom: () => undefined,
+      }),
+    );
+    assert.ok(lobbyHtml.includes('BM4041'));
+    assert.ok(lobbyHtml.includes('HostBomber'));
+    assert.ok(lobbyHtml.includes('Bắt Đầu Đặt Boom'));
+    assert.ok(lobbyHtml.includes('Xóa Phòng'));
+
+    const lbHtml = renderToStaticMarkup(
+      React.createElement(BomberLeaderboardPanel, {
+        isAuthenticated: true,
+        username: 'hieulm',
+        guestProfile: null,
+      }),
+    );
+    assert.ok(lbHtml.includes('/minigames/bomber/trophy.webp'));
+    assert.ok(lbHtml.includes('Thứ hạng Đặt Boom của bạn'));
+    assert.ok(lbHtml.includes('Lịch Sử Trận Đấu Gần Đây'));
   });
 
   it('renders KittensWaitingLobby with room code, seats, AI-fill indicator, and host start CTA', () => {
@@ -652,6 +808,13 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
     assert.ok(kittensHtml.includes('Bách Khoa Toàn Thư 25 Lá Bài Mèo Nổ'));
     assert.ok(kittensHtml.includes('Chuỗi Chặn NOPE'));
     assert.ok(kittensHtml.includes('Ba Combo Đặc Biệt'));
+
+    const bomberHtml = renderToStaticMarkup(
+      React.createElement(RulesEncyclopedia, { game: 'bomber' }),
+    );
+    assert.ok(bomberHtml.includes('Cẩm Nang Đặt Boom Đại Chiến HD'));
+    assert.ok(bomberHtml.includes('Hướng Dẫn Điều Khiển'));
+    assert.ok(bomberHtml.includes('12 Bí Mật Ẩn'));
   });
 
   it('keeps Monopoly MiniGameHub rendering cleanly without regressions', () => {
@@ -721,6 +884,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(viKeys.some((k) => k.startsWith('kittens.modals.')));
     assert.ok(viKeys.some((k) => k.startsWith('kittens.leaderboard.')));
     assert.ok(viKeys.some((k) => k.startsWith('kittens.rules.')));
+    assert.ok(viKeys.some((k) => k.startsWith('bomber.modes.')));
+    assert.ok(viKeys.some((k) => k.startsWith('bomber.hud.')));
+    assert.ok(viKeys.some((k) => k.startsWith('bomber.leaderboard.')));
+    assert.ok(viKeys.some((k) => k.startsWith('bomber.rules.')));
 
     for (const legacyKey of [
       'title',
@@ -807,6 +974,12 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'MiniGamePage must lazy-load KittensGameShell',
     );
     assert.ok(
+      pageSrc.includes(
+        "import('@/components/minigame/bomber/BomberGameShell')",
+      ),
+      'MiniGamePage must lazy-load BomberGameShell',
+    );
+    assert.ok(
       pageSrc.includes('onExit={gunny.handleCloseGunnyShell}'),
       'LazyGunnyGameShell onExit must not duplicate leaveGunnyRoom()',
     );
@@ -817,6 +990,10 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(
       pageSrc.includes('onExit={kittens.handleCloseKittensShell}'),
       'LazyKittensGameShell onExit must not duplicate leaveKittensRoom()',
+    );
+    assert.ok(
+      pageSrc.includes('onExit={bomber.handleCloseBomberShell}'),
+      'LazyBomberGameShell onExit must not duplicate leaveBomberRoom()',
     );
     assert.ok(
       pageSrc.includes('await ensureGuestReady();'),
@@ -886,6 +1063,22 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
     assert.ok(
       unoHookSrc.includes('myActorId: prev.myActorId ?? updated.myActorId'),
       'useUnoSession SSE handler must preserve local prev.myActorId',
+    );
+
+    const bomberHookSrc = fs.readFileSync(
+      path.resolve(
+        process.cwd(),
+        'src/components/minigame/bomber/useBomberSession.ts',
+      ),
+      'utf8',
+    );
+    assert.ok(
+      bomberHookSrc.includes('await ensureGuestReady();'),
+      'useBomberSession must bootstrap guest session before join/create',
+    );
+    assert.ok(
+      bomberHookSrc.includes('myActorId: prev.myActorId ?? updated.myActorId'),
+      'useBomberSession SSE handler must preserve local prev.myActorId',
     );
 
     const headerSrc = fs.readFileSync(

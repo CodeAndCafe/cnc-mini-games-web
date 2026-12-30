@@ -11,22 +11,11 @@ import React, {
 
 import {
   claimGuestSession,
-  createMonopolyRoom,
-  getMonopolyRoom,
   initOrFetchGuestSession,
-  joinMonopolyRoom,
-  rematchMonopolyRoom,
-  startMonopolyRoom,
   updateGuestProfile,
 } from '@/lib/minigame/monopoly/api';
-import { DEFAULT_GAME_RULES } from '@/lib/minigame/monopoly/boardData';
 import { getStoredGuestToken } from '@/lib/minigame/monopoly/guestSession';
-import type {
-  GuestProfile,
-  MonopolyGameState,
-  RoomSnapshot,
-  TokenId,
-} from '@/lib/minigame/monopoly/types';
+import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
   type MiniGameSlug,
   resolveMiniGameSearch,
@@ -36,10 +25,8 @@ import { useAuthViewer } from '@/hooks/useAuthViewer';
 import {
   ArcadeGameSwitcher,
   ArcadeNoticeBanners,
-  buildOfflineMonopolyPlayers,
-  CAMERA_MODE_STORAGE_KEY,
+  BomberArenaSkeleton,
   GunnyArenaSkeleton,
-  isValidCameraMode,
   KittensArenaSkeleton,
   MonopolyArenaSkeleton,
   MonopolyCameraRibbon,
@@ -47,20 +34,17 @@ import {
   syncMiniGameUrlSearch,
   UnoArenaSkeleton,
 } from '@/components/minigame/ArcadeHeaderBar';
+import { BomberHubView } from '@/components/minigame/bomber/BomberHubView';
+import { BomberWaitingLobby } from '@/components/minigame/bomber/BomberWaitingLobby';
+import { useBomberSession } from '@/components/minigame/bomber/useBomberSession';
 import { GunnyHubView } from '@/components/minigame/gunny/GunnyHubView';
 import { GunnyWaitingLobby } from '@/components/minigame/gunny/GunnyWaitingLobby';
 import { useGunnySession } from '@/components/minigame/gunny/useGunnySession';
 import { KittensHubView } from '@/components/minigame/kittens/KittensHubView';
 import { KittensWaitingLobby } from '@/components/minigame/kittens/KittensWaitingLobby';
 import { useKittensSession } from '@/components/minigame/kittens/useKittensSession';
-import {
-  type HubTab,
-  type OnlineRoomCreateConfig,
-  type SoloBotLaunchConfig,
-  MiniGameHub,
-} from '@/components/minigame/MiniGameHub';
-import type { MonopolyCameraMode } from '@/components/minigame/monopoly/MonopolyGameShell';
-import { useMonopolyRoomLifecycle } from '@/components/minigame/monopoly/useMonopolyRoomLifecycle';
+import { type HubTab, MiniGameHub } from '@/components/minigame/MiniGameHub';
+import { useMonopolySession } from '@/components/minigame/monopoly/useMonopolySession';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
 import { UnoWaitingLobby } from '@/components/minigame/uno/UnoWaitingLobby';
 import { useUnoSession } from '@/components/minigame/uno/useUnoSession';
@@ -79,6 +63,10 @@ const LazyUnoGameShell = lazy(
 
 const LazyKittensGameShell = lazy(
   () => import('@/components/minigame/kittens/KittensGameShell'),
+);
+
+const LazyBomberGameShell = lazy(
+  () => import('@/components/minigame/bomber/BomberGameShell'),
 );
 
 export interface MiniGamePageProps {
@@ -106,49 +94,14 @@ export function MiniGamePage({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
 
-  // Monopoly session state
-  const [preferredCameraMode, setPreferredCameraMode] =
-    useState<MonopolyCameraMode>('2.5d');
-  const [activeRoom, setActiveRoom] = useState<RoomSnapshot | null>(null);
-  const [activeOfflineState, setActiveOfflineState] =
-    useState<MonopolyGameState | null>(null);
-  const [lastSoloConfig, setLastSoloConfig] =
-    useState<SoloBotLaunchConfig | null>(null);
-  const [monopolySessionId, setMonopolySessionId] = useState(0);
-  const [monopolyReplaying, setMonopolyReplaying] = useState(false);
-
   const urlInitializedRef = useRef(false);
   const deepLinkJoinedRef = useRef(false);
-  const monopolyRematchInFlightRef = useRef(false);
   const guestInitPromiseRef = useRef<Promise<GuestProfile | null> | null>(null);
 
   const bumpLeaderboard = useCallback(
     () => setLeaderboardRefreshKey((k) => k + 1),
     [],
   );
-
-  const resetMonopolyToHub = useCallback(
-    (targetTab: 'lobby' | 'leaderboard') => {
-      setActiveRoom(null);
-      setActiveOfflineState(null);
-      setActiveTab(targetTab);
-      bumpLeaderboard();
-    },
-    [bumpLeaderboard],
-  );
-
-  const {
-    deletingMonopolyRoom,
-    handleMonopolyLifecycleChange,
-    handleLeaveMonopolyToHub,
-    handleMonopolyRoomClosed,
-    handleDeleteMonopolyLobby,
-  } = useMonopolyRoomLifecycle({
-    activeRoom,
-    authToken: viewer.token,
-    onResetToHub: resetMonopolyToHub,
-    onErrorMessage: setErrorMessage,
-  });
 
   const runBusy = useCallback(async (key: string, fn: () => Promise<void>) => {
     setBusyAction(key);
@@ -181,7 +134,38 @@ export function MiniGamePage({
     ? viewer.userId
     : (guestProfile?.id ?? null);
 
-  // Extracted session hooks (keeps MiniGamePage clean and compact across all 4 games)
+  // Extracted session hooks across all 5 games
+  const {
+    preferredCameraMode,
+    activeRoom,
+    activeOfflineState,
+    monopolySessionId,
+    monopolyReplaying,
+    deletingMonopolyRoom,
+    inMonopolyArena,
+    handleSelectCameraMode,
+    handleStartSoloBot,
+    handleCreateOnlineRoom,
+    handleJoinOnlineRoom,
+    handleMonopolyPlayAgain,
+    handleFollowMonopolyRematch,
+    handleMonopolyLifecycleChange,
+    handleLeaveMonopolyToHub,
+    handleMonopolyRoomClosed,
+    handleDeleteMonopolyLobby,
+  } = useMonopolySession({
+    authToken: viewer.token,
+    isAuthenticated: viewer.isAuthenticated,
+    username: viewer.username,
+    userId: viewer.userId,
+    guestProfile,
+    ensureGuestReady,
+    runBusy,
+    setActiveTab,
+    setErrorMessage,
+    onRefreshLeaderboard: bumpLeaderboard,
+  });
+
   const gunny = useGunnySession({
     authToken: viewer.token,
     viewerIdentityId,
@@ -215,28 +199,19 @@ export function MiniGamePage({
     onRefreshLeaderboard: bumpLeaderboard,
   });
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const saved = window.localStorage.getItem(CAMERA_MODE_STORAGE_KEY);
-      if (isValidCameraMode(saved)) setPreferredCameraMode(saved);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  const bomber = useBomberSession({
+    authToken: viewer.token,
+    isAuthenticated: viewer.isAuthenticated,
+    username: viewer.username,
+    viewerIdentityId,
+    guestProfile,
+    ensureGuestReady,
+    setBusyAction,
+    setErrorMessage,
+    onRefreshLeaderboard: bumpLeaderboard,
+  });
 
-  const handleSelectCameraMode = useCallback((mode: MonopolyCameraMode) => {
-    setPreferredCameraMode(mode);
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(CAMERA_MODE_STORAGE_KEY, mode);
-      } catch {
-        // Ignore storage write failures
-      }
-    }
-  }, []);
-
-  // Identity Initialization (shared across Monopoly, Gunny II, UNO HD & Mèo Nổ HD)
+  // Identity Initialization (shared across all 5 games)
   useEffect(() => {
     if (!viewer.mounted) return;
     if (viewer.isAuthenticated) {
@@ -273,7 +248,7 @@ export function MiniGamePage({
       setHasClaimableGuest(false);
       setClaimNotice(
         res.mergedGames && res.mergedGames > 0
-          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách (Tỷ Phú, Gunny II, UNO HD & Mèo Nổ HD) vào tài khoản!`
+          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD & Đặt Boom HD) vào tài khoản!`
           : 'Đã gộp thành tích Khách vào tài khoản chính thức của bạn!',
       );
       bumpLeaderboard();
@@ -290,132 +265,12 @@ export function MiniGamePage({
     if (res.error && !res.offline) setErrorMessage(res.error);
   }, []);
 
-  // --- MONOPOLY LAUNCH HANDLERS ---
-  const launchOfflineMonopolySolo = useCallback(
-    async (config: SoloBotLaunchConfig) => {
-      const { createMonopolyGame } = await import(
-        '@/lib/minigame/monopoly/engine'
-      );
-      const localGame = createMonopolyGame({
-        mode: 'solo_ai',
-        botDifficulty: config.botDifficulty,
-        rules: { ...DEFAULT_GAME_RULES, ...config.rules },
-        players: buildOfflineMonopolyPlayers({
-          isAuthenticated: viewer.isAuthenticated,
-          username: viewer.username,
-          userId: viewer.userId,
-          guestProfile,
-          tokenId: config.tokenId,
-          botCount: config.botCount,
-          botDifficulty: config.botDifficulty,
-        }),
-      });
-      setActiveRoom(null);
-      setActiveOfflineState(localGame);
-      setMonopolySessionId((n) => n + 1);
-    },
-    [guestProfile, viewer.isAuthenticated, viewer.userId, viewer.username],
-  );
-
-  const handleStartSoloBot = useCallback(
-    (config: SoloBotLaunchConfig) => {
-      setLastSoloConfig(config);
-      return runBusy('solo', async () => {
-        await ensureGuestReady();
-        const res = await createMonopolyRoom(
-          {
-            name: 'Bàn Đấu Bot AI',
-            mode: 'solo_ai',
-            maxPlayers: config.botCount + 1,
-            botCount: config.botCount,
-            botDifficulty: config.botDifficulty,
-            tokenId: config.tokenId,
-            rules: { ...DEFAULT_GAME_RULES, ...config.rules },
-          },
-          { authToken: viewer.token },
-        );
-        if (res.room) {
-          if (res.room.gameState) {
-            setActiveOfflineState(null);
-            setActiveRoom(res.room);
-            return;
-          }
-          const started = await startMonopolyRoom(res.room.id, {
-            authToken: viewer.token,
-          });
-          if (started.room && started.room.gameState) {
-            setActiveOfflineState(null);
-            setActiveRoom(started.room);
-            return;
-          }
-        }
-        await launchOfflineMonopolySolo(config);
-      });
-    },
-    [ensureGuestReady, launchOfflineMonopolySolo, runBusy, viewer.token],
-  );
-
-  const handleCreateOnlineRoom = useCallback(
-    (config: OnlineRoomCreateConfig) =>
-      runBusy('create', async () => {
-        await ensureGuestReady();
-        const res = await createMonopolyRoom(
-          {
-            name: config.name,
-            mode: config.mode,
-            maxPlayers: config.maxPlayers,
-            botDifficulty: config.botDifficulty,
-            tokenId: config.tokenId,
-            rules: { ...DEFAULT_GAME_RULES, ...config.rules },
-            isPrivate: config.isPrivate,
-          },
-          { authToken: viewer.token },
-        );
-        if (res.room) {
-          setActiveOfflineState(null);
-          setActiveRoom(res.room);
-          return;
-        }
-        setErrorMessage(
-          res.offline
-            ? 'Máy chủ phòng Online hiện chưa sẵn sàng. Bạn có thể chọn "Chơi Ngay với Bot AI" ở bên trái!'
-            : res.error || 'Không thể tạo phòng Online lúc này.',
-        );
-      }),
-    [ensureGuestReady, runBusy, viewer.token],
-  );
-
-  const handleJoinOnlineRoom = useCallback(
-    (code: string, tokenId: TokenId) => {
-      const cleanCode = code.trim().toUpperCase();
-      if (!cleanCode) return Promise.resolve();
-      return runBusy('join', async () => {
-        await ensureGuestReady();
-        const res = await joinMonopolyRoom(
-          cleanCode,
-          { tokenId },
-          { authToken: viewer.token },
-        );
-        if (res.room) {
-          setActiveOfflineState(null);
-          setActiveRoom(res.room);
-          return;
-        }
-        setErrorMessage(
-          res.offline
-            ? 'Không thể kết nối máy chủ phòng Online.'
-            : res.error || `Không tìm thấy phòng với mã "${cleanCode}".`,
-        );
-      });
-    },
-    [ensureGuestReady, runBusy, viewer.token],
-  );
-
   const { gunnyAvatar, gunnyWeapon, handleJoinGunnyOnline } = gunny;
   const { handleJoinUnoOnline } = uno;
   const { handleJoinKittensOnline } = kittens;
+  const { handleJoinBomberOnline } = bomber;
 
-  // URL Deep-Link Initialization (`?game=kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
+  // URL Deep-Link Initialization (`?game=bomber|kittens|uno|gunny|monopoly`, `?room=CODE`, `?tab=...`)
   useEffect(() => {
     if (
       !viewer.mounted ||
@@ -435,19 +290,30 @@ export function MiniGamePage({
     if (normalized.tab) setActiveTab(normalized.tab);
     if (normalized.room && !deepLinkJoinedRef.current) {
       deepLinkJoinedRef.current = true;
-      if (normalized.game === 'gunny') {
-        void handleJoinGunnyOnline(normalized.room, gunnyWeapon, gunnyAvatar);
-      } else if (normalized.game === 'uno') {
-        void handleJoinUnoOnline(normalized.room);
-      } else if (normalized.game === 'kittens') {
-        void handleJoinKittensOnline(normalized.room);
-      } else {
-        void handleJoinOnlineRoom(normalized.room, 'nonla');
-      }
+      void (async () => {
+        await ensureGuestReady();
+        if (normalized.game === 'gunny') {
+          await handleJoinGunnyOnline(
+            normalized.room as string,
+            gunnyWeapon,
+            gunnyAvatar,
+          );
+        } else if (normalized.game === 'uno') {
+          await handleJoinUnoOnline(normalized.room as string);
+        } else if (normalized.game === 'kittens') {
+          await handleJoinKittensOnline(normalized.room as string);
+        } else if (normalized.game === 'bomber') {
+          await handleJoinBomberOnline(normalized.room as string);
+        } else {
+          await handleJoinOnlineRoom(normalized.room as string, 'nonla');
+        }
+      })();
     }
   }, [
+    ensureGuestReady,
     gunnyAvatar,
     gunnyWeapon,
+    handleJoinBomberOnline,
     handleJoinGunnyOnline,
     handleJoinKittensOnline,
     handleJoinOnlineRoom,
@@ -458,84 +324,6 @@ export function MiniGamePage({
     viewer.mounted,
   ]);
 
-  const handleMonopolyPlayAgain = useCallback(async () => {
-    if (monopolyRematchInFlightRef.current) return;
-
-    if (activeRoom) {
-      monopolyRematchInFlightRef.current = true;
-      setMonopolyReplaying(true);
-      setErrorMessage(null);
-      try {
-        const res = await rematchMonopolyRoom(activeRoom.id, {
-          authToken: viewer.token,
-        });
-        if (res.room) {
-          setActiveOfflineState(null);
-          setActiveRoom(res.room);
-          setMonopolySessionId((n) => n + 1);
-          return;
-        }
-        if (res.offline && lastSoloConfig) {
-          await launchOfflineMonopolySolo(lastSoloConfig);
-          return;
-        }
-        if (res.error) {
-          setErrorMessage(res.error);
-        }
-      } finally {
-        monopolyRematchInFlightRef.current = false;
-        setMonopolyReplaying(false);
-      }
-      return;
-    }
-
-    if (lastSoloConfig) {
-      await launchOfflineMonopolySolo(lastSoloConfig);
-      return;
-    }
-
-    handleLeaveMonopolyToHub('lobby');
-  }, [
-    activeRoom,
-    handleLeaveMonopolyToHub,
-    lastSoloConfig,
-    launchOfflineMonopolySolo,
-    viewer.token,
-  ]);
-
-  const handleFollowMonopolyRematch = useCallback(
-    async (rematchRoomId: string) => {
-      if (
-        !activeRoom ||
-        activeRoom.id === rematchRoomId ||
-        monopolyRematchInFlightRef.current
-      ) {
-        return;
-      }
-      monopolyRematchInFlightRef.current = true;
-      setMonopolyReplaying(true);
-      try {
-        const res = await rematchMonopolyRoom(activeRoom.id, {
-          authToken: viewer.token,
-        });
-        const nextRoom =
-          res.room ??
-          (await getMonopolyRoom(rematchRoomId, { authToken: viewer.token }))
-            .room;
-        if (nextRoom) {
-          setActiveOfflineState(null);
-          setActiveRoom(nextRoom);
-          setMonopolySessionId((n) => n + 1);
-        }
-      } finally {
-        monopolyRematchInFlightRef.current = false;
-        setMonopolyReplaying(false);
-      }
-    },
-    [activeRoom, viewer.token],
-  );
-
-  const inMonopolyArena = Boolean(activeRoom || activeOfflineState);
   const resolvedPlayerName = viewer.isAuthenticated
     ? viewer.username || 'Thành viên'
     : guestProfile?.displayName || 'Xạ Thủ Khách';
@@ -705,6 +493,44 @@ export function MiniGamePage({
             onMatchFinished={bumpLeaderboard}
           />
         </Suspense>
+      ) : bomber.inBomberWaitingLobby && bomber.activeBomberRoom ? (
+        <BomberWaitingLobby
+          room={bomber.activeBomberRoom}
+          myActorId={bomber.bomberRoomMyActorId}
+          starting={busyAction === 'bomber_start'}
+          updatingConfig={bomber.updatingBomberConfig}
+          deletingRoom={bomber.deletingBomberRoom}
+          onUpdateConfig={(patch) =>
+            void bomber.handleUpdateBomberLobbyConfig(patch)
+          }
+          onStartMatch={() => void bomber.handleStartBomberLobbyMatch()}
+          onLeaveRoom={() => void bomber.handleLeaveBomberLobby()}
+          onDeleteRoom={() => void bomber.handleDeleteBomberLobby()}
+        />
+      ) : bomber.inBomberArena ? (
+        <Suspense fallback={<BomberArenaSkeleton />}>
+          <LazyBomberGameShell
+            key={`${bomber.activeBomberRoom?.id ?? 'local'}-${bomber.bomberSessionId}`}
+            initialState={bomber.activeBomberRoom?.gameState ?? undefined}
+            initialVerifiedResult={
+              bomber.activeBomberRoom?.verifiedResult ?? null
+            }
+            localConfig={bomber.activeBomberLocal ?? undefined}
+            roomId={bomber.activeBomberRoom?.id}
+            roomCode={bomber.activeBomberRoom?.roomCode}
+            myPlayerId={bomber.bomberRoomMyActorId ?? undefined}
+            authToken={viewer.token}
+            replaying={bomber.bomberReplaying}
+            onExit={bomber.handleCloseBomberShell}
+            onRematch={() => void bomber.handleRematchBomber()}
+            onNextStage={(nextStage) => bomber.handleNextBomberStage(nextStage)}
+            onFollowRematch={(rematchRoomId) =>
+              void bomber.handleFollowBomberRematch(rematchRoomId)
+            }
+            onRoomClosed={bomber.handleBomberRoomClosed}
+            onMatchFinished={bumpLeaderboard}
+          />
+        </Suspense>
       ) : (
         <div className="space-y-5">
           <SharedIdentityBar
@@ -795,6 +621,32 @@ export function MiniGamePage({
               }
               onJoinOnlineRoom={(code, av) =>
                 void kittens.handleJoinKittensOnline(code, av)
+              }
+            />
+          ) : activeGame === 'bomber' ? (
+            <BomberHubView
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              isAuthenticated={viewer.isAuthenticated}
+              authToken={viewer.token}
+              username={viewer.username}
+              viewerIdentityId={viewerIdentityId}
+              guestProfile={guestProfile}
+              busyAction={busyAction}
+              leaderboardRefreshKey={leaderboardRefreshKey}
+              selectedCharacter={bomber.bomberCharacter}
+              onSelectCharacter={bomber.setBomberCharacter}
+              onLaunchCampaign={(req) =>
+                void bomber.handleLaunchBomberCampaign(req)
+              }
+              onLaunchAiBattle={(req) =>
+                void bomber.handleLaunchBomberAiBattle(req)
+              }
+              onCreateOnlineRoom={(req) =>
+                void bomber.handleCreateBomberOnline(req)
+              }
+              onJoinOnlineRoom={(code, ch) =>
+                void bomber.handleJoinBomberOnline(code, ch)
               }
             />
           ) : (

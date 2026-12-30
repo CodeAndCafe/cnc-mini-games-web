@@ -12,6 +12,10 @@ export {
   resolveViewerOutcomeFromEnvelope,
 } from '@/lib/minigame/verifier/types';
 export {
+  type VerifyBomberOptions,
+  verifyBomberResult,
+} from '@/lib/minigame/verifier/verifyBomber';
+export {
   type VerifyGunnyOptions,
   verifyGunnyResult,
 } from '@/lib/minigame/verifier/verifyGunny';

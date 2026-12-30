@@ -2,10 +2,16 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
 
 import {
+  type IMobileAppRelease,
+  type IMobileAppSeoMeta,
+  fetchLatestMobileReleaseServer,
+  MOBILE_APP_SEO_META,
+} from '@/lib/mobile-app/release';
+import {
   type IRuntimeConfig,
   getServerRuntimeConfig,
 } from '@/lib/runtime-config';
-import { DEFAULT_SITE_URL } from '@/lib/seo/site';
+import { DEFAULT_SITE_URL, getSiteUrl } from '@/lib/seo/site';
 
 import { decodeJwtUser, isValidUuid } from '@/utils/auth';
 
@@ -69,6 +75,28 @@ export const getRootShellDataFn = createServerFn({ method: 'GET' }).handler(
         isAuthenticated,
         userId,
         username,
+      },
+    };
+  },
+);
+
+export interface IMobileAppLoaderData {
+  siteUrl: string;
+  release: IMobileAppRelease;
+  seoMeta: IMobileAppSeoMeta;
+}
+
+export const getMobileAppDataFn = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<IMobileAppLoaderData> => {
+    const release = await fetchLatestMobileReleaseServer();
+
+    return {
+      siteUrl: getSiteUrl(),
+      release,
+      seoMeta: {
+        title: MOBILE_APP_SEO_META.title,
+        description: MOBILE_APP_SEO_META.description,
+        keywords: [...MOBILE_APP_SEO_META.keywords],
       },
     };
   },

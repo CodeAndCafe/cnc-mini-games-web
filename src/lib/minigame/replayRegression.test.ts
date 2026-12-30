@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 
+import { createBomberMatch } from '@/lib/minigame/bomber/engine';
+import { BomberMatchController } from '@/lib/minigame/bomber/matchController';
 import { createGunnyMatch } from '@/lib/minigame/gunny/engine';
 import { GunnyMatchController } from '@/lib/minigame/gunny/matchController';
 import { applyKittensAction, createKittensMatch } from '@/lib/minigame/kittens/engine';
@@ -14,7 +16,7 @@ import {
 } from '@/lib/minigame/shared/transport';
 import { applyUnoAction, createUnoMatch } from '@/lib/minigame/uno/engine';
 
-describe('Replay Regression Suite — All 4 Mini-Games (Match 1 -> Finish -> Replay -> Match 2 Turn 1)', () => {
+describe('Replay Regression Suite - All 5 Mini-Games (Match 1 -> Finish -> Replay -> Match 2 Turn 1)', () => {
   it('Gunny II: restartLocally fixes myActorId mismatch freeze, resets aim/inputHeld, and allows Match 2 Turn 1', () => {
     // Match 1 originated from server with server-assigned UUID actorId
     const match1 = createGunnyMatch({
@@ -48,7 +50,7 @@ describe('Replay Regression Suite — All 4 Mini-Games (Match 1 -> Finish -> Rep
     assert.equal(controller.myActorId, 'server-uuid-actor-001');
     assert.equal(controller.getView().canAct, false);
 
-    // Match 2 created locally with different playerId ('player_1') — previously froze forever!
+    // Match 2 created locally with different playerId ('player_1') - previously froze forever!
     const match2 = createGunnyMatch({
       mode: 'solo_pvp',
       mapId: 'gulu',
@@ -178,6 +180,56 @@ describe('Replay Regression Suite — All 4 Mini-Games (Match 1 -> Finish -> Rep
     assert.notEqual(res.state.matchId, match1.matchId);
   });
 
+  it('Bomber HD: Match 1 -> Finish -> restartLocally -> Match 2 starts fresh and plants bomb cleanly', () => {
+    const match1 = createBomberMatch({
+      mode: 'campaign',
+      stageNumber: 1,
+      mapId: 'cafe_plaza',
+      characterId: 'classic',
+      difficulty: 'medium',
+      botCount: 1,
+      playerName: 'Hero',
+      isGuest: true,
+      playerId: 'p1',
+      seed: 101,
+    });
+    match1.phase = 'stage_clear';
+    match1.winnerId = 'p1';
+    match1.starsEarned = 3;
+
+    const controller = new BomberMatchController({
+      initialState: match1,
+      myActorId: 'p1',
+    });
+    assert.equal(controller.getHud().phase, 'stage_clear');
+
+    controller.restartLocally({
+      mode: 'campaign',
+      stageNumber: 2,
+      mapId: 'ice_cavern',
+      characterId: 'classic',
+      difficulty: 'medium',
+      botCount: 1,
+      playerName: 'Hero',
+      isGuest: true,
+      playerId: 'p1',
+      seed: 202,
+    });
+
+    assert.notEqual(controller.state.matchId, match1.matchId);
+    assert.equal(controller.getHud().phase, 'playing');
+    assert.equal(controller.getHud().stageNumber, 2);
+
+    controller.requestPlantBomb();
+    controller.tick(0.05, 1000);
+    assert.equal(
+      controller.state.bombs.length,
+      1,
+      'Match 2 bomb placement must work immediately after replay',
+    );
+    controller.stop();
+  });
+
   it('Shared Transport: parses SSE rematch event & /rematch response without query-string credential leaks', () => {
     const frames: Array<{ event: string; data: string }> = [];
     const parser = createSseParser((frame) => frames.push(frame));
@@ -233,6 +285,11 @@ describe('Replay Regression Suite — All 4 Mini-Games (Match 1 -> Finish -> Rep
       true,
       'KittensGameShell must have an explicit remount key',
     );
+    assert.equal(
+      pageSrc.includes('key={`${bomber.activeBomberRoom?.id ?? \'local\'}-${bomber.bomberSessionId}`}'),
+      true,
+      'BomberGameShell must have an explicit remount key',
+    );
 
     // Online PvP rematch button is NOT hidden by `!isOnline` in UNO or Kittens
     const unoModalsSrc = fs.readFileSync(
@@ -249,7 +306,7 @@ describe('Replay Regression Suite — All 4 Mini-Games (Match 1 -> Finish -> Rep
     assert.equal(kittensEndSrc.includes('!isOnline ?'), false);
     assert.equal(kittensEndSrc.includes('createPortal'), true);
 
-    // GunnyVictoryModal is portaled outside shellRef and handles Draw
+    // GunnyVictoryModal & BomberVictoryModal are portaled outside shellRef and handle Draw
     const gunnyVictorySrc = fs.readFileSync(
       path.join(root, 'src/components/minigame/gunny/GunnyVictoryModal.tsx'),
       'utf8',
@@ -257,8 +314,16 @@ describe('Replay Regression Suite — All 4 Mini-Games (Match 1 -> Finish -> Rep
     assert.equal(gunnyVictorySrc.includes('createPortal'), true);
     assert.equal(gunnyVictorySrc.includes('HÒA TRẬN!'), true);
 
-    // All 4 sound engines delegate to sharedArcadeAudio (zero local new AudioCtx)
-    for (const game of ['monopoly', 'gunny', 'uno', 'kittens'] as const) {
+    const bomberVictorySrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/bomber/BomberVictoryModal.tsx'),
+      'utf8',
+    );
+    assert.equal(bomberVictorySrc.includes('createPortal'), true);
+    assert.equal(bomberVictorySrc.includes('HÒA TRẬN!'), true);
+    assert.equal(bomberVictorySrc.includes('!isOnline ?'), false);
+
+    // All 5 sound engines delegate to sharedArcadeAudio (zero local new AudioCtx)
+    for (const game of ['monopoly', 'gunny', 'uno', 'kittens', 'bomber'] as const) {
       const sfxSrc = fs.readFileSync(
         path.join(root, `src/lib/minigame/${game}/soundFx.ts`),
         'utf8',

@@ -29,6 +29,7 @@ import { VN_RULE_PRESETS } from '@/lib/minigame/monopoly/rulesHelpers';
 import type { MiniGameSlug } from '@/lib/minigame/registry';
 import { cn } from '@/lib/utils';
 
+import { BomberRulesSection } from '@/components/minigame/bomber/BomberRulesSection';
 import { GunnyRulesSection } from '@/components/minigame/gunny/GunnyRulesSection';
 import { KittensRulesSection } from '@/components/minigame/kittens/KittensRulesSection';
 import {
@@ -276,6 +277,9 @@ export function RulesEncyclopedia({
   }
   if (game === 'kittens') {
     return <KittensRulesSection />;
+  }
+  if (game === 'bomber') {
+    return <BomberRulesSection />;
   }
 
   const activeCards =

@@ -1,4 +1,4 @@
-export type MiniGameSlug = 'monopoly' | 'gunny' | 'uno' | 'kittens';
+export type MiniGameSlug = 'monopoly' | 'gunny' | 'uno' | 'kittens' | 'bomber';
 
 export type MiniGameHubTab = 'lobby' | 'leaderboard' | 'rules';
 
@@ -18,7 +18,7 @@ export interface MiniGameCatalogEntry {
   liveBadgeVi: string;
   liveBadgeEn: string;
   liveBadgeJa: string;
-  accentTone: 'emerald' | 'sky' | 'rose' | 'orange';
+  accentTone: 'emerald' | 'sky' | 'rose' | 'orange' | 'amber';
   playerRangeVi: string;
   featureChipsVi: readonly string[];
   supportsSolo: boolean;
@@ -136,6 +136,33 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsBossRaid: false,
     supportsLeaderboard: true,
   },
+  {
+    slug: 'bomber',
+    titleVi: 'Đặt Boom Đại Chiến HD',
+    titleEn: 'Bomber Arena HD',
+    titleJa: 'ボンバー大戦HD',
+    subtitleVi: '10+1 Màn Chiến Dịch · 12 Bí Mật · Đấu Trường PvP',
+    subtitleEn: '10+1 Campaign Stages, 12 Easter Eggs & PvP Arena',
+    subtitleJa: '10+1ステージ・12の隠し要素・PvPアリーナ',
+    taglineVi:
+      'Đặt bom chuỗi Domino x5+, đá bom xuyên cổng, chinh phục 3 Boss lớn, săn 12 Easter Egg và đấu PvP Online 2-4 người.',
+    taglineEn:
+      'Trigger 5+ Domino bomb chains, kick bombs through portals, defeat 3 bosses, hunt 12 Easter Eggs, and battle 2-4P Online.',
+    taglineJa:
+      'ドミノ連鎖爆発、ポータル爆弾キック、3大ボス戦、12のイースターエッグ、2〜4人オンライン対戦。',
+    heroBanner: '/minigames/bomber/hero-banner.webp',
+    trophyIcon: '/minigames/bomber/trophy.webp',
+    liveBadgeVi: 'Đặt Boom HD',
+    liveBadgeEn: 'Bomber HD',
+    liveBadgeJa: 'ボンバーHD',
+    accentTone: 'amber',
+    playerRangeVi: '1-4 người',
+    featureChipsVi: ['10+1 Màn Boss', '12 Easter Eggs', 'PvP & Đá Bom'],
+    supportsSolo: true,
+    supportsOnline: true,
+    supportsBossRaid: true,
+    supportsLeaderboard: true,
+  },
 ] as const;
 
 export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
@@ -143,11 +170,16 @@ export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
   gunny: MINIGAME_CATALOG[1],
   uno: MINIGAME_CATALOG[2],
   kittens: MINIGAME_CATALOG[3],
+  bomber: MINIGAME_CATALOG[4],
 };
 
 export function isValidMiniGameSlug(raw: unknown): raw is MiniGameSlug {
   return (
-    raw === 'monopoly' || raw === 'gunny' || raw === 'uno' || raw === 'kittens'
+    raw === 'monopoly' ||
+    raw === 'gunny' ||
+    raw === 'uno' ||
+    raw === 'kittens' ||
+    raw === 'bomber'
   );
 }
 

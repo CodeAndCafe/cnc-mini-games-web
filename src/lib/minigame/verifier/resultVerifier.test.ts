@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { createBomberMatch } from '@/lib/minigame/bomber/engine';
 import { computeGunnyMatchSummary, createGunnyMatch } from '@/lib/minigame/gunny/engine';
 import { createKittensMatch } from '@/lib/minigame/kittens/engine';
 import { createMonopolyGame } from '@/lib/minigame/monopoly/engine';
@@ -11,6 +12,7 @@ import {
   type GameResultEnvelope,
   normalizeVerifiedResult,
   sha256HexSync,
+  verifyBomberResult,
   verifyGunnyResult,
   verifyKittensResult,
   verifyMonopolyResult,
@@ -407,5 +409,93 @@ describe('Exploding Kittens Studio-HD Result Verifier', () => {
     assert.equal(env.integrityPassed, false);
     assert.ok(env.violations.some((v) => v.includes('kittens.survivor_count')));
     assert.ok(env.violations.some((v) => v.includes('kittens.card_conservation')));
+  });
+});
+
+describe('Bomber HD Result Verifier', () => {
+  it('verifies Campaign stage_clear, Battle Royale win/loss/draw, and server cross-check', () => {
+    const campaign = createBomberMatch({
+      mode: 'campaign',
+      stageNumber: 5,
+      mapId: 'lava_forge',
+      characterId: 'classic',
+      difficulty: 'medium',
+      botCount: 1,
+      playerName: 'Hero',
+      isGuest: false,
+      playerId: 'p1',
+      seed: 51,
+    });
+    for (const e of campaign.enemies) {
+      e.alive = false;
+      e.hp = 0;
+    }
+    campaign.phase = 'stage_clear';
+    campaign.winnerId = 'p1';
+    campaign.starsEarned = 3;
+    campaign.elapsedSec = 65;
+
+    const clearEnv = verifyBomberResult(campaign, {
+      myActorId: 'p1',
+      isOffline: true,
+    });
+    assert.equal(clearEnv.integrityPassed, true);
+    assert.equal(clearEnv.gameSlug, 'bomber');
+    assert.equal(clearEnv.outcome, 'win');
+    assert.equal(clearEnv.ruleMode, 'stage:5');
+    assert.equal(clearEnv.digest.length, 64);
+
+    // Battle Royale draw (mutual KO)
+    const drawState = createBomberMatch({
+      mode: 'ai_battle',
+      stageNumber: 1,
+      mapId: 'portal_lab',
+      characterId: 'cyber',
+      difficulty: 'hard',
+      botCount: 2,
+      playerName: 'Hero',
+      isGuest: false,
+      playerId: 'p1',
+      seed: 73,
+    });
+    for (const p of drawState.players) {
+      p.alive = false;
+      p.hp = 0;
+    }
+    drawState.phase = 'finished';
+    drawState.isDraw = true;
+    drawState.winnerId = null;
+
+    const drawEnv = verifyBomberResult(drawState, { myActorId: 'p1' });
+    assert.equal(drawEnv.integrityPassed, true);
+    assert.equal(drawEnv.isDraw, true);
+    assert.equal(drawEnv.outcome, 'draw');
+  });
+
+  it('rejects tampered Bomber state (bad grid size, alive player with 0 HP, outcome mismatch)', () => {
+    const state = createBomberMatch({
+      mode: 'campaign',
+      stageNumber: 1,
+      mapId: 'cafe_plaza',
+      characterId: 'classic',
+      difficulty: 'medium',
+      botCount: 1,
+      playerName: 'Hero',
+      isGuest: true,
+      playerId: 'p1',
+      seed: 9,
+    });
+    state.phase = 'stage_clear';
+    state.winnerId = 'p1';
+    // Leave enemies alive while claiming stage_clear, corrupt HP & grid
+    state.players[0].alive = true;
+    state.players[0].hp = 0;
+    state.grid.pop();
+
+    const env = verifyBomberResult(state, { myActorId: 'p1' });
+    assert.equal(env.integrityPassed, false);
+    assert.ok(env.violations.some((v) => v.includes('bomber.grid_dimensions')));
+    assert.ok(env.violations.some((v) => v.includes('bomber.player_stats_and_hp')));
+    assert.ok(env.violations.some((v) => v.includes('bomber.outcome_consistency')));
   });
 });
