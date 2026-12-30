@@ -11,16 +11,24 @@ import {
   createGunnyMatch,
   stepGunnyBotOrBoss,
 } from '@/lib/minigame/gunny/engine';
+import { GUNNY_MAP_LIST } from '@/lib/minigame/gunny/maps';
 import {
   type GunnyTransport,
   type GunnyTransportReply,
   GunnyMatchController,
 } from '@/lib/minigame/gunny/matchController';
+import { buildMapTerrain } from '@/lib/minigame/gunny/terrain';
 import type {
   GunnyAction,
   GunnyGameState,
   GunnyRoomSnapshot,
 } from '@/lib/minigame/gunny/types';
+
+import {
+  extractTerrainContours,
+  GUNNY_TERRAIN_THEMES,
+} from '@/components/minigame/gunny/gunnyTerrainArt';
+import { TerrainCanvasSurface } from '@/components/minigame/gunny/GunnyTerrainSurface';
 
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 12; i += 1) await Promise.resolve();
@@ -415,5 +423,133 @@ describe('Gunny match controller', () => {
     await server.answer();
     assert.equal(calls, 0);
     assert.equal(match.playback, null);
+  });
+});
+
+function createMockCanvasContext(): {
+  ctx: CanvasRenderingContext2D;
+  drawImageCalls: number;
+  fillCalls: number;
+  strokeCalls: number;
+} {
+  const stats = { drawImageCalls: 0, fillCalls: 0, strokeCalls: 0 };
+  const grad = { addColorStop: () => undefined };
+  const ctx = {
+    imageSmoothingEnabled: true,
+    imageSmoothingQuality: 'high',
+    globalCompositeOperation: 'source-over',
+    globalAlpha: 1,
+    fillStyle: '#000',
+    strokeStyle: '#000',
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+    save: () => undefined,
+    restore: () => undefined,
+    translate: () => undefined,
+    rotate: () => undefined,
+    scale: () => undefined,
+    clearRect: () => undefined,
+    fillRect: () => undefined,
+    strokeRect: () => undefined,
+    beginPath: () => undefined,
+    closePath: () => undefined,
+    moveTo: () => undefined,
+    lineTo: () => undefined,
+    quadraticCurveTo: () => undefined,
+    arc: () => undefined,
+    ellipse: () => undefined,
+    fill: () => {
+      stats.fillCalls += 1;
+    },
+    stroke: () => {
+      stats.strokeCalls += 1;
+    },
+    drawImage: () => {
+      stats.drawImageCalls += 1;
+    },
+    createLinearGradient: () => grad,
+    createRadialGradient: () => grad,
+  } as unknown as CanvasRenderingContext2D;
+  return {
+    ctx,
+    get drawImageCalls() {
+      return stats.drawImageCalls;
+    },
+    get fillCalls() {
+      return stats.fillCalls;
+    },
+    get strokeCalls() {
+      return stats.strokeCalls;
+    },
+  };
+}
+
+describe('Gunny Layered Hand-Painted Terrain Surface & Themes (#273)', () => {
+  it('defines bespoke non-amber palettes for all 5 maps and preserves collision bitmasks during contour extraction', () => {
+    for (const spec of GUNNY_MAP_LIST) {
+      const theme = GUNNY_TERRAIN_THEMES[spec.id];
+      assert.ok(theme, `missing terrain theme for ${spec.id}`);
+      const serialized = JSON.stringify(theme);
+      assert.equal(/#f59e0b|245,\s*158,\s*11/i.test(serialized), false);
+
+      const terrain = buildMapTerrain(spec.id);
+      const foreBefore = new Uint8Array(terrain.fore);
+      const bedBefore = new Uint8Array(terrain.bedrock);
+      const contours = extractTerrainContours(terrain);
+
+      assert.ok(contours.topRuns.length >= 1, `${spec.id} must have top runs`);
+      assert.ok(
+        contours.bottomRuns.length >= 1,
+        `${spec.id} must have bottom runs`,
+      );
+      assert.deepEqual(terrain.fore, foreBefore);
+      assert.deepEqual(terrain.bedrock, bedBefore);
+    }
+  });
+
+  it('paints full-res foreground, reinforced granite bedrock, and dynamic scorched craters across all 5 maps', () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    const prevDocument = g.document;
+    let totalDraws = 0;
+
+    g.document = {
+      createElement: (tag: string) => {
+        if (tag !== 'canvas') return {};
+        const mock = createMockCanvasContext();
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => {
+            totalDraws += 1;
+            return mock.ctx;
+          },
+        };
+      },
+    };
+
+    try {
+      for (const spec of GUNNY_MAP_LIST) {
+        const surface = new TerrainCanvasSurface(buildMapTerrain(spec.id));
+        assert.equal(surface.canvas.width, 1600);
+        assert.equal(surface.canvas.height, 900);
+        assert.ok(surface.topY > 0 && surface.topY < 700);
+
+        surface.rehearse();
+        surface.syncCraters([
+          { x: 420, y: 540, radius: 44 },
+          { x: 1180, y: 520, radius: 56 },
+        ]);
+        surface.carveCrater({ x: 800, y: 560, radius: 48 });
+
+        const target = createMockCanvasContext();
+        surface.draw(target.ctx);
+        assert.equal(target.drawImageCalls, 1);
+      }
+      assert.ok(totalDraws >= GUNNY_MAP_LIST.length * 4);
+    } finally {
+      if (prevDocument === undefined) delete g.document;
+      else g.document = prevDocument;
+    }
   });
 });

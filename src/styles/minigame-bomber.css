@@ -2,32 +2,122 @@
 .bomber-arena-shell {
   position: relative;
   border-radius: 1.5rem;
-  border: 2px solid rgba(245, 158, 11, 0.35);
-  background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.96) 65%);
+  border: 2px solid rgba(217, 119, 6, 0.38);
+  background: radial-gradient(
+    circle at 50% 0%,
+    rgba(217, 119, 6, 0.14),
+    rgba(15, 23, 42, 0.96) 65%
+  );
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.35);
+}
+
+.bomber-play-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bomber-stage-col {
+  position: relative;
+  min-width: 0;
 }
 
 .bomber-canvas-frame {
   position: relative;
   width: 100%;
-  max-width: min(100%, calc(max(260px, calc(100vh - 285px)) * 15 / 11));
+  max-width: min(100%, calc(max(260px, calc(100dvh - 175px)) * 15 / 11));
   aspect-ratio: 15 / 11;
-  max-height: min(65vh, max(260px, calc(100vh - 285px)));
+  max-height: max(260px, calc(100dvh - 175px));
   margin-left: auto;
   margin-right: auto;
   overflow: hidden;
   border-radius: 1rem;
-  border: 2px solid rgba(251, 191, 36, 0.3);
+  border: 2px solid rgba(251, 191, 36, 0.32);
   background: #0f172a;
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
 }
 
+:root[data-arcade-focus='on'] .bomber-canvas-frame {
+  max-width: min(100%, calc(max(300px, calc(100dvh - 96px)) * 15 / 11));
+  max-height: max(300px, calc(100dvh - 96px));
+}
+
+/* Mobile Landscape (e.g. 844x390, 640x360): Handheld 3-Column Gamepad Layout
+   [Left: D-Pad] | [CENTER: Full-Height 15:11 Arena Canvas] | [Right: BOM + Skills] */
+@media (orientation: landscape) and (max-height: 540px) {
+  .bomber-arena-shell {
+    padding: 4px 6px !important;
+    border-radius: 14px;
+  }
+
+  .bomber-topbar {
+    padding: 4px 8px !important;
+    gap: 6px !important;
+    border-radius: 10px !important;
+  }
+
+  .bomber-play-stage {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bomber-stage-col {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .bomber-canvas-frame {
+    height: clamp(220px, calc(100dvh - 58px), 440px);
+    max-height: calc(100dvh - 58px);
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 15 / 11;
+    border-radius: 12px;
+  }
+
+  .bomber-touch-wrap {
+    display: contents !important;
+  }
+
+  .bomber-pad-left {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+  }
+
+  .bomber-pad-right {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: column;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+  }
+}
+
 @keyframes bomberShake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  20% { transform: translate3d(-6px, 4px, 0); }
-  40% { transform: translate3d(6px, -4px, 0); }
-  60% { transform: translate3d(-4px, -3px, 0); }
-  80% { transform: translate3d(4px, 3px, 0); }
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-6px, 4px, 0);
+  }
+  40% {
+    transform: translate3d(6px, -4px, 0);
+  }
+  60% {
+    transform: translate3d(-4px, -3px, 0);
+  }
+  80% {
+    transform: translate3d(4px, 3px, 0);
+  }
 }
 
 .bomber-hub-shake {
@@ -35,10 +125,22 @@
 }
 
 @keyframes bomberEggPop {
-  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
-  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  88% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -8px) scale(0.96); }
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.92);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  88% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.96);
+  }
 }
 
 .bomber-egg-toast {

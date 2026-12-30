@@ -162,6 +162,7 @@ export interface PlayerState {
   bankruptciesInflicted: number;
   connected: boolean;
   ready: boolean;
+  isBotTakeover?: boolean;
   rollOffScore?: number;
 }
 
@@ -414,6 +415,7 @@ export interface RoomPlayerSummary {
   isHost: boolean;
   ready: boolean;
   connected: boolean;
+  isBotTakeover?: boolean;
 }
 
 export interface RoomSnapshot {
@@ -421,6 +423,7 @@ export interface RoomSnapshot {
   code: string;
   name: string;
   hostPlayerId: string;
+  myActorId?: string | null;
   isHost?: boolean;
   status: RoomStatus;
   mode: GameMode;

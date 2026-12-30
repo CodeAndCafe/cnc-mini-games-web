@@ -1,5 +1,6 @@
 import {
   type LudoBoardThemeId,
+  type LudoCaptureTarget,
   type LudoColor,
   type LudoDifficulty,
   type LudoEventType,
@@ -151,10 +152,31 @@ function normalizeLegalMove(
   const dieValue = asNum(r.dieValue ?? r.die_value, 1);
   const targetTrack = asNum(r.targetTrack ?? r.target_track, -1);
   const targetHomeRank = asNum(r.targetHomeRank ?? r.target_home_rank, 0);
-  const willCapture = Boolean(r.willCapture ?? r.will_capture);
+  const rawTargets = Array.isArray(r.captureTargets)
+    ? r.captureTargets
+    : Array.isArray(r.capture_targets)
+      ? r.capture_targets
+      : [];
+  const captureTargets: LudoCaptureTarget[] = [];
+  for (const item of rawTargets) {
+    const tRec = asRec(item);
+    if (!tRec) continue;
+    const tCol = tRec.seatColor ?? tRec.color ?? tRec.seat_color;
+    if (!isValidLudoColor(tCol)) continue;
+    captureTargets.push({
+      trackPos: asNum(tRec.trackPos ?? tRec.track_pos, -1),
+      seatColor: tCol,
+      horseIndex: asNum(tRec.horseIndex ?? tRec.horse_index, 0),
+    });
+  }
+  const willCapture =
+    Boolean(r.willCapture ?? r.will_capture) || captureTargets.length > 0;
   const willCrown = Boolean(r.willCrown ?? r.will_crown);
-  const capColorRaw = r.captureColor ?? r.captureSeat;
-  const capHorseRaw = r.captureHorseIndex ?? r.captureHorse;
+  const capColorRaw =
+    r.captureColor ?? r.captureSeat ?? captureTargets[0]?.seatColor;
+  const capHorseRaw =
+    r.captureHorseIndex ?? r.captureHorse ?? captureTargets[0]?.horseIndex;
+  const captureCount = captureTargets.length;
   return {
     id: asStr(r.id, `${actionType}:h${horseIndex}:d${dieIndex}:${idx}`),
     actionType,
@@ -165,20 +187,27 @@ function normalizeLegalMove(
     willCapture,
     ...(isValidLudoColor(capColorRaw) ? { captureColor: capColorRaw } : {}),
     ...(typeof capHorseRaw === 'number' ? { captureHorseIndex: capHorseRaw } : {}),
+    ...(captureTargets.length > 0 ? { captureTargets } : {}),
     willCrown,
     targetTrack,
     targetHomeRank,
     labelVi: asStr(
       r.labelVi ?? r.label,
       actionType === 'deploy'
-        ? `Xuất chuồng Ngựa #${horseIndex + 1}`
-        : willCapture
-          ? `Ngựa #${horseIndex + 1} ĐÁ NGỰA (+${dieValue})`
-          : willCrown
-            ? `Ngựa #${horseIndex + 1} VỀ ĐÍCH BẬC ${targetHomeRank}!`
-            : targetHomeRank > 0
-              ? `Ngựa #${horseIndex + 1} leo lên bậc ${targetHomeRank}`
-              : `Ngựa #${horseIndex + 1} tiến ${dieValue} ô`,
+        ? captureCount > 1
+          ? `Xuất chuồng Ngựa #${horseIndex + 1} & ĐÁ x${captureCount}!`
+          : willCapture
+            ? `Xuất chuồng Ngựa #${horseIndex + 1} & ĐÁ NGỰA!`
+            : `Xuất chuồng Ngựa #${horseIndex + 1}`
+        : captureCount > 1
+          ? `Ngựa #${horseIndex + 1} ĐÁ LIÊN HOÀN x${captureCount} (+${dieValue})`
+          : willCapture
+            ? `Ngựa #${horseIndex + 1} ĐÁ NGỰA (+${dieValue})`
+            : willCrown
+              ? `Ngựa #${horseIndex + 1} VỀ ĐÍCH BẬC ${targetHomeRank}!`
+              : targetHomeRank > 0
+                ? `Ngựa #${horseIndex + 1} leo lên bậc ${targetHomeRank}`
+                : `Ngựa #${horseIndex + 1} tiến ${dieValue} ô`,
     ),
   };
 }

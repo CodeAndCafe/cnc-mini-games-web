@@ -75,7 +75,7 @@ export function CollectorDialogShell({
       role="presentation"
     >
       <div
-        className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-950/75 transition-opacity"
         aria-hidden="true"
         onClick={() => {
           if (!disableBackdropClose && onClose) {

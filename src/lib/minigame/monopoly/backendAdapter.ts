@@ -6,7 +6,6 @@ import {
 } from '@/lib/minigame/monopoly/boardData';
 import { getRuleMode } from '@/lib/minigame/monopoly/rulesHelpers';
 import type {
-  ActionPayload,
   AuctionState,
   BotDifficulty,
   CardDeckType,
@@ -18,7 +17,6 @@ import type {
   GamePhase,
   GameRulesConfig,
   GoojfCardOrigin,
-  GuestProfile,
   JailEntrySource,
   MonopolyGameState,
   PendingDebt,
@@ -161,13 +159,22 @@ function normalizeGoojfCards(raw: unknown): GoojfCardOrigin[] {
   return out;
 }
 
+function normalizePlayerType(r: AnyRecord): 'user' | 'guest' | 'bot' {
+  const raw = asStr(r.playerType, '').trim().toLowerCase();
+  if (raw === 'bot' || r.isBot === true || r.isAi === true) return 'bot';
+  if (raw === 'user') return 'user';
+  return 'guest';
+}
+
 function normalizePlayers(raw: unknown): PlayerState[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((item, idx) => {
     const r = asRec(item) ?? {};
-    const pType = asStr(r.playerType, 'bot');
-    const playerType =
-      pType === 'user' || pType === 'guest' || pType === 'bot' ? pType : 'bot';
+    const playerType = normalizePlayerType(r);
+    const isBotTakeover = asBool(
+      r.isBotTakeover ?? r.is_bot_takeover,
+      false,
+    );
     return {
       id: asStr(r.id, `p_${idx}`),
       playerType,
@@ -199,6 +206,7 @@ function normalizePlayers(raw: unknown): PlayerState[] {
       bankruptciesInflicted: asNum(r.bankruptciesInflicted, 0),
       connected: asBool(r.connected, true),
       ready: asBool(r.ready, true),
+      ...(isBotTakeover ? { isBotTakeover: true } : {}),
       rollOffScore:
         typeof r.rollOffScore === 'number' ? r.rollOffScore : undefined,
     };
@@ -288,10 +296,15 @@ function normalizeAuction(raw: unknown): AuctionState | null {
 function normalizeTrade(raw: unknown): TradeOffer | null {
   const r = asRec(raw);
   if (!r) return null;
+  const rawStatus = asStr(r.status, 'pending').trim().toLowerCase();
+  if (rawStatus !== 'pending') return null;
+  const fromPlayerId = asStr(r.fromPlayerId).trim();
+  const toPlayerId = asStr(r.toPlayerId).trim();
+  if (!fromPlayerId || !toPlayerId || fromPlayerId === toPlayerId) return null;
   return {
     id: asStr(r.id, 'trade_active'),
-    fromPlayerId: asStr(r.fromPlayerId),
-    toPlayerId: asStr(r.toPlayerId),
+    fromPlayerId,
+    toPlayerId,
     offerCash: asNum(r.offerCash, 0),
     requestCash: asNum(r.requestCash, 0),
     offerTiles: Array.isArray(r.offerTiles)
@@ -678,13 +691,14 @@ export function normalizeRoomSnapshot(raw: unknown): RoomSnapshot | null {
   const rawPlayers = Array.isArray(r.players) ? r.players : [];
   const players: RoomPlayerSummary[] = rawPlayers.map((item, idx) => {
     const p = asRec(item) ?? {};
-    const pType = asStr(p.playerType, 'bot');
+    const playerType = normalizePlayerType(p);
+    const isBotTakeover = asBool(
+      p.isBotTakeover ?? p.is_bot_takeover,
+      false,
+    );
     return {
       id: asStr(p.id, `p_${idx}`),
-      playerType:
-        pType === 'user' || pType === 'guest' || pType === 'bot'
-          ? pType
-          : 'bot',
+      playerType,
       playerId: typeof p.playerId === 'string' ? p.playerId : null,
       displayName: asStr(p.displayName, `Người chơi ${idx + 1}`),
       username: typeof p.username === 'string' ? p.username : null,
@@ -697,6 +711,7 @@ export function normalizeRoomSnapshot(raw: unknown): RoomSnapshot | null {
       isHost: asBool(p.isHost, idx === 0),
       ready: asBool(p.ready, true),
       connected: asBool(p.connected, true),
+      ...(isBotTakeover ? { isBotTakeover: true } : {}),
     };
   });
 
@@ -720,11 +735,18 @@ export function normalizeRoomSnapshot(raw: unknown): RoomSnapshot | null {
     r.verifiedResult ?? outer.verifiedResult,
   );
 
+  const rawMyActorId = r.myActorId ?? outer.myActorId ?? r.my_actor_id;
+  const myActorId =
+    typeof rawMyActorId === 'string' && rawMyActorId.trim()
+      ? rawMyActorId.trim()
+      : null;
+
   return {
     id: asStr(r.id, code || 'room'),
     code,
     name: asStr(r.name, code ? `Phòng ${code}` : 'Bàn Tỷ Phú'),
     hostPlayerId: asStr(r.hostPlayerId ?? r.hostId, players[0]?.id ?? ''),
+    ...(myActorId ? { myActorId } : {}),
     ...(typeof r.isHost === 'boolean' ? { isHost: r.isHost } : {}),
     status: gameState?.phase === 'game_over' ? 'finished' : status,
     mode: normalizeGameMode(r.mode),
@@ -748,104 +770,12 @@ export function normalizeRoomSnapshot(raw: unknown): RoomSnapshot | null {
   };
 }
 
-/**
- * Serializes a frontend ActionPayload into the exact JSON format accepted by the Go backend.
- */
-export function serializeActionForBackend(
-  action: ActionPayload,
-): Record<string, unknown> {
-  switch (action.type) {
-    case 'pay_jail_bail':
-      return { type: 'pay_bail' };
-    case 'use_jail_card':
-      return { type: 'use_goojf' };
-    case 'roll_jail_doubles':
-      return { type: 'roll_dice' };
-    case 'build_house':
-      return { type: 'build_house', tileId: action.tileIndex };
-    case 'sell_house':
-      return {
-        type: 'sell_house',
-        tileId: action.tileIndex,
-        ...(action.targetLevel !== undefined
-          ? { targetLevel: action.targetLevel }
-          : {}),
-      };
-    case 'mortgage_property':
-      return { type: 'mortgage', tileId: action.tileIndex };
-    case 'unmortgage_property':
-      return { type: 'unmortgage', tileId: action.tileIndex };
-    case 'resolve_mortgage_transfer':
-      return {
-        type: 'resolve_mortgage_transfer',
-        transferId: action.transferId,
-        choice: action.choice,
-      };
-    case 'propose_trade':
-      return {
-        type: 'propose_trade',
-        toPlayerId: action.toPlayerId,
-        offerCash: action.offerCash,
-        requestCash: action.requestCash,
-        offerTileIds: action.offerTiles,
-        requestTileIds: action.requestTiles,
-        offerGoojf: action.offerGoojf,
-        requestGoojf: action.requestGoojf,
-      };
-    case 'confirm_jail_use_goojf':
-      return { type: 'confirm_jail_use_goojf' };
-    case 'confirm_jail_enter':
-      return { type: 'confirm_jail_enter' };
-    case 'choose_income_tax':
-      return {
-        type: 'choose_income_tax',
-        taxChoice: action.taxChoice === 'percent' ? 'percent' : 'fixed',
-      };
-    case 'roll_utility_dice':
-      return { type: 'roll_utility_dice' };
-    case 'acknowledge_card':
-      return { type: 'acknowledge_card' };
-    default:
-      return { ...action };
-  }
-}
-
-export function normalizeGuestProfilePayload(
-  raw: unknown,
-): { profile: GuestProfile; guestToken: string } | null {
-  const outer = asRec(raw);
-  if (!outer) return null;
-  const body = asRec(outer.data) ?? outer;
-  const p = asRec(body.profile) ?? asRec(body.guest) ?? body;
-  const id = asStr(p.id);
-  if (!id) return null;
-
-  const guestToken = asStr(body.guestToken ?? p.guestToken, '');
-  const statsRec = asRec(p.stats ?? body.stats);
-  const profile: GuestProfile = {
-    id,
-    displayName: asStr(p.displayName, 'Khách Tỷ Phú'),
-    avatarSeed: asStr(p.avatarSeed, id.slice(0, 8)),
-    guestToken: guestToken || undefined,
-    claimedByUserId:
-      typeof p.claimedByUserId === 'string' ? p.claimedByUserId : null,
-    stats: statsRec
-      ? {
-          elo: asNum(statsRec.elo, 1200),
-          bestScore: asNum(statsRec.bestScore, 0),
-          gamesPlayed: asNum(statsRec.gamesPlayed, 0),
-          wins: asNum(statsRec.wins, 0),
-          rank:
-            typeof statsRec.rank === 'number' ? statsRec.rank : null,
-        }
-      : undefined,
-    createdAt: asStr(p.createdAt, new Date().toISOString()),
-    updatedAt: asStr(p.updatedAt, new Date().toISOString()),
-  };
-  return { profile, guestToken };
-}
-
 export {
   normalizeLeaderboardPayload,
   normalizeMatchHistoryPayload,
 } from '@/lib/minigame/monopoly/leaderboardAdapter';
+export {
+  mergeMonotonicRoomSnapshot,
+  normalizeGuestProfilePayload,
+  serializeActionForBackend,
+} from '@/lib/minigame/monopoly/wireHelpers';

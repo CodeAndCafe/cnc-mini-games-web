@@ -238,8 +238,19 @@ describe('Monopoly WebGL2 3D Engine', () => {
     const snap = makeSnapshot();
     const sig1 = computeBoardAtlasSignature(snap.gameState, false, 1, 2048);
     const sig2 = computeBoardAtlasSignature(snap.gameState, false, 1, 2048);
+    const sigTurn25 = computeBoardAtlasSignature(
+      { ...snap.gameState, turnNumber: 25 },
+      false,
+      1,
+      2048,
+    );
     const sigDark = computeBoardAtlasSignature(snap.gameState, true, 1, 2048);
     assert.equal(sig1, sig2);
+    assert.equal(
+      sig1,
+      sigTurn25,
+      '2048px board atlas signature must stay invariant across turnNumber increments',
+    );
     assert.notEqual(sig1, sigDark);
   });
 

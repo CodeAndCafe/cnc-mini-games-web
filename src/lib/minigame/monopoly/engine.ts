@@ -307,6 +307,7 @@ export function applyMonopolyAction(
       state.lastDice = dice;
       state.lastDiceWasDoubles = isDoubles;
       state.hasRolledThisTurn = true;
+      state.activeTrade = null;
       state.lastDrawnCard = null;
       state.pendingJailEntry = null;
       state.pendingTaxChoice = null;

@@ -18,6 +18,7 @@ import {
   computeLiquidationValue,
   createMonopolyGame,
   createSeededRng,
+  decideBotAction,
   formatVndK,
   getExpectedActorId,
   getMonopolyRoom,
@@ -26,6 +27,7 @@ import {
   getTotalBankInventoryCheck,
   getUnmortgageCost,
   initOrFetchGuestSession,
+  mergeMonotonicRoomSnapshot,
   MONOPOLY_CONSTANTS,
   normalizeBackendGameState,
   normalizeRoomSnapshot,
@@ -33,6 +35,7 @@ import {
   serializeActionForBackend,
   stepBotOnce,
   TOKEN_SPECS,
+  tryBuildSmartTradeProposal,
   VN_RULE_PRESETS,
 } from '@/lib/minigame/monopoly';
 
@@ -1151,6 +1154,184 @@ describe('Stress Simulation: 100 Full AI Monopoly Games with 0 Deadlocks & 0 Ban
     }
 
     assert.ok(totalActions > 5_000, `Expected substantial simulation steps, got ${totalActions}`);
+  });
+
+  it('17. prevents unsolicited bot trades, clears stale trades, preserves identity/botTakeover, and enforces monotonic room merges', () => {
+    // A. Bot NEVER initiates unsolicited trade against human in turn_end
+    const botVsHuman = createMonopolyGame({
+      skipRollOff: true,
+      rng: createSeededRng(777),
+      players: [
+        { id: 'bot1', playerType: 'bot', displayName: 'Bot Pro', botDifficulty: 'hard' },
+        { id: 'human1', playerType: 'user', displayName: 'Người chơi' },
+      ],
+    });
+    botVsHuman.phase = 'turn_end';
+    botVsHuman.turnNumber = 20;
+    botVsHuman.players[0].cash = 50_000;
+    botVsHuman.properties[1].ownerId = 'bot1';
+    botVsHuman.properties[3].ownerId = 'human1';
+    const decided = decideBotAction(botVsHuman, 'bot1', createSeededRng(777));
+    assert.equal(decided?.type, 'end_turn');
+    assert.equal(
+      tryBuildSmartTradeProposal(botVsHuman, botVsHuman.players[0], 'hard'),
+      null,
+    );
+
+    // B. Bot-to-bot helper respects isBotTakeover skip, cooldown, and rejection memory
+    const botVsBot = createMonopolyGame({
+      skipRollOff: true,
+      rng: createSeededRng(778),
+      players: [
+        { id: 'bot1', playerType: 'bot', displayName: 'Bot 1', botDifficulty: 'hard' },
+        { id: 'bot2', playerType: 'bot', displayName: 'Bot 2', botDifficulty: 'hard' },
+      ],
+    });
+    botVsBot.phase = 'turn_end';
+    botVsBot.turnNumber = 20;
+    botVsBot.players[0].cash = 50_000;
+    botVsBot.properties[1].ownerId = 'bot1';
+    botVsBot.properties[3].ownerId = 'bot2';
+    assert.ok(
+      tryBuildSmartTradeProposal(botVsBot, botVsBot.players[0], 'hard') !== null,
+    );
+
+    // Takeover actor must never propose trades
+    botVsBot.players[0].isBotTakeover = true;
+    assert.equal(
+      tryBuildSmartTradeProposal(botVsBot, botVsBot.players[0], 'hard'),
+      null,
+    );
+    botVsBot.players[0].isBotTakeover = false;
+
+    // Recent rejection suppresses repeat proposals
+    botVsBot.events.push({
+      seq: botVsBot.nextEventSeq + 1,
+      type: 'trade_rejected',
+      actorId: 'bot2',
+      targetId: 'bot1',
+      messageVi: 'Từ chối',
+      messageEn: 'Rejected',
+      timestamp: new Date().toISOString(),
+    });
+    assert.equal(
+      tryBuildSmartTradeProposal(botVsBot, botVsBot.players[0], 'hard'),
+      null,
+    );
+
+    // C. roll_dice and end_turn clear any lingering activeTrade
+    let staleState = createTwoPlayerTestGame(createQueuedDiceRng([2, 3]));
+    staleState.activeTrade = {
+      id: 'stale-1',
+      fromPlayerId: 'p2',
+      toPlayerId: 'p1',
+      offerCash: 100,
+      requestCash: 0,
+      offerTiles: [],
+      requestTiles: [],
+      offerGoojf: 0,
+      requestGoojf: 0,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    staleState = applyMonopolyAction(
+      staleState,
+      'p1',
+      { type: 'roll_dice' },
+      createQueuedDiceRng([2, 3]),
+    );
+    assert.equal(staleState.activeTrade, null);
+
+    let turnEndStale = createTwoPlayerTestGame();
+    turnEndStale.phase = 'turn_end';
+    turnEndStale.activeTrade = {
+      id: 'stale-2',
+      fromPlayerId: 'p2',
+      toPlayerId: 'p1',
+      offerCash: 100,
+      requestCash: 0,
+      offerTiles: [],
+      requestTiles: [],
+      offerGoojf: 0,
+      requestGoojf: 0,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    turnEndStale = applyMonopolyAction(turnEndStale, 'p1', { type: 'end_turn' });
+    assert.equal(turnEndStale.activeTrade, null);
+
+    // D. normalizeBackendGameState rejects non-pending activeTrade and never coerces missing playerType to 'bot'
+    const normalized = normalizeBackendGameState({
+      id: 'g-1',
+      phase: 'pre_roll',
+      players: [
+        { id: 'u1', displayName: 'Unknown Role', playerType: 'mystery_role' },
+        { id: 'u2', displayName: 'Takeover Human', playerType: 'user', isBotTakeover: true },
+        { id: 'b1', displayName: 'Real Bot', playerType: 'bot' },
+      ],
+      activeTrade: {
+        id: 'tr-old',
+        fromPlayerId: 'b1',
+        toPlayerId: 'u1',
+        status: 'rejected',
+      },
+    });
+    assert.ok(normalized);
+    assert.notEqual(normalized.players[0].playerType, 'bot');
+    assert.equal(normalized.players[0].playerType, 'guest');
+    assert.equal(normalized.players[1].playerType, 'user');
+    assert.equal(normalized.players[1].isBotTakeover, true);
+    assert.equal(normalized.players[2].playerType, 'bot');
+    assert.equal(normalized.activeTrade, null);
+
+    // E. normalizeRoomSnapshot preserves myActorId & isBotTakeover; mergeMonotonicRoomSnapshot enforces monotonicity
+    const snapV5 = normalizeRoomSnapshot({
+      id: 'room-1',
+      code: 'MN2700',
+      status: 'active',
+      version: 5,
+      myActorId: 'u2',
+      hostPlayerId: 'u1',
+      players: [
+        { id: 'u1', displayName: 'Host' },
+        { id: 'u2', displayName: 'Guest', playerType: 'guest', isBotTakeover: true },
+      ],
+    });
+    assert.ok(snapV5);
+    assert.equal(snapV5.myActorId, 'u2');
+    assert.notEqual(snapV5.players[0].playerType, 'bot');
+    assert.equal(snapV5.players[1].isBotTakeover, true);
+
+    const snapV4 = normalizeRoomSnapshot({
+      id: 'room-1',
+      code: 'MN2700',
+      status: 'active',
+      version: 4,
+      hostPlayerId: 'u1',
+      players: [],
+    });
+    const snapV5Dup = normalizeRoomSnapshot({
+      id: 'room-1',
+      code: 'MN2700',
+      status: 'active',
+      version: 5,
+      hostPlayerId: 'u1',
+      players: [],
+    });
+    const snapV6NoActor = normalizeRoomSnapshot({
+      id: 'room-1',
+      code: 'MN2700',
+      status: 'active',
+      version: 6,
+      hostPlayerId: 'u1',
+      players: [],
+    });
+    assert.ok(snapV4 && snapV5Dup && snapV6NoActor);
+    assert.equal(mergeMonotonicRoomSnapshot(snapV5, snapV4), snapV5);
+    assert.equal(mergeMonotonicRoomSnapshot(snapV5, snapV5Dup), snapV5);
+    const mergedV6 = mergeMonotonicRoomSnapshot(snapV5, snapV6NoActor);
+    assert.equal(mergedV6.version, 6);
+    assert.equal(mergedV6.myActorId, 'u2', 'must retain local myActorId when SSE payload omits it');
   });
 });
 

@@ -63,7 +63,7 @@ interface CelebrationParticle {
 
 const CELEBRATION_PALETTE = [
   '#FDE047',
-  '#F59E0B',
+  '#D97706',
   '#34D399',
   '#10B981',
   '#FBBF24',
@@ -430,7 +430,7 @@ export const VictorySummaryModal = memo(function VictorySummaryModal({
             </div>
 
             {localStanding ? (
-              <div className="shrink-0 rounded-xl border border-amber-400/40 bg-slate-950/55 px-4 py-3 text-center backdrop-blur-sm">
+              <div className="shrink-0 rounded-xl border border-amber-400/40 bg-slate-950/75 px-4 py-3 text-center">
                 <p className="text-[11px] uppercase tracking-wider text-emerald-200">
                   Kết Quả Của Bạn
                 </p>

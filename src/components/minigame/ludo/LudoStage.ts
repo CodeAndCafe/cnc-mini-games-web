@@ -2,6 +2,7 @@ import type { LudoMatchController } from '@/lib/minigame/ludo/matchController';
 
 import { FrameGovernor } from '@/components/minigame/gunny/frameGovernor';
 import { LudoAnimationTimeline } from '@/components/minigame/ludo/LudoAnimations';
+import type { Ludo2DStageMode } from '@/components/minigame/ludo/ludoBoardGeometry25d';
 import {
   hitTestLudoBoard,
   renderLudoFrame,
@@ -16,6 +17,7 @@ export class LudoStage {
   private readonly fx = new LudoParticleSystem();
   private readonly governor = new FrameGovernor();
 
+  private mode: Ludo2DStageMode;
   private rafId: number | null = null;
   private lastTs = 0;
   private visible = true;
@@ -26,7 +28,11 @@ export class LudoStage {
   private cssWidth = 620;
   private cssHeight = 620;
 
-  constructor(canvas: HTMLCanvasElement, controller: LudoMatchController) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    controller: LudoMatchController,
+    mode: Ludo2DStageMode = '2d',
+  ) {
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Could not initialize 2D context for LudoStage');
@@ -34,6 +40,11 @@ export class LudoStage {
     this.canvas = canvas;
     this.ctx = ctx;
     this.controller = controller;
+    this.mode = mode;
+  }
+
+  public setMode(mode: Ludo2DStageMode): void {
+    this.mode = mode;
   }
 
   public start(): void {
@@ -114,6 +125,7 @@ export class LudoStage {
       this.cssHeight,
       this.controller.state,
       this.controller.myActorId,
+      this.mode,
     );
     if (hit && hit.kind === 'dice_tray') {
       this.canvas.style.cursor = 'pointer';
@@ -142,6 +154,7 @@ export class LudoStage {
       this.cssHeight,
       this.controller.state,
       this.controller.myActorId,
+      this.mode,
     );
     if (!hit) return;
     if (hit.kind === 'dice_tray') {
@@ -227,6 +240,7 @@ export class LudoStage {
       this.controller.myActorId,
       hud.hoveredHorseKey,
       nowMs / 1000,
+      this.mode,
     );
     this.ctx.restore();
 

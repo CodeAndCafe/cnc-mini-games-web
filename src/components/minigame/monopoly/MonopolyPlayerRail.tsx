@@ -240,7 +240,7 @@ const PlayerPortfolioCard = memo(function PlayerPortfolioCard({
             : 'border-[var(--border-subtle)]',
       )}
     >
-      {/* Top Player Color Strip with animated active-turn pulse */}
+      {/* Top Player Color Strip with static active-turn highlight */}
       <div
         className="relative h-1.5 w-full overflow-hidden"
         style={{ backgroundColor: color }}
@@ -248,7 +248,7 @@ const PlayerPortfolioCard = memo(function PlayerPortfolioCard({
         {isTurn ? (
           <span
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-200/90 to-transparent motion-safe:animate-pulse"
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-200/85 to-transparent"
           />
         ) : null}
       </div>
@@ -270,6 +270,11 @@ const PlayerPortfolioCard = memo(function PlayerPortfolioCard({
                 {isLocal ? (
                   <span className="shrink-0 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
                     Bạn
+                  </span>
+                ) : null}
+                {player.isBotTakeover && !player.bankrupt ? (
+                  <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-200">
+                    Bot tạm thay
                   </span>
                 ) : null}
               </div>
@@ -295,7 +300,7 @@ const PlayerPortfolioCard = memo(function PlayerPortfolioCard({
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 shadow-sm">
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-slate-950 motion-safe:animate-ping"
+                className="h-1.5 w-1.5 rounded-full bg-slate-950"
               />
               Lượt đi
             </span>
@@ -364,8 +369,7 @@ const PlayerPortfolioCard = memo(function PlayerPortfolioCard({
                   isMonopolyTile &&
                     !prop?.mortgaged &&
                     'ring-1 ring-amber-400 ring-offset-1 ring-offset-[var(--surface-card)]',
-                  isShimmering &&
-                    'scale-110 ring-2 ring-amber-300 motion-safe:animate-pulse',
+                  isShimmering && 'scale-110 ring-2 ring-amber-300',
                 )}
                 style={{ backgroundColor: getGroupAccentColor(tile) }}
               />
@@ -377,7 +381,7 @@ const PlayerPortfolioCard = memo(function PlayerPortfolioCard({
             </span>
           ) : null}
           {monopolyBurst ? (
-            <span className="ml-auto inline-flex items-center gap-0.5 rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 motion-safe:animate-pulse dark:text-amber-300">
+            <span className="ml-auto inline-flex items-center gap-0.5 rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-300">
               <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
               Độc quyền!
             </span>
@@ -509,7 +513,7 @@ export const MonopolyPlayerRail = memo(function MonopolyPlayerRail({
   return (
     <aside
       aria-label="Danh sách người chơi và tài sản"
-      className="order-2 space-y-2.5 lg:order-1 lg:col-span-3"
+      className="order-2 min-w-0 space-y-2.5 lg:order-1"
     >
       <div className="flex items-center justify-between px-1">
         <h2 className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-secondary)]">

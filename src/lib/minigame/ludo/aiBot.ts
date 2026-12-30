@@ -41,17 +41,32 @@ export function chooseLudoBotMove(
       score += 360 + (player.horsesFinished === 3 ? 600 : 0);
     }
 
-    // 2. Capturing an opponent horse (bigger bonus if victim was far along!)
+    // 2. Capturing opponent horse(s) along the sweep path (scales linearly with multi-kicks!)
     if (mv.willCapture) {
-      let victimProgress = 25;
-      if (mv.captureColor !== undefined && mv.captureHorseIndex !== undefined) {
-        const vp = state.players.find((p) => p.color === mv.captureColor);
-        const vh = vp?.horses[mv.captureHorseIndex];
+      const targets =
+        mv.captureTargets && mv.captureTargets.length > 0
+          ? mv.captureTargets
+          : mv.captureColor !== undefined && mv.captureHorseIndex !== undefined
+            ? [
+                {
+                  trackPos: mv.targetTrack,
+                  seatColor: mv.captureColor,
+                  horseIndex: mv.captureHorseIndex,
+                },
+              ]
+            : [];
+      for (const tgt of targets) {
+        let victimProgress = 25;
+        const vp = state.players.find((p) => p.color === tgt.seatColor);
+        const vh = vp?.horses[tgt.horseIndex];
         if (vh && vh.stepsFromStart >= 0) {
           victimProgress = vh.stepsFromStart;
         }
+        score += 220 + victimProgress * 2.5;
       }
-      score += 220 + victimProgress * 2.5;
+      if (targets.length > 1) {
+        score += (targets.length - 1) * 110;
+      }
     }
 
     // 3. Deploying a horse from stable to increase tactical options

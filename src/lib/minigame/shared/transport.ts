@@ -205,6 +205,7 @@ export interface ArcadeRoomStreamHandlers<TRoom> {
   onRoomClosed?: (reason?: string) => void;
   onConnected?: () => void;
   onResync?: () => void;
+  onDegraded?: (degraded: boolean) => void;
   onError?: (message: string) => void;
   authToken?: string;
   guestToken?: string;
@@ -216,6 +217,8 @@ export interface SubscribeArcadeSseOptions<TRoom> {
   normalizeRoom: (raw: unknown) => TRoom | null;
   refetchRoom: () => Promise<{ room: TRoom | null; status?: number }>;
   errorLabel?: string;
+  /** Watchdog timeout (ms) to recycle silent half-open SSE sockets. Defaults to 45s. */
+  idleTimeoutMs?: number;
 }
 
 /**
@@ -229,6 +232,7 @@ export function subscribeArcadeSse<TRoom>({
   normalizeRoom,
   refetchRoom,
   errorLabel = 'Stream',
+  idleTimeoutMs = 45_000,
 }: SubscribeArcadeSseOptions<TRoom>): () => void {
   if (typeof window === 'undefined' || typeof fetch !== 'function') {
     return () => {};
@@ -238,10 +242,39 @@ export function subscribeArcadeSse<TRoom>({
   let roomClosedNotified = false;
   let activeAbort: AbortController | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
   let attempt = 0;
+  let lastWakeResyncAt = 0;
+  let degraded = false;
+
+  const setDegraded = (next: boolean) => {
+    if (degraded === next) return;
+    degraded = next;
+    handlers.onDegraded?.(next);
+  };
+
+  const clearWatchdog = () => {
+    if (watchdogTimer !== null) {
+      clearTimeout(watchdogTimer);
+      watchdogTimer = null;
+    }
+  };
+
+  const armWatchdog = (controller: AbortController) => {
+    clearWatchdog();
+    if (idleTimeoutMs <= 0) return;
+    watchdogTimer = setTimeout(() => {
+      watchdogTimer = null;
+      if (closed || activeAbort !== controller) return;
+      setDegraded(true);
+      controller.abort();
+      void triggerResync();
+    }, idleTimeoutMs);
+  };
 
   const closePermanently = (reason?: string) => {
     closed = true;
+    clearWatchdog();
     if (reconnectTimer !== null) {
       clearTimeout(reconnectTimer);
       reconnectTimer = null;
@@ -250,6 +283,7 @@ export function subscribeArcadeSse<TRoom>({
       activeAbort.abort();
       activeAbort = null;
     }
+    setDegraded(false);
     if (!roomClosedNotified) {
       roomClosedNotified = true;
       handlers.onRoomClosed?.(reason);
@@ -303,8 +337,9 @@ export function subscribeArcadeSse<TRoom>({
     }
 
     if (frame.event === 'connected') {
-      const wasReconnect = attempt > 0;
+      const wasReconnect = attempt > 0 || degraded;
       attempt = 0;
+      setDegraded(false);
       handlers.onConnected?.();
       const room = normalizeRoom(parsed);
       if (room) handlers.onRoomUpdate(room);
@@ -378,47 +413,96 @@ export function subscribeArcadeSse<TRoom>({
             closePermanently(res.status === 410 ? 'expired' : 'deleted');
             return;
           }
+          setDegraded(true);
           handlers.onError?.(`${errorLabel} disconnected, reconnecting...`);
           scheduleReconnect();
         }
         return;
       }
 
+      setDegraded(false);
       const reader = res.body.getReader();
       const decoder = new TextDecoder('utf-8');
       const parser = createSseParser(handleFrame);
 
       try {
         for (;;) {
+          armWatchdog(abortController);
           const { done, value } = await reader.read();
+          clearWatchdog();
           if (done || closed) break;
           if (value) {
             parser.push(decoder.decode(value, { stream: true }));
           }
         }
       } finally {
+        clearWatchdog();
         reader.releaseLock();
       }
 
       if (!closed) {
+        setDegraded(true);
         scheduleReconnect();
       }
     } catch {
+      clearWatchdog();
       if (!closed) {
+        setDegraded(true);
         handlers.onError?.(`${errorLabel} disconnected, reconnecting...`);
         scheduleReconnect();
       }
     } finally {
+      clearWatchdog();
       if (activeAbort === abortController) {
         activeAbort = null;
       }
     }
   };
 
+  const triggerWakeRecovery = () => {
+    if (closed) return;
+    const now = Date.now();
+    if (now - lastWakeResyncAt < 800) return;
+    lastWakeResyncAt = now;
+    void triggerResync();
+    if (degraded && reconnectTimer !== null) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+      void connect();
+    }
+  };
+
+  const onVisibilityChange = () => {
+    if (typeof document !== 'undefined' && !document.hidden) {
+      triggerWakeRecovery();
+    }
+  };
+  const onOnline = () => {
+    triggerWakeRecovery();
+  };
+
+  const hasDocListener =
+    typeof document !== 'undefined' &&
+    typeof document.addEventListener === 'function';
+  const hasWinListener = typeof window.addEventListener === 'function';
+  if (hasDocListener) {
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  }
+  if (hasWinListener) {
+    window.addEventListener('online', onOnline);
+  }
+
   void connect();
 
   return () => {
     closed = true;
+    clearWatchdog();
+    if (hasDocListener) {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    }
+    if (hasWinListener) {
+      window.removeEventListener('online', onOnline);
+    }
     if (reconnectTimer !== null) {
       clearTimeout(reconnectTimer);
       reconnectTimer = null;

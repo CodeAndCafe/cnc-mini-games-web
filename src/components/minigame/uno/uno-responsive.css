@@ -1,0 +1,188 @@
+/* =============================================================================
+   UNO Studio-HD - Viewport-Fit Desktop, Legible Portrait & Split Landscape Table
+   ============================================================================= */
+
+/* Desktop & Laptop: fit entire table + hand cleanly inside 100dvh */
+.uno-table-stage {
+  min-height: clamp(320px, calc(100dvh - 145px), 680px);
+}
+
+:root[data-arcade-focus='on'] .uno-shell {
+  max-width: 100%;
+  gap: 6px;
+  padding: 6px;
+}
+
+:root[data-arcade-focus='on'] .uno-table-stage {
+  min-height: calc(100dvh - 76px);
+}
+
+/* Tablet & Wide Desktop: larger readable cards */
+@media (min-width: 900px) {
+  .uno-hand-fan .uno-card--md {
+    width: 92px;
+    height: 136px;
+  }
+
+  .uno-center-piles .uno-card--md,
+  .uno-discard-pile {
+    width: 104px;
+    height: 152px;
+  }
+}
+
+/* Mobile Portrait (<= 640px): single-row scrollable opponent strip + bigger hand cards */
+@media (max-width: 640px) {
+  .uno-table-stage {
+    min-height: clamp(340px, calc(100dvh - 135px), 620px);
+  }
+
+  .uno-opponents-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .uno-opponents-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .uno-opponents-grid .uno-seat {
+    flex: 0 0 154px;
+    scroll-snap-align: center;
+  }
+
+  .uno-hand-fan .uno-card--md {
+    width: 84px;
+    height: 124px;
+  }
+}
+
+/* Mobile Landscape (e.g. 844x390, 640x360):
+   Split Card Table [Left Opponents Rail | CENTER Piles & Ring] + Full-Width Legible Hand Fan */
+@media (orientation: landscape) and (max-height: 540px) {
+  .uno-shell {
+    max-width: 100%;
+    padding: 4px 6px;
+    gap: 4px;
+    border-radius: 14px;
+  }
+
+  .uno-topbar {
+    padding: 4px 8px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  .uno-mode-pill,
+  .uno-meta-pill {
+    min-height: 28px;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  .uno-timer-pill,
+  .uno-top-btn {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .uno-table-stage {
+    display: grid;
+    grid-template-columns: minmax(156px, 205px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+    height: calc(100dvh - 54px);
+    min-height: 300px;
+    padding: 6px 8px;
+    border-radius: 16px;
+  }
+
+  .uno-opponents-grid {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow-y: auto;
+    max-height: 100%;
+    scrollbar-width: thin;
+  }
+
+  .uno-seat-card {
+    padding: 5px 7px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+
+  .uno-seat-avatar-wrap {
+    width: 34px;
+    height: 34px;
+  }
+
+  .uno-turn-ring {
+    width: 40px;
+    height: 40px;
+  }
+
+  .uno-seat-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .uno-center-arena {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    padding: 2px 0;
+  }
+
+  .uno-direction-ring {
+    width: 164px;
+    height: 164px;
+  }
+
+  .uno-center-piles {
+    gap: 16px;
+  }
+
+  .uno-center-piles .uno-card--md,
+  .uno-discard-pile {
+    width: 72px;
+    height: 104px;
+  }
+
+  .uno-player-dock {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 4px 8px 6px;
+    gap: 4px;
+  }
+
+  .uno-hand-viewport {
+    padding: 12px 8px 4px;
+  }
+
+  .uno-hand-fan {
+    min-height: 108px;
+  }
+
+  .uno-hand-fan .uno-card--md {
+    width: 74px;
+    height: 108px;
+  }
+
+  .uno-hand-slot {
+    margin-left: var(--uno-card-overlap, -14px);
+  }
+
+  .uno-feed-snippet {
+    display: none;
+  }
+}

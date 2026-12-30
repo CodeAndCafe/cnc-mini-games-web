@@ -116,7 +116,7 @@ function drawSingle3DDie(
   ctx.fillStyle = faceGrad;
   ctx.fill();
   ctx.lineWidth = golden ? 2.4 : 1.5;
-  ctx.strokeStyle = golden ? '#f59e0b' : 'rgba(15, 23, 42, 0.35)';
+  ctx.strokeStyle = golden ? '#d97706' : 'rgba(15, 23, 42, 0.35)';
   ctx.stroke();
 
   // Glossy top-left sheen

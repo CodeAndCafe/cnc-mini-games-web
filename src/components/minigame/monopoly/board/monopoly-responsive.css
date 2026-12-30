@@ -1,0 +1,125 @@
+/* =============================================================================
+   Ai La Ty Phu? (Monopoly) - Centered Landscape, Focus Mode & Tile Readability
+   ============================================================================= */
+
+/* Focus / Fullscreen Mode: expand desktop board to fill full 100dvh cleanly */
+:root[data-arcade-focus='on'] .mg-board-viewport {
+  width: min(100%, calc(100dvh - 84px));
+  max-width: min(100%, calc(100dvh - 84px));
+}
+
+:root[data-arcade-focus='on'] .mg-arena-grid {
+  gap: 10px;
+}
+
+/* Narrow portrait tile text legibility boost */
+@media (max-width: 639px) {
+  .mg-tile-name {
+    font-size: clamp(6.6px, 1.52cqi, 10.5px);
+    line-height: 1.08;
+    font-weight: 800;
+  }
+
+  .mg-tile-price {
+    font-size: clamp(6.2px, 1.32cqi, 9.5px);
+    font-weight: 800;
+  }
+}
+
+/* Tablet Landscape (680px..1023px) & Mobile Landscape (<= 540px height):
+   3-Column CENTERED Board Layout: [Players | CENTER 1:1 Board | Tactical CTA] */
+@media (orientation: landscape) and (max-height: 540px),
+  (min-width: 680px) and (max-width: 1023px) and (orientation: landscape) {
+  .mg-shell-root {
+    padding-bottom: 6px !important;
+  }
+
+  .mg-arena-header {
+    padding: 4px 10px !important;
+    gap: 6px !important;
+    border-radius: 12px !important;
+  }
+
+  .mg-arena-grid {
+    display: grid;
+    grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(168px, 210px);
+    gap: 8px;
+    align-items: start;
+  }
+
+  .mg-arena-grid > aside[aria-label='Danh sách người chơi và tài sản'] {
+    order: 1;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+  }
+
+  .mg-arena-grid > aside[aria-label='Danh sách người chơi và tài sản'] > div:last-child {
+    grid-template-columns: 1fr !important;
+    gap: 6px !important;
+  }
+
+  .mg-arena-grid > section[aria-label='Bàn cờ Ai Là Tỷ Phú?'] {
+    order: 2;
+    min-width: 0;
+  }
+
+  .mg-arena-grid > aside[aria-label='Bảng điều khiển chiến thuật và nhật ký'] {
+    order: 3;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+  }
+
+  .mg-board-viewport {
+    width: min(100%, calc(100dvh - 58px));
+    max-width: min(100%, calc(100dvh - 58px));
+    margin: 0 auto;
+    aspect-ratio: 1 / 1;
+  }
+
+  .mg-board-stage--25d {
+    --mg-board-tilt: 0deg;
+    --mg-board-scale: 1;
+  }
+
+  .mg-board-controls {
+    top: 4px;
+    right: 4px;
+    gap: 3px;
+    padding: 2px 4px;
+  }
+
+  .mg-mobile-action-bar {
+    display: none !important;
+  }
+
+  .mg-tile-name {
+    font-size: clamp(6.6px, 1.55cqi, 10px);
+    line-height: 1.05;
+  }
+
+  .mg-tile-price {
+    font-size: clamp(6.2px, 1.35cqi, 9.2px);
+  }
+}
+
+/* Ultra-short phones in landscape (e.g. 640x360, 844x390): tighten side rail padding */
+@media (orientation: landscape) and (max-height: 430px) {
+  .mg-arena-grid {
+    grid-template-columns: minmax(142px, 172px) minmax(0, 1fr) minmax(162px, 196px);
+    gap: 6px;
+  }
+
+  .mg-board-viewport {
+    width: min(100%, calc(100dvh - 50px));
+    max-width: min(100%, calc(100dvh - 50px));
+  }
+
+  .mg-arena-grid > aside[aria-label='Danh sách người chơi và tài sản'],
+  .mg-arena-grid > aside[aria-label='Bảng điều khiển chiến thuật và nhật ký'] {
+    max-height: calc(100dvh - 48px);
+  }
+}

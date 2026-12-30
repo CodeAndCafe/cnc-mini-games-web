@@ -1,0 +1,102 @@
+/* =============================================================================
+   Bau Cua Tom Ca 3D - Side-by-Side Tabletop (Desktop & Landscape) & Focus Mode
+   ============================================================================= */
+
+/* Desktop (>= 1024px): Side-by-side 3D Bowl + 3x2 Mascot Betting Mat above the fold */
+.bc-table-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .bc-table-grid {
+    grid-template-columns: minmax(300px, 385px) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .bc-bowl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bc-mat-col {
+    min-width: 0;
+  }
+}
+
+:root[data-arcade-focus='on'] .bc-arena-root {
+  padding: 12px 16px;
+}
+
+/* Mobile Landscape (e.g. 844x390, 640x360) & Tablet Landscape:
+   Side-by-Side [Left 3D Bowl (~38%) | Right 3x2 Betting Mat + Compact Dock (~62%)] */
+@media (orientation: landscape) and (max-height: 540px) {
+  .bc-shell-root {
+    padding-bottom: 4px !important;
+  }
+
+  .bc-topbar {
+    padding: 4px 10px !important;
+    gap: 6px !important;
+    border-radius: 12px !important;
+  }
+
+  .bc-arena-root {
+    --bc-die-size: 50px;
+    --bc-die-half: 25px;
+    padding: 8px 10px !important;
+    border-radius: 16px;
+  }
+
+  .bc-table-grid {
+    grid-template-columns: minmax(205px, 37%) minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+  }
+
+  .bc-plate-stage {
+    width: 210px;
+    height: 170px;
+  }
+
+  .bc-bowl-img {
+    width: 184px;
+    height: 184px;
+  }
+
+  .bc-die-slot--0 {
+    transform: translate3d(-36px, -20px, 20px) rotateZ(-8deg);
+  }
+
+  .bc-die-slot--1 {
+    transform: translate3d(36px, -16px, 20px) rotateZ(9deg);
+  }
+
+  .bc-die-slot--2 {
+    transform: translate3d(0px, 26px, 24px) rotateZ(-3deg);
+  }
+
+  .bc-side-widgets-wrap {
+    max-height: 130px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .bc-mat-grid > button {
+    min-height: 88px !important;
+    padding: 6px !important;
+  }
+
+  .bc-mat-grid img[width='76'] {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .bc-bet-dock {
+    padding: 6px 8px !important;
+    gap: 6px !important;
+  }
+}

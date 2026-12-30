@@ -78,18 +78,18 @@ afterEach(() => {
 describe('Mobile App Release Manifest Parsing & Utilities', () => {
   it('formats APK sizes and normalizes SHA-256 hex (plain and colon-separated)', () => {
     assert.equal(formatApkSize(3_886_368), '3.71 MB');
-    assert.equal(formatApkSize(6_291_922), '6.00 MB');
-    assert.equal(formatApkSize(0), '6.00 MB');
-    assert.equal(formatApkSize(Number.NaN), '6.00 MB');
+    assert.equal(formatApkSize(6_350_284), '6.06 MB');
+    assert.equal(formatApkSize(0), '6.06 MB');
+    assert.equal(formatApkSize(Number.NaN), '6.06 MB');
     assert.equal(normalizeSha256Hex(VALID_SHA.toUpperCase()), VALID_SHA);
     assert.equal(normalizeSha256Hex(VALID_SIGNER_COLON), VALID_SIGNER);
     assert.equal(normalizeSha256Hex('not-a-sha'), null);
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.4');
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 5);
-    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 6_291_922);
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.5');
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 6);
+    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 6_350_284);
     assert.equal(
       FALLBACK_MOBILE_RELEASE.sha256,
-      'b5fb591ac46182063850a9050ae345256d50e1103e3705bbcbe09190e8cafa08',
+      'a0afe6ef5234f7b6d62793f3fbed336925dcfb41e44c76b155bef88fc4a77cd5',
     );
     assert.equal(
       FALLBACK_MOBILE_RELEASE.signerSha256,
@@ -437,9 +437,9 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
   it('renders MobileAppClient SSR markup with APK specs, QR code, SHA-256, 7 games, and install guide', () => {
     const mockRelease: IMobileAppRelease = {
       ...FALLBACK_MOBILE_RELEASE,
-      versionName: '1.0.4',
-      versionCode: 5,
-      sizeBytes: 6_291_922,
+      versionName: '1.0.5',
+      versionCode: 6,
+      sizeBytes: 6_350_284,
       sha256: VALID_SHA,
       signerSha256: VALID_SIGNER,
     };
@@ -449,8 +449,8 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
     );
 
     assert.ok(html.includes('Code &amp; Cafe Mini-Games'));
-    assert.ok(html.includes('Tải APK v1.0.4'));
-    assert.ok(html.includes('6.00 MB'));
+    assert.ok(html.includes('Tải APK v1.0.5'));
+    assert.ok(html.includes('6.06 MB'));
     assert.ok(html.includes('com.codeandcafe.minigames'));
     assert.ok(html.includes(VALID_SHA));
     assert.ok(html.includes('/brand/app-apk-qr.svg'));

@@ -150,7 +150,7 @@ const IsometricHotelSvg: React.FC<{ fresh: boolean }> = React.memo(
       {/* Golden imperial pagoda roof + spire */}
       <polygon
         points="16,3.4 23.6,7.4 16,10.4 8.4,7.4"
-        fill="#F59E0B"
+        fill="#D97706"
         stroke="#92400E"
         strokeWidth="0.85"
         strokeLinejoin="round"

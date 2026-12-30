@@ -1,0 +1,185 @@
+/* =============================================================================
+   Exploding Kittens HD - Viewport-Fit Desktop, Legible Portrait & Landscape Split
+   ============================================================================= */
+
+/* Desktop & Laptop: keep tension meter + piles + hand cleanly inside 100dvh */
+.ek-table-stage {
+  min-height: clamp(320px, calc(100dvh - 145px), 700px);
+}
+
+:root[data-arcade-focus='on'] .ek-shell {
+  max-width: 100%;
+  gap: 6px;
+  padding: 6px;
+}
+
+:root[data-arcade-focus='on'] .ek-table-stage {
+  min-height: calc(100dvh - 76px);
+}
+
+/* Mobile Portrait (<= 640px): single-row opponent strip & larger legible card text */
+@media (max-width: 640px) {
+  .ek-table-stage {
+    min-height: clamp(340px, calc(100dvh - 135px), 620px);
+  }
+
+  .ek-opponents-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .ek-opponents-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ek-opponents-grid .ek-seat {
+    flex: 0 0 152px;
+    scroll-snap-align: center;
+  }
+
+  .ek-hand-fan .ek-card--md {
+    width: 88px;
+    height: 128px;
+  }
+}
+
+/* Mobile Landscape (e.g. 844x390, 640x360):
+   Split Card Table [Left: Opponents Rail | Right: Tension + CENTER Piles & Draw CTA]
+   + Full-Width Generous Bottom Hand Fan (80x116px legible cards) */
+@media (orientation: landscape) and (max-height: 540px) {
+  .ek-shell {
+    max-width: 100%;
+    padding: 4px 6px;
+    gap: 4px;
+    border-radius: 14px;
+  }
+
+  .ek-topbar {
+    padding: 4px 8px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  .ek-mode-pill,
+  .ek-party-pill,
+  .ek-meta-pill {
+    min-height: 28px;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  .ek-timer-pill,
+  .ek-top-btn {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .ek-table-stage {
+    display: grid;
+    grid-template-columns: minmax(168px, 215px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+    height: calc(100dvh - 54px);
+    min-height: 300px;
+    padding: 6px 8px;
+    border-radius: 16px;
+  }
+
+  .ek-opponents-grid {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow-y: auto;
+    max-height: 100%;
+    scrollbar-width: thin;
+  }
+
+  .ek-seat-card {
+    padding: 5px 7px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+
+  .ek-seat-avatar-wrap {
+    width: 34px;
+    height: 34px;
+  }
+
+  .ek-turn-ring {
+    width: 40px;
+    height: 40px;
+  }
+
+  .ek-seat-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .ek-center-arena {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 6px;
+    padding: 2px 0;
+    min-height: 0;
+  }
+
+  .ek-tension-gauge {
+    padding: 5px 10px;
+    gap: 4px;
+    border-radius: 12px;
+  }
+
+  .ek-center-piles {
+    gap: 14px;
+    align-items: center;
+  }
+
+  .ek-center-piles .ek-card--md,
+  .ek-discard-pile-btn {
+    width: 74px;
+    height: 108px;
+  }
+
+  .ek-draw-cta {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 11.5px;
+  }
+
+  .ek-player-dock {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 4px 8px 6px;
+    gap: 4px;
+  }
+
+  .ek-hand-viewport {
+    padding: 12px 8px 4px;
+  }
+
+  .ek-hand-fan {
+    min-height: 116px;
+  }
+
+  .ek-hand-fan .ek-card--md {
+    width: 80px;
+    height: 116px;
+  }
+
+  .ek-hand-slot {
+    margin-left: var(--ek-card-overlap, -10px);
+  }
+
+  .ek-feed-snippet {
+    display: none;
+  }
+}

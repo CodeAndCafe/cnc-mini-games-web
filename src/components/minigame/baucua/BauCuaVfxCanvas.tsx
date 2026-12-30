@@ -253,7 +253,7 @@ export const BauCuaVfxCanvas = forwardRef<BauCuaVfxHandle>(
           ctx.save();
           ctx.translate(x, y);
           ctx.scale(scale, scale);
-          ctx.fillStyle = '#f59e0b';
+          ctx.fillStyle = '#d97706';
           ctx.strokeStyle = '#fef08a';
           ctx.lineWidth = 2.5;
           ctx.beginPath();

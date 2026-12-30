@@ -72,6 +72,7 @@ import { LudoLeaderboardPanel } from '@/components/minigame/ludo/LudoLeaderboard
 import { LudoWaitingLobby } from '@/components/minigame/ludo/LudoWaitingLobby';
 import { MiniGameHub } from '@/components/minigame/MiniGameHub';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
+import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 import { LeaderboardMyRankCard } from '@/components/minigame/shared/LeaderboardPrimitives';
 import { UnoHubView } from '@/components/minigame/uno/UnoHubView';
 import { UnoLeaderboardPanel } from '@/components/minigame/uno/UnoLeaderboardPanel';
@@ -98,8 +99,15 @@ const OWNED_NON_TEST_FILES = [
   'src/lib/minigame/shared/rankTier.ts',
   'src/lib/minigame/shared/arcadeLeaderboardApi.ts',
   'src/lib/minigame/monopoly/leaderboardAdapter.ts',
+  'src/components/minigame/shared/ArenaFullscreenButton.tsx',
   'src/components/minigame/shared/LeaderboardBadges.tsx',
   'src/components/minigame/shared/LeaderboardPrimitives.tsx',
+  'src/styles/arcade-responsive.css',
+  'src/components/minigame/monopoly/board/monopoly-responsive.css',
+  'src/components/minigame/gunny/gunny-responsive.css',
+  'src/components/minigame/uno/uno-responsive.css',
+  'src/components/minigame/kittens/kittens-responsive.css',
+  'src/components/minigame/baucua/baucua-responsive.css',
   'src/components/minigame/ArcadeGlobalLeaderboard.tsx',
   'src/routes/mini-game.tsx',
   'src/components/minigame/ArcadeArenaSkeletons.tsx',
@@ -135,6 +143,9 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/gunny/GunnyItemBar.tsx',
   'src/components/minigame/gunny/GunnyShotPlayer.ts',
   'src/components/minigame/gunny/GunnyStage.ts',
+  'src/components/minigame/gunny/GunnyTerrainSurface.ts',
+  'src/components/minigame/gunny/gunnyTerrainThemes.ts',
+  'src/components/minigame/gunny/gunnyTerrainArt.ts',
   'src/components/minigame/gunny/GunnyHud.tsx',
   'src/components/minigame/gunny/GunnyVictoryModal.tsx',
   'src/components/minigame/gunny/gunny-cockpit.css',
@@ -180,6 +191,31 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/uno/uno-modals.css',
   'src/styles/minigame-uno.css',
   'src/components/minigame/monopoly/useMonopolySession.ts',
+  'src/components/minigame/monopoly/MonopolyArenaChrome.tsx',
+  'src/components/minigame/monopoly/useMonopolyChoreography.ts',
+  'src/components/minigame/monopoly/MonopolyGameShell.tsx',
+  'src/components/minigame/monopoly/MonopolyTacticalPanel.tsx',
+  'src/components/minigame/monopoly/MonopolyPlayerRail.tsx',
+  'src/components/minigame/monopoly/TradeModal.tsx',
+  'src/components/minigame/monopoly/board/MonopolyBoard3D.tsx',
+  'src/components/minigame/monopoly/board/BoardTokenLayer.tsx',
+  'src/components/minigame/monopoly/board/boardFxEngine.ts',
+  'src/components/minigame/monopoly/board/boardCardFx.ts',
+  'src/components/minigame/monopoly/board/monopoly-theme.css',
+  'src/components/minigame/monopoly/board/monopoly-tiles.css',
+  'src/components/minigame/monopoly/board/monopoly-overlays.css',
+  'src/components/minigame/monopoly/board/monopoly-card-fx.css',
+  'src/components/minigame/monopoly/board3d/MonopolyBoardWebGL3D.tsx',
+  'src/components/minigame/monopoly/board3d/webglBoardAtlas.ts',
+  'src/components/minigame/monopoly/board3d/webglBoardEffects.ts',
+  'src/components/minigame/monopoly/board3d/webglBoardScene.ts',
+  'src/lib/minigame/monopoly/types.ts',
+  'src/lib/minigame/monopoly/engineHelpers.ts',
+  'src/lib/minigame/monopoly/engine.ts',
+  'src/lib/minigame/monopoly/aiBot.ts',
+  'src/lib/minigame/monopoly/wireHelpers.ts',
+  'src/lib/minigame/monopoly/backendAdapter.ts',
+  'src/lib/minigame/shared/transport.ts',
   'src/lib/minigame/bomber/types.ts',
   'src/lib/minigame/bomber/characters.ts',
   'src/lib/minigame/bomber/easterEggs.ts',
@@ -228,8 +264,17 @@ const OWNED_NON_TEST_FILES = [
   'src/components/minigame/ludo/LudoAnimations.ts',
   'src/components/minigame/ludo/LudoHorsePainter.ts',
   'src/components/minigame/ludo/LudoDicePainter.ts',
+  'src/components/minigame/ludo/ludoBoardGeometry25d.ts',
+  'src/components/minigame/ludo/ludoBoardSurface25d.ts',
   'src/components/minigame/ludo/LudoBoardRenderer.ts',
   'src/components/minigame/ludo/LudoStage.ts',
+  'src/components/minigame/ludo/board3d/ludo3dTypes.ts',
+  'src/components/minigame/ludo/board3d/ludo3dMeshes.ts',
+  'src/components/minigame/ludo/board3d/ludo3dShaders.ts',
+  'src/components/minigame/ludo/board3d/ludo3dAtlas.ts',
+  'src/components/minigame/ludo/board3d/ludo3dGpu.ts',
+  'src/components/minigame/ludo/board3d/ludo3dScene.ts',
+  'src/components/minigame/ludo/board3d/LudoBoardWebGL3D.tsx',
   'src/components/minigame/ludo/LudoCanvas.tsx',
   'src/components/minigame/ludo/LudoVictoryModal.tsx',
   'src/components/minigame/ludo/LudoGameShell.tsx',
@@ -1816,5 +1861,241 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       headerSrc.includes('absolute inset-0 h-full w-full object-cover'),
       'ArcadeGameSwitcher banner must use absolute positioning for zero CLS',
     );
+  });
+
+  it('enforces Monopoly #270 perf, aspect-ratio, no-blur, no-offline-detach, and no-auto-trade UI invariants', () => {
+    const root = process.cwd();
+    const shellSrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/monopoly/MonopolyGameShell.tsx'),
+      'utf8',
+    );
+    assert.ok(
+      shellSrc.includes("dataset.mgArena = 'on'"),
+      'MonopolyGameShell must toggle data-mg-arena="on" to suppress header blur',
+    );
+    assert.ok(
+      shellSrc.includes('className="mg-arena-grid"'),
+      'MonopolyGameShell must use responsive .mg-arena-grid layout',
+    );
+    assert.equal(
+      shellSrc.includes('aspect-square w-full max-w-[720px]'),
+      false,
+      'MonopolyGameShell must not wrap MonopolyBoard3D in an outer aspect-square container',
+    );
+    assert.equal(
+      shellSrc.includes('setIsOfflineMode(true)'),
+      false,
+      'Online Monopoly matches must never silently detach into local offline mode',
+    );
+    assert.ok(
+      shellSrc.includes('mergeMonotonicRoomSnapshot'),
+      'MonopolyGameShell must merge room snapshots monotonically',
+    );
+    assert.ok(
+      shellSrc.includes('openDialogs.trade ? (\n          <LazyTradeModal'),
+      'TradeModal must open strictly on explicit user action, never auto-hijacking the screen',
+    );
+
+    // Walk every non-test source file under Monopoly components and lib
+    const walkFiles = (dir: string, out: string[] = []): string[] => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkFiles(full, out);
+        else if (!entry.name.includes('.test.')) out.push(full);
+      }
+      return out;
+    };
+    const monoFiles = [
+      ...walkFiles(path.join(root, 'src/components/minigame/monopoly')),
+      ...walkFiles(path.join(root, 'src/lib/minigame/monopoly')),
+    ];
+    for (const fullPath of monoFiles) {
+      const rel = path.relative(root, fullPath);
+      const src = fs.readFileSync(fullPath, 'utf8');
+      assert.equal(
+        /#f59e0b/i.test(src),
+        false,
+        `Found forbidden #f59e0b in ${rel}`,
+      );
+      assert.equal(
+        /\bbackdrop-blur\b|backdrop-filter\s*:\s*blur\(/i.test(src),
+        false,
+        `Found GPU-heavy backdrop blur in ${rel}`,
+      );
+      assert.equal(
+        /\banimate-(?:ping|pulse)\b/.test(src),
+        false,
+        `Found continuous animate-ping/animate-pulse in ${rel}`,
+      );
+    }
+
+    // Gunny #273 terrain visual invariants: zero #f59e0b / legacy stripe bedrock
+    for (const rel of [
+      'src/components/minigame/gunny/GunnyTerrainSurface.ts',
+      'src/components/minigame/gunny/gunnyTerrainThemes.ts',
+      'src/components/minigame/gunny/gunnyTerrainArt.ts',
+      'src/components/minigame/gunny/gunny-boss-hud.css',
+      'src/lib/minigame/gunny/maps.ts',
+    ]) {
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      assert.equal(
+        /#f59e0b|245,\s*158,\s*11/i.test(src),
+        false,
+        `Found forbidden amber in ${rel}`,
+      );
+    }
+  });
+
+  it('enforces #282 7-game responsive scaling, Focus/Fullscreen mode, centered landscape, and zero arena blur/amber', () => {
+    const root = process.cwd();
+
+    // 1. ArenaFullscreenButton renders accessible Vietnamese toggle
+    const fsHtml = renderToStaticMarkup(
+      React.createElement(ArenaFullscreenButton, { showLabel: true }),
+    );
+    assert.ok(fsHtml.includes('aria-pressed="false"'));
+    assert.ok(fsHtml.includes('Toàn màn'));
+    assert.equal(/[\u2013\u2014]/.test(fsHtml), false);
+
+    // 2. Shared arcade-responsive.css suppresses chrome in focus & short landscape
+    const sharedCss = fs.readFileSync(
+      path.join(root, 'src/styles/arcade-responsive.css'),
+      'utf8',
+    );
+    assert.ok(sharedCss.includes(":root[data-arcade-focus='on'] .cnc-arcade-hdr"));
+    assert.ok(sharedCss.includes('orientation: landscape'));
+    assert.ok(sharedCss.includes('env(safe-area-inset-left)'));
+
+    // 3. Every one of the 7 games wires ArenaFullscreenButton in its arena HUD
+    const arenaButtonHosts = [
+      'src/components/minigame/monopoly/MonopolyArenaChrome.tsx',
+      'src/components/minigame/gunny/GunnyHud.tsx',
+      'src/components/minigame/uno/UnoGameShell.tsx',
+      'src/components/minigame/kittens/KittensGameShell.tsx',
+      'src/components/minigame/bomber/BomberGameShell.tsx',
+      'src/components/minigame/ludo/LudoGameShell.tsx',
+      'src/components/minigame/baucua/BauCuaGameShell.tsx',
+    ];
+    for (const rel of arenaButtonHosts) {
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      assert.ok(
+        src.includes('<ArenaFullscreenButton'),
+        `${rel} must render ArenaFullscreenButton`,
+      );
+    }
+
+    // 4. Every game has explicit landscape rules & zero arena blur / legacy amber
+    const responsiveCssFiles = [
+      'src/components/minigame/monopoly/board/monopoly-responsive.css',
+      'src/components/minigame/gunny/gunny-responsive.css',
+      'src/components/minigame/uno/uno-responsive.css',
+      'src/components/minigame/kittens/kittens-responsive.css',
+      'src/styles/minigame-bomber.css',
+      'src/styles/minigame-ludo.css',
+      'src/components/minigame/baucua/baucua-responsive.css',
+    ];
+    for (const rel of responsiveCssFiles) {
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      assert.ok(
+        src.includes('orientation: landscape'),
+        `${rel} must define mobile landscape responsive rules`,
+      );
+      assert.equal(
+        /#f59e0b|245,\s*158,\s*11/i.test(src),
+        false,
+        `Found forbidden amber in ${rel}`,
+      );
+      assert.equal(
+        /\bbackdrop-blur\b|backdrop-filter\s*:\s*blur\(/i.test(src),
+        false,
+        `Found backdrop blur in ${rel}`,
+      );
+    }
+
+    // 5. All 7 live arena CSS & shell files have zero backdrop-blur & zero #f59e0b
+    const arenaZeroBlurFiles = [
+      'src/components/minigame/gunny/gunny-cockpit.css',
+      'src/components/minigame/gunny/gunny-modals.css',
+      'src/components/minigame/uno/uno-table.css',
+      'src/components/minigame/uno/uno-cards.css',
+      'src/components/minigame/uno/uno-modals.css',
+      'src/components/minigame/kittens/kittens-table.css',
+      'src/components/minigame/kittens/kittens-cards.css',
+      'src/components/minigame/kittens/kittens-modals.css',
+      'src/components/minigame/bomber/BomberGameShell.tsx',
+      'src/components/minigame/bomber/BomberVictoryModal.tsx',
+      'src/components/minigame/bomber/BomberEasterEggCodex.tsx',
+      'src/components/minigame/ludo/LudoGameShell.tsx',
+      'src/components/minigame/ludo/LudoVictoryModal.tsx',
+      'src/components/minigame/baucua/BauCuaGameShell.tsx',
+      'src/components/minigame/baucua/BauCuaBettingMat.tsx',
+      'src/components/minigame/baucua/BauCuaSideWidgets.tsx',
+      'src/components/minigame/baucua/BauCuaVictoryModal.tsx',
+      'src/components/minigame/baucua/baucua-stage.css',
+    ];
+    for (const rel of arenaZeroBlurFiles) {
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      assert.equal(
+        /\bbackdrop-blur\b|backdrop-filter\s*:\s*blur\(/i.test(src),
+        false,
+        `Found backdrop blur in live arena file ${rel}`,
+      );
+      assert.equal(
+        /#f59e0b|245,\s*158,\s*11/i.test(src),
+        false,
+        `Found forbidden amber in live arena file ${rel}`,
+      );
+    }
+
+    // 6. #290/#294 Ludo CCW, 3D/2.5D/2D camera modes, Pass-Through Sweep Kick, and zero amber/blur
+    const ludoShellSrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/ludo/LudoGameShell.tsx'),
+      'utf8',
+    );
+    assert.ok(ludoShellSrc.includes('3D Thực Tế'));
+    assert.ok(ludoShellSrc.includes('2.5D Nghiêng'));
+    assert.ok(ludoShellSrc.includes('2D Vuông Góc'));
+    assert.ok(ludoShellSrc.includes('LUDO_CAMERA_STORAGE_KEY'));
+
+    const ludoHubSrc = fs.readFileSync(
+      path.join(root, 'src/components/minigame/ludo/LudoHubView.tsx'),
+      'utf8',
+    );
+    assert.ok(ludoHubSrc.includes('3D Thực Tế'));
+    assert.ok(ludoHubSrc.includes('2.5D Nghiêng'));
+    assert.ok(ludoHubSrc.includes('2D Vuông Góc'));
+
+    const ludoAllFiles = [
+      'src/lib/minigame/ludo/types.ts',
+      'src/lib/minigame/ludo/themes.ts',
+      'src/lib/minigame/ludo/rules.ts',
+      'src/lib/minigame/ludo/engine.ts',
+      'src/components/minigame/ludo/LudoHorsePainter.ts',
+      'src/components/minigame/ludo/ludoBoardGeometry25d.ts',
+      'src/components/minigame/ludo/ludoBoardSurface25d.ts',
+      'src/components/minigame/ludo/LudoBoardRenderer.ts',
+      'src/components/minigame/ludo/LudoCanvas.tsx',
+      'src/components/minigame/ludo/LudoRulesSection.tsx',
+      'src/components/minigame/ludo/board3d/ludo3dTypes.ts',
+      'src/components/minigame/ludo/board3d/ludo3dMeshes.ts',
+      'src/components/minigame/ludo/board3d/ludo3dShaders.ts',
+      'src/components/minigame/ludo/board3d/ludo3dAtlas.ts',
+      'src/components/minigame/ludo/board3d/ludo3dGpu.ts',
+      'src/components/minigame/ludo/board3d/ludo3dScene.ts',
+      'src/components/minigame/ludo/board3d/LudoBoardWebGL3D.tsx',
+    ];
+    for (const rel of ludoAllFiles) {
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      assert.equal(
+        /#f59e0b|245,\s*158,\s*11/i.test(src),
+        false,
+        `Found forbidden #f59e0b in Ludo file ${rel}`,
+      );
+      assert.equal(
+        /\bbackdrop-blur\b|backdrop-filter\s*:\s*blur\(/i.test(src),
+        false,
+        `Found forbidden backdrop-blur in Ludo file ${rel}`,
+      );
+    }
   });
 });

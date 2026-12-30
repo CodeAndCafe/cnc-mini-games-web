@@ -13,11 +13,14 @@ import {
   subscribeLudoRoomStream,
   updateLudoRoomConfig,
 } from '@/lib/minigame/ludo/api';
-import type {
-  LudoBoardThemeId,
-  LudoLocalLaunchConfig,
-  LudoRoomSnapshot,
-  UpdateLudoRoomConfigRequest,
+import {
+  type LudoBoardThemeId,
+  type LudoCameraMode,
+  type LudoLocalLaunchConfig,
+  type LudoRoomSnapshot,
+  type UpdateLudoRoomConfigRequest,
+  isValidLudoCameraMode,
+  LUDO_CAMERA_STORAGE_KEY,
 } from '@/lib/minigame/ludo/types';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
@@ -55,6 +58,29 @@ export function useLudoSession({
   onRefreshLeaderboard,
 }: UseLudoSessionParams) {
   const [ludoTheme, setLudoTheme] = useState<LudoBoardThemeId>('royal_wood');
+  const [ludoCameraMode, setLudoCameraModeState] = useState<LudoCameraMode>(
+    () => {
+      if (typeof window !== 'undefined') {
+        try {
+          const saved = window.localStorage.getItem(LUDO_CAMERA_STORAGE_KEY);
+          if (isValidLudoCameraMode(saved)) return saved;
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return '3d';
+    },
+  );
+  const setLudoCameraMode = useCallback((mode: LudoCameraMode) => {
+    setLudoCameraModeState(mode);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(LUDO_CAMERA_STORAGE_KEY, mode);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
   const [activeLudoRoom, setActiveLudoRoom] = useState<LudoRoomSnapshot | null>(
     null,
   );
@@ -405,6 +431,8 @@ export function useLudoSession({
   return {
     ludoTheme,
     setLudoTheme,
+    ludoCameraMode,
+    setLudoCameraMode,
     activeLudoRoom,
     activeLudoLocal,
     ludoSessionId,

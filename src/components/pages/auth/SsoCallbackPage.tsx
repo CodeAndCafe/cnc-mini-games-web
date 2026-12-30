@@ -1,7 +1,7 @@
 'use client';
 
 import { useNavigate } from '@tanstack/react-router';
-import { Gamepad2, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import React, { useEffect, useRef } from 'react';
 
 import {
@@ -9,6 +9,8 @@ import {
   consumeSsoReturnPath,
 } from '@/lib/auth/sso';
 import { useTranslation } from '@/lib/i18n/engine';
+
+import BrandLogo from '@/components/brand/BrandLogo';
 
 import { isValidUuid } from '@/utils/auth';
 
@@ -60,9 +62,7 @@ export default function SsoCallbackPage({
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:px-6">
-      <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-emerald-600 text-white shadow-lg">
-        <Gamepad2 className="h-8 w-8" aria-hidden="true" />
-      </span>
+      <BrandLogo variant="mark" size="lg" />
       <div className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-[var(--ink-primary)]">
         <Loader2
           className="h-5 w-5 animate-spin text-amber-500"

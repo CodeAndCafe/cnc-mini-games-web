@@ -89,7 +89,7 @@ const TileFallbackGlyph: React.FC<{ tile: BoardTileSpec }> = React.memo(
           >
             <path
               d="M17.5 4L8.5 17H16L14.5 28L23.5 15H16L17.5 4Z"
-              fill="#F59E0B"
+              fill="#D97706"
               stroke="#92400E"
               strokeWidth="1.4"
               strokeLinejoin="round"

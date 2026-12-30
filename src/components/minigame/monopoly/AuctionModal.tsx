@@ -368,10 +368,7 @@ export function AuctionModal({
             </div>
           ) : (
             <div className="flex items-center gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3.5 text-sm font-semibold text-amber-900 dark:text-amber-200">
-              <Clock
-                className="h-5 w-5 shrink-0 animate-pulse"
-                aria-hidden="true"
-              />
+              <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>
                 Đang chờ{' '}
                 <strong>

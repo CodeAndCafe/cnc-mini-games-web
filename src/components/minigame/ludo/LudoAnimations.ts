@@ -104,6 +104,31 @@ export function buildLudoEventHopPoints(
   return points;
 }
 
+export interface LudoScheduledSweepCapture {
+  triggerStepIndex: number; // 0-based index into hop_sequence segment (points[idx] -> points[idx+1])
+  key: string;
+  victimColor: LudoColor;
+  attackerColor: LudoColor;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+}
+
+interface ActiveKnockbackTask {
+  key: string;
+  victimColor: LudoColor;
+  attackerColor: LudoColor;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  elapsed: number;
+  duration: number;
+  starAccum: number;
+  started: boolean;
+}
+
 type ActiveAnimationTask =
   | {
       kind: 'dice';
@@ -119,32 +144,21 @@ type ActiveAnimationTask =
       kind: 'hop_sequence';
       key: string;
       color: LudoColor;
-      points: Array<{ x: number; y: number; homeRank?: number }>;
+      points: Array<{ x: number; y: number; homeRank?: number; trackIndex?: number }>;
       stepIndex: number;
       stepElapsed: number;
       stepDuration: number;
       isDeploy: boolean;
       trail: Array<{ x: number; y: number; alpha: number }>;
       ribbonText?: string;
+      sweepCaptures: LudoScheduledSweepCapture[];
     }
-  | {
-      kind: 'capture_knockback';
-      key: string;
-      victimColor: LudoColor;
-      attackerColor: LudoColor;
-      fromX: number;
-      fromY: number;
-      toX: number;
-      toY: number;
-      elapsed: number;
-      duration: number;
-      starAccum: number;
-      started: boolean;
-    };
+  | ({ kind: 'capture_knockback' } & ActiveKnockbackTask);
 
 export class LudoAnimationTimeline {
   private queue: ActiveAnimationTask[] = [];
   private current: ActiveAnimationTask | null = null;
+  private activeKnockbacks: ActiveKnockbackTask[] = [];
   public horseOverrides = new Map<string, LudoHorseVisualOverride>();
   public diceVisual: LudoDiceVisualState = {
     active: false,
@@ -160,12 +174,17 @@ export class LudoAnimationTimeline {
   };
 
   public get isBusy(): boolean {
-    return this.current !== null || this.queue.length > 0;
+    return (
+      this.current !== null ||
+      this.queue.length > 0 ||
+      this.activeKnockbacks.length > 0
+    );
   }
 
   public reset(): void {
     this.queue = [];
     this.current = null;
+    this.activeKnockbacks = [];
     this.horseOverrides.clear();
     this.diceVisual.active = false;
   }
@@ -175,8 +194,71 @@ export class LudoAnimationTimeline {
     fx: LudoParticleSystem,
     reducedMotion: boolean,
   ): void {
-    for (const evt of events) {
-      this.enqueueSingleEvent(evt, fx, reducedMotion);
+    // Bind pass-through sweep captures directly to the matching hop step so
+    // each swept victim bursts & flies back to stable the exact instant the
+    // galloping horse crosses their square!
+    const attachedCaptureIndices = new Set<number>();
+    const hopCaptureMap = new Map<number, LudoGameEvent[]>();
+
+    for (let i = 0; i < events.length; i += 1) {
+      const evt = events[i];
+      if (evt.type !== 'horse_capture') continue;
+      const capTrack =
+        evt.fromTrack ??
+        evt.toTrack ??
+        evt.path?.find((st) => st.zone === 'track')?.index;
+      if (capTrack === undefined) continue;
+
+      // Search nearest matching hop/deploy/boost/lucky-boost event in this batch
+      let bestHopIdx = -1;
+      for (let j = i - 1; j >= 0; j -= 1) {
+        const cand = events[j];
+        if (
+          (cand.type === 'horse_hop' ||
+            cand.type === 'horse_deploy' ||
+            cand.type === 'tile_boost' ||
+            cand.type === 'tile_lucky') &&
+          cand.color === evt.color &&
+          cand.horseIndex === evt.horseIndex &&
+          cand.path?.some((st) => st.zone === 'track' && st.index === capTrack)
+        ) {
+          bestHopIdx = j;
+          break;
+        }
+      }
+      if (bestHopIdx < 0) {
+        for (let j = i + 1; j < events.length; j += 1) {
+          const cand = events[j];
+          if (
+            (cand.type === 'horse_hop' ||
+              cand.type === 'horse_deploy' ||
+              cand.type === 'tile_boost' ||
+              cand.type === 'tile_lucky') &&
+            cand.color === evt.color &&
+            cand.horseIndex === evt.horseIndex &&
+            cand.path?.some((st) => st.zone === 'track' && st.index === capTrack)
+          ) {
+            bestHopIdx = j;
+            break;
+          }
+        }
+      }
+      if (bestHopIdx >= 0) {
+        attachedCaptureIndices.add(i);
+        const list = hopCaptureMap.get(bestHopIdx) ?? [];
+        list.push(evt);
+        hopCaptureMap.set(bestHopIdx, list);
+      }
+    }
+
+    for (let i = 0; i < events.length; i += 1) {
+      if (attachedCaptureIndices.has(i)) continue;
+      this.enqueueSingleEvent(
+        events[i],
+        fx,
+        reducedMotion,
+        hopCaptureMap.get(i),
+      );
     }
   }
 
@@ -187,11 +269,21 @@ export class LudoAnimationTimeline {
     reducedMotion: boolean,
     ribbonText?: string,
     stepDurationOverride?: number,
+    attachedCaptures?: readonly LudoGameEvent[],
   ): void {
     if (evt.horseIndex === undefined) return;
     const pal = LUDO_COLOR_PALETTES[color];
     const key = `${color}:${evt.horseIndex}`;
-    const points = buildLudoEventHopPoints(evt, color);
+    const rawPoints = buildLudoEventHopPoints(evt, color);
+    const points = rawPoints.map((pt, ptIdx) => {
+      // Align trackIndex from evt.path so sweep captures match exact hop segments
+      const pathOffset = rawPoints.length - (evt.path?.length ?? 0);
+      const pathStep = ptIdx >= pathOffset ? evt.path?.[ptIdx - pathOffset] : undefined;
+      return {
+        ...pt,
+        ...(pathStep?.zone === 'track' ? { trackIndex: pathStep.index } : {}),
+      };
+    });
 
     if (points.length >= 2 && !reducedMotion) {
       const isDeploy = evt.type === 'horse_deploy';
@@ -207,6 +299,58 @@ export class LudoAnimationTimeline {
           isAirborne: false,
         });
       }
+
+      const sweepCaptures: LudoScheduledSweepCapture[] = [];
+      if (attachedCaptures && attachedCaptures.length > 0) {
+        for (const cap of attachedCaptures) {
+          if (!cap.targetColor || cap.targetHorseIndex === undefined) continue;
+          const capTrack =
+            cap.fromTrack ??
+            cap.toTrack ??
+            cap.path?.find((st) => st.zone === 'track')?.index;
+          if (capTrack === undefined) continue;
+          const hitPtIdx = points.findIndex(
+            (p, idx) => idx > 0 && p.trackIndex === capTrack,
+          );
+          const triggerStepIndex =
+            hitPtIdx > 0 ? hitPtIdx - 1 : Math.max(0, points.length - 2);
+          const fromPt = stepToGridCenter(
+            { zone: 'track', index: capTrack },
+            cap.targetColor,
+          );
+          const toPt = stepToGridCenter(
+            {
+              zone: 'stable',
+              color: cap.targetColor,
+              index: cap.targetHorseIndex,
+            },
+            cap.targetColor,
+          );
+          const victimKey = `${cap.targetColor}:${cap.targetHorseIndex}`;
+          // Hold victim visually on its track tile until our horse actually crosses it!
+          this.horseOverrides.set(victimKey, {
+            x: fromPt.x,
+            y: fromPt.y,
+            lift: 0,
+            scaleX: 1,
+            scaleY: 1,
+            rotation: 0,
+            trail: [],
+            isAirborne: false,
+          });
+          sweepCaptures.push({
+            triggerStepIndex,
+            key: victimKey,
+            victimColor: cap.targetColor,
+            attackerColor: color,
+            fromX: fromPt.x,
+            fromY: fromPt.y,
+            toX: toPt.x,
+            toY: toPt.y,
+          });
+        }
+      }
+
       this.queue.push({
         kind: 'hop_sequence',
         key,
@@ -220,12 +364,31 @@ export class LudoAnimationTimeline {
         isDeploy,
         trail: [],
         ribbonText,
+        sweepCaptures,
       });
     } else {
       const last = points[points.length - 1];
       if (last) {
         fx.spawnDustPuff(last.x, last.y, pal.light);
         if (ribbonText) fx.spawnRibbon(last.x, last.y - 0.5, ribbonText);
+      }
+      if (attachedCaptures) {
+        for (const cap of attachedCaptures) {
+          const capTrack =
+            cap.fromTrack ??
+            cap.toTrack ??
+            cap.path?.find((st) => st.zone === 'track')?.index;
+          if (capTrack !== undefined && cap.targetColor) {
+            const pt = stepToGridCenter(
+              { zone: 'track', index: capTrack },
+              cap.targetColor,
+            );
+            fx.spawnCaptureBurst(pt.x, pt.y, pal.primary);
+          }
+        }
+        if (attachedCaptures.length > 0) {
+          playLudoSfx('horse_capture_thud');
+        }
       }
       playLudoSfx(evt.type === 'horse_deploy' ? 'horse_deploy' : 'horse_hop');
     }
@@ -235,6 +398,7 @@ export class LudoAnimationTimeline {
     evt: LudoGameEvent,
     fx: LudoParticleSystem,
     reducedMotion: boolean,
+    attachedCaptures?: readonly LudoGameEvent[],
   ): void {
     const color = evt.color ?? 'red';
     const pal = LUDO_COLOR_PALETTES[color];
@@ -292,7 +456,15 @@ export class LudoAnimationTimeline {
       evt.path &&
       evt.path.length > 0
     ) {
-      this.enqueueHopFromEvent(evt, color, fx, reducedMotion, evt.text);
+      this.enqueueHopFromEvent(
+        evt,
+        color,
+        fx,
+        reducedMotion,
+        evt.text,
+        undefined,
+        attachedCaptures,
+      );
       return;
     }
 
@@ -390,7 +562,15 @@ export class LudoAnimationTimeline {
         );
       }
       if (evt.horseIndex !== undefined && evt.path && evt.path.length > 0) {
-        this.enqueueHopFromEvent(evt, color, fx, reducedMotion, undefined, 0.14);
+        this.enqueueHopFromEvent(
+          evt,
+          color,
+          fx,
+          reducedMotion,
+          undefined,
+          0.14,
+          attachedCaptures,
+        );
       }
       return;
     }
@@ -417,12 +597,70 @@ export class LudoAnimationTimeline {
     }
   }
 
+  private stepKnockback(
+    kb: ActiveKnockbackTask,
+    scaledDt: number,
+    fx: LudoParticleSystem,
+  ): boolean {
+    if (!kb.started) {
+      kb.started = true;
+      const atkPal = LUDO_COLOR_PALETTES[kb.attackerColor];
+      fx.spawnCaptureBurst(kb.fromX, kb.fromY, atkPal.primary);
+      playLudoSfx('horse_capture_whoosh');
+    }
+
+    kb.elapsed += scaledDt;
+    const p = Math.min(1, kb.elapsed / kb.duration);
+    const x = kb.fromX + (kb.toX - kb.fromX) * p;
+    const y = kb.fromY + (kb.toY - kb.fromY) * p;
+    const lift = Math.sin(p * Math.PI) * 3.1;
+    const spin = p * Math.PI * 5.2;
+
+    kb.starAccum += scaledDt;
+    if (kb.starAccum >= 0.065 && p < 0.92) {
+      kb.starAccum = 0;
+      fx.spawnDizzyStar(x, y - lift * 0.5);
+    }
+
+    const landSquash = p > 0.88 ? Math.sin(((p - 0.88) / 0.12) * Math.PI) : 0;
+    this.horseOverrides.set(kb.key, {
+      x,
+      y,
+      lift,
+      scaleX: 1 + landSquash * 0.28,
+      scaleY: 1 - landSquash * 0.25,
+      rotation: spin,
+      trail: [],
+      isAirborne: lift > 0.1,
+    });
+
+    if (p >= 1) {
+      playLudoSfx('horse_capture_thud');
+      fx.spawnDustPuff(
+        kb.toX,
+        kb.toY,
+        LUDO_COLOR_PALETTES[kb.victimColor].light,
+        9,
+      );
+      this.horseOverrides.delete(kb.key);
+      return true;
+    }
+    return false;
+  }
+
   public update(
     dtSec: number,
     speedMultiplier: number,
     fx: LudoParticleSystem,
   ): void {
     const scaledDt = dtSec * speedMultiplier;
+
+    // Advance all concurrent pass-through sweep knockback flights in parallel!
+    for (let i = this.activeKnockbacks.length - 1; i >= 0; i -= 1) {
+      if (this.stepKnockback(this.activeKnockbacks[i], scaledDt, fx)) {
+        this.activeKnockbacks.splice(i, 1);
+      }
+    }
 
     if (!this.current && this.queue.length > 0) {
       this.current = this.queue.shift() ?? null;
@@ -567,6 +805,31 @@ export class LudoAnimationTimeline {
           playLudoSfx('horse_hop', task.stepIndex);
         }
 
+        // Launch any sweep-kick victims standing on THIS exact tile right on impact!
+        if (task.sweepCaptures.length > 0) {
+          const hitNow = task.sweepCaptures.filter(
+            (sc) => sc.triggerStepIndex === task.stepIndex,
+          );
+          for (const sc of hitNow) {
+            const kb: ActiveKnockbackTask = {
+              key: sc.key,
+              victimColor: sc.victimColor,
+              attackerColor: sc.attackerColor,
+              fromX: sc.fromX,
+              fromY: sc.fromY,
+              toX: sc.toX,
+              toY: sc.toY,
+              elapsed: 0,
+              duration: 0.62,
+              starAccum: 0,
+              started: false,
+            };
+            // Trigger immediate burst & launch spinning flight concurrently
+            this.stepKnockback(kb, 0, fx);
+            this.activeKnockbacks.push(kb);
+          }
+        }
+
         task.stepIndex += 1;
         task.stepElapsed = 0;
 
@@ -583,47 +846,7 @@ export class LudoAnimationTimeline {
     }
 
     if (task.kind === 'capture_knockback') {
-      if (!task.started) {
-        task.started = true;
-        const atkPal = LUDO_COLOR_PALETTES[task.attackerColor];
-        fx.spawnCaptureBurst(task.fromX, task.fromY, atkPal.primary);
-        playLudoSfx('horse_capture_whoosh');
-      }
-
-      task.elapsed += scaledDt;
-      const p = Math.min(1, task.elapsed / task.duration);
-      const x = task.fromX + (task.toX - task.fromX) * p;
-      const y = task.fromY + (task.toY - task.fromY) * p;
-      const lift = Math.sin(p * Math.PI) * 3.1;
-      const spin = p * Math.PI * 5.2;
-
-      task.starAccum += scaledDt;
-      if (task.starAccum >= 0.065 && p < 0.92) {
-        task.starAccum = 0;
-        fx.spawnDizzyStar(x, y - lift * 0.5);
-      }
-
-      const landSquash = p > 0.88 ? Math.sin(((p - 0.88) / 0.12) * Math.PI) : 0;
-      this.horseOverrides.set(task.key, {
-        x,
-        y,
-        lift,
-        scaleX: 1 + landSquash * 0.28,
-        scaleY: 1 - landSquash * 0.25,
-        rotation: spin,
-        trail: [],
-        isAirborne: lift > 0.1,
-      });
-
-      if (p >= 1) {
-        playLudoSfx('horse_capture_thud');
-        fx.spawnDustPuff(
-          task.toX,
-          task.toY,
-          LUDO_COLOR_PALETTES[task.victimColor].light,
-          9,
-        );
-        this.horseOverrides.delete(task.key);
+      if (this.stepKnockback(task, scaledDt, fx)) {
         this.current = null;
       }
     }

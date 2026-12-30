@@ -11,6 +11,8 @@ export const LUDO_LUCKY_TILES: readonly number[] = [10, 24, 38, 52];
 
 export type LudoColor = 'red' | 'yellow' | 'green' | 'blue';
 export type LudoMode = 'classic_vn' | 'turbo_arcade';
+export type LudoCameraMode = '3d' | '2.5d' | '2d';
+export const LUDO_CAMERA_STORAGE_KEY = 'cnc_ludo_camera_mode';
 export type LudoBoardThemeId =
   | 'royal_wood'
   | 'jade_cafe'
@@ -21,25 +23,29 @@ export type LudoPhase = 'waiting_roll' | 'waiting_move' | 'finished';
 export type LudoAnimSpeed = 1 | 1.5 | 2;
 export type LudoLuckyEffect = 'bonus_turn' | 'shield' | 'boost2' | 'jackpot';
 
+/**
+ * Canonical Vietnamese Counter-Clockwise (CCW) seat order:
+ * Red (Top-Right) -> Blue (Top-Left) -> Yellow (Bottom-Left) -> Green (Bottom-Right).
+ */
 export const LUDO_COLOR_ORDER: readonly LudoColor[] = [
   'red',
+  'blue',
   'yellow',
   'green',
-  'blue',
 ];
 
 export const LUDO_START_TRACK: Record<LudoColor, number> = {
   red: 0,
-  yellow: 14,
-  green: 28,
-  blue: 42,
+  blue: 14,
+  yellow: 28,
+  green: 42,
 };
 
 export const LUDO_ENTRY_TRACK: Record<LudoColor, number> = {
   red: 55,
-  yellow: 13,
-  green: 27,
-  blue: 41,
+  blue: 13,
+  yellow: 27,
+  green: 41,
 };
 
 export interface LudoHorseState {
@@ -61,6 +67,12 @@ export interface LudoMovePathStep {
 
 export type LudoMoveActionType = 'deploy' | 'move_die' | 'move_combined';
 
+export interface LudoCaptureTarget {
+  trackPos: number;
+  seatColor: LudoColor;
+  horseIndex: number;
+}
+
 export interface LudoLegalMove {
   id: string;
   actionType: LudoMoveActionType;
@@ -71,6 +83,7 @@ export interface LudoLegalMove {
   willCapture: boolean;
   captureColor?: LudoColor;
   captureHorseIndex?: number;
+  captureTargets?: LudoCaptureTarget[];
   willCrown: boolean;
   targetTrack: number; // 0..55 or -1 if home
   targetHomeRank: number; // 1..6 or 0 if track
@@ -305,8 +318,12 @@ export function isValidLudoDifficulty(raw: unknown): raw is LudoDifficulty {
   return raw === 'easy' || raw === 'medium' || raw === 'hard';
 }
 
+export function isValidLudoCameraMode(raw: unknown): raw is LudoCameraMode {
+  return raw === '3d' || raw === '2.5d' || raw === '2d';
+}
+
 export function getSeatColorsForCount(count: 2 | 3 | 4): readonly LudoColor[] {
-  if (count === 2) return ['red', 'green'];
-  if (count === 3) return ['red', 'yellow', 'green'];
-  return ['red', 'yellow', 'green', 'blue'];
+  if (count === 2) return ['red', 'yellow'];
+  if (count === 3) return ['red', 'blue', 'yellow'];
+  return ['red', 'blue', 'yellow', 'green'];
 }

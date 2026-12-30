@@ -99,6 +99,8 @@
   --brand-bean-shade-start: #c46d22;
   --brand-bean-shade-end: #7b360d;
   --brand-amp: #a85218;
+  --brand-game-start: #0071e3;
+  --brand-game-end: #059669;
 }
 
 .dark,
@@ -188,4 +190,6 @@
   --brand-bean-shade-start: #e8aa63;
   --brand-bean-shade-end: #bf621d;
   --brand-amp: #d9823b;
+  --brand-game-start: #0ea5e9;
+  --brand-game-end: #10b981;
 }

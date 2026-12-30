@@ -91,6 +91,7 @@ export const Route = createRootRoute({
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
+      { rel: 'icon', type: 'image/svg+xml', href: '/brand/logo-mark.svg' },
       { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
       { rel: 'icon', type: 'image/png', href: '/icon.png' },
       { rel: 'apple-touch-icon', href: '/apple-icon.png' },

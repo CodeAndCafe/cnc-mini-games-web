@@ -73,7 +73,15 @@ export function TradeModal({
   const [requestGoojf, setRequestGoojf] = useState<number>(0);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setOfferTiles([]);
+      setRequestTiles([]);
+      setOfferCash(0);
+      setRequestCash(0);
+      setOfferGoojf(0);
+      setRequestGoojf(0);
+      return;
+    }
     if (opponents.length > 0 && !opponents.some((o) => o.id === targetId)) {
       setTargetId(opponents[0].id);
       setOfferTiles([]);
@@ -308,9 +316,10 @@ export function TradeModal({
                 <button
                   type="button"
                   disabled={submitting}
-                  onClick={() =>
-                    onAction({ type: 'reject_trade', tradeId: activeTrade.id })
-                  }
+                  onClick={() => {
+                    onAction({ type: 'reject_trade', tradeId: activeTrade.id });
+                    onClose();
+                  }}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 text-sm font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
                 >
                   <XCircle className="h-4 w-4" aria-hidden="true" />
@@ -342,9 +351,10 @@ export function TradeModal({
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() =>
-                  onAction({ type: 'cancel_trade', tradeId: activeTrade.id })
-                }
+                onClick={() => {
+                  onAction({ type: 'cancel_trade', tradeId: activeTrade.id });
+                  onClose();
+                }}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 text-sm font-bold text-rose-700 dark:text-rose-300"
               >
                 <XCircle className="h-4 w-4" aria-hidden="true" />

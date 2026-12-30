@@ -8,190 +8,45 @@ import {
   CheckCircle2,
   Coins,
   Dices,
-  Gauge,
   Gavel,
   Handshake,
   Home,
   KeyRound,
   Lock,
-  LogOut,
   Scale,
   ScrollText,
   ShieldCheck,
   Sparkles,
   Ticket,
   Trophy,
-  Volume2,
-  VolumeX,
-  WifiOff,
   Zap,
 } from 'lucide-react';
 import React, { memo, useMemo } from 'react';
 
-import {
-  formatVndK,
-  getTileSpec,
-  hasMonopoly,
-  playMonopolySfx,
-} from '@/lib/minigame/monopoly';
-import type { MonopolySfxName } from '@/lib/minigame/monopoly/soundFx';
+import { formatVndK, getTileSpec } from '@/lib/minigame/monopoly';
 import type {
   ActionPayload,
   BoardTileSpec,
   GameEvent,
-  GameEventType,
   GamePhase,
-  GameSpeed,
   MonopolyGameState,
   PlayerState,
-  RoomSnapshot,
 } from '@/lib/minigame/monopoly/types';
 import { cn } from '@/lib/utils';
 
+import { isTradeBlockedPhase } from '@/components/minigame/monopoly/MonopolyArenaChrome';
 import {
-  getModeLabelVi,
   getPhaseLabelVi,
   getPlayerColor,
 } from '@/components/minigame/monopoly/monopolyUiHelpers';
-import { MonopolyWaitingLobby } from '@/components/minigame/monopoly/MonopolyWaitingLobby';
 
-const SPEED_OPTIONS: ReadonlyArray<{ id: GameSpeed; label: string }> = [
-  { id: 'relaxed', label: 'Chậm' },
-  { id: 'normal', label: 'Vừa' },
-  { id: 'fast', label: 'Nhanh' },
-];
-
-export interface MonopolyArenaHeaderProps {
-  gameState: MonopolyGameState;
-  isOfflineMode: boolean;
-  gameSpeed: GameSpeed;
-  muted: boolean;
-  onGameSpeedChange: (speed: GameSpeed) => void;
-  onToggleMute: () => void;
-  onLeave: () => void;
-}
-
-export const MonopolyArenaHeader = memo(function MonopolyArenaHeader({
-  gameState,
-  isOfflineMode,
-  gameSpeed,
-  muted,
-  onGameSpeedChange,
-  onToggleMute,
-  onLeave,
-}: MonopolyArenaHeaderProps) {
-  const hasVnClassicRules = Boolean(
-    gameState.rules.incomeTaxChoice ||
-      gameState.rules.noRentInJail ||
-      gameState.rules.skipAuctionOnDecline,
-  );
-  const hasVnQuickWin = Boolean(gameState.rules.vietnamQuickWin);
-  const vnClassicTitle = [
-    gameState.rules.incomeTaxChoice ? 'Thuế 2.000K / 10%' : null,
-    gameState.rules.noRentInJail ? 'Ở Tù không thu thuê' : null,
-    gameState.rules.skipAuctionOnDecline ? 'Bỏ qua đấu giá' : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-2.5 shadow-sm sm:px-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/15 px-2.5 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-200">
-          Vòng {gameState.roundNumber} · Lượt {gameState.turnNumber}
-        </span>
-        <span className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-secondary)]">
-          {getModeLabelVi(gameState.mode, gameState.botDifficulty)}
-        </span>
-        <span
-          className={cn(
-            'rounded-lg px-2.5 py-1 text-xs font-bold',
-            gameState.ruleMode === 'official'
-              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-200'
-              : 'bg-slate-500/15 text-[var(--ink-secondary)]',
-          )}
-        >
-          {gameState.ruleMode === 'official' ? 'Luật Chuẩn' : 'Giao Hữu'}
-        </span>
-        {hasVnClassicRules ? (
-          <span
-            title={vnClassicTitle}
-            className="rounded-lg border border-orange-500/40 bg-orange-500/15 px-2.5 py-1 text-xs font-bold text-orange-800 dark:text-orange-200"
-          >
-            Cổ Điển VN
-          </span>
-        ) : null}
-        {hasVnQuickWin ? (
-          <span
-            title="Thắng nhanh: đủ 3 Bộ Màu hoặc đủ 4 Nhà Ga"
-            className="rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-xs font-bold text-violet-800 dark:text-violet-200"
-          >
-            Thắng Nhanh
-          </span>
-        ) : null}
-        {isOfflineMode ? (
-          <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-200">
-            <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-            Ngoại tuyến
-          </span>
-        ) : null}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        <div
-          role="group"
-          aria-label="Tốc độ trận đấu"
-          className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-0.5"
-        >
-          <span
-            className="hidden items-center pl-2 pr-1 text-[11px] font-bold text-[var(--ink-secondary)] sm:inline-flex"
-            aria-hidden="true"
-          >
-            <Gauge className="h-3.5 w-3.5 text-amber-600" />
-          </span>
-          {SPEED_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={gameSpeed === opt.id}
-              onClick={() => onGameSpeedChange(opt.id)}
-              className={cn(
-                'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-2.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400',
-                gameSpeed === opt.id
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-card)] hover:text-[var(--ink-primary)]',
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={onToggleMute}
-          aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--ink-primary)] transition hover:border-amber-500/50"
-        >
-          {muted ? (
-            <VolumeX className="h-4 w-4 text-rose-500" aria-hidden="true" />
-          ) : (
-            <Volume2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onLeave}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
-        >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          Rời Phòng
-        </button>
-      </div>
-    </header>
-  );
-});
+export {
+  type MonopolyArenaHeaderProps,
+  type MonopolyWaitingViewProps,
+  MonopolyArenaHeader,
+  MonopolyWaitingView,
+  playMonopolyEventSfx,
+} from '@/components/minigame/monopoly/MonopolyArenaChrome';
 
 function getTacticalPhaseLabelVi(phase: GamePhase): string {
   switch (phase) {
@@ -300,10 +155,7 @@ export const MonopolyPrimaryCta = memo(function MonopolyPrimaryCta({
   if (isChoreographyBusy && gameState.phase !== 'auction') {
     return (
       <div className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 text-xs font-bold text-amber-800 dark:text-amber-200">
-        <Dices
-          className="h-4 w-4 motion-safe:animate-pulse"
-          aria-hidden="true"
-        />
+        <Dices className="h-4 w-4" aria-hidden="true" />
         <span className="truncate">Đang diễn hoạt nước đi...</span>
       </div>
     );
@@ -470,11 +322,8 @@ export const MonopolyPrimaryCta = memo(function MonopolyPrimaryCta({
 
   return (
     <div className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-semibold text-[var(--ink-secondary)]">
-      {expectedActor?.playerType === 'bot' ? (
-        <Bot
-          className="h-4 w-4 animate-pulse text-emerald-600"
-          aria-hidden="true"
-        />
+      {expectedActor?.playerType === 'bot' || expectedActor?.isBotTakeover ? (
+        <Bot className="h-4 w-4 text-emerald-600" aria-hidden="true" />
       ) : null}
       <span className="truncate">
         Đang tới lượt{' '}
@@ -486,43 +335,6 @@ export const MonopolyPrimaryCta = memo(function MonopolyPrimaryCta({
     </div>
   );
 });
-
-const SIMPLE_EVENT_SFX: Partial<Record<GameEventType, MonopolySfxName>> = {
-  passed_go: 'go_jackpot',
-  free_parking_won: 'go_jackpot',
-  rent_paid: 'cash_register',
-  debt_paid: 'cash_register',
-  auction_started: 'auction_gavel',
-  auction_won: 'auction_gavel',
-  sent_to_jail: 'jail_clang',
-  house_sold: 'build_thud',
-  player_bankrupt: 'bankrupt_drop',
-  vietnam_quick_win: 'vn_quick_win',
-  game_over: 'victory_fanfare',
-};
-
-export function playMonopolyEventSfx(
-  ev: GameEvent,
-  state: MonopolyGameState,
-): void {
-  if (ev.type === 'property_bought') {
-    const tile =
-      typeof ev.tileIndex === 'number' ? getTileSpec(ev.tileIndex) : null;
-    const mono =
-      ev.actorId &&
-      tile?.colorGroup &&
-      hasMonopoly(state, ev.actorId, tile.colorGroup);
-    playMonopolySfx(mono ? 'monopoly_fanfare' : 'cash_register');
-  } else if (ev.type === 'house_built') {
-    const isHotel =
-      typeof ev.tileIndex === 'number' &&
-      Boolean(state.properties[ev.tileIndex]?.hotel);
-    playMonopolySfx(isHotel ? 'hotel_upgrade' : 'build_thud');
-  } else {
-    const cue = SIMPLE_EVENT_SFX[ev.type];
-    if (cue) playMonopolySfx(cue);
-  }
-}
 
 interface EventVisualMeta {
   rowClass: string;
@@ -723,7 +535,7 @@ export const MonopolyTacticalPanel = memo(function MonopolyTacticalPanel({
   return (
     <aside
       aria-label="Bảng điều khiển chiến thuật và nhật ký"
-      className="order-3 space-y-4 lg:col-span-3"
+      className="order-3 min-w-0 space-y-4"
     >
       {/* Tactical Command Panel */}
       <div className="space-y-3 rounded-2xl border-2 border-amber-500/35 bg-[var(--surface-card)] p-4 shadow-md">
@@ -780,10 +592,10 @@ export const MonopolyTacticalPanel = memo(function MonopolyTacticalPanel({
             disabled={
               !localPlayer ||
               localPlayer.bankrupt ||
-              gameState.phase === 'game_over'
+              isTradeBlockedPhase(gameState.phase)
             }
             onClick={onOpenTrade}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-bold text-[var(--ink-primary)] transition hover:border-sky-500/50 active:scale-[0.98] disabled:opacity-45"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 text-xs font-bold text-[var(--ink-primary)] transition hover:border-sky-500/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Handshake className="h-4 w-4 text-sky-600" aria-hidden="true" />
             Giao Dịch
@@ -903,18 +715,23 @@ export const MonopolyMobileActionBar = memo(function MonopolyMobileActionBar({
   onOpenMyDeeds,
   ...ctaProps
 }: MonopolyMobileActionBarProps) {
+  const tradeDisabled =
+    !ctaProps.localPlayer ||
+    ctaProps.localPlayer.bankrupt ||
+    isTradeBlockedPhase(ctaProps.gameState.phase);
+
   return (
-    <div className="bg-[var(--surface-card)]/95 fixed inset-x-0 bottom-0 z-40 border-t border-amber-500/40 p-3 shadow-2xl backdrop-blur-md lg:hidden">
+    <div className="mg-mobile-action-bar fixed inset-x-0 bottom-0 z-40 border-t border-amber-500/40 bg-[var(--surface-card)] px-3 py-2.5 shadow-2xl lg:hidden">
       <div className="mx-auto flex max-w-2xl items-center gap-2">
         <div className="min-w-0 flex-1">
           <MonopolyPrimaryCta {...ctaProps} compact />
         </div>
         <button
           type="button"
-          disabled={!ctaProps.localPlayer || ctaProps.localPlayer.bankrupt}
+          disabled={tradeDisabled}
           onClick={onOpenTrade}
           aria-label="Mở Giao Dịch"
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-sky-600"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-sky-600 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Handshake className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -927,50 +744,6 @@ export const MonopolyMobileActionBar = memo(function MonopolyMobileActionBar({
           <BookOpen className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
-    </div>
-  );
-});
-
-export interface MonopolyWaitingViewProps {
-  room: RoomSnapshot;
-  localPlayerId: string | null;
-  starting: boolean;
-  deletingRoom?: boolean;
-  actionError: string | null;
-  onStartGame: () => void;
-  onLeaveRoom: () => void;
-  onDeleteRoom?: () => void;
-}
-
-export const MonopolyWaitingView = memo(function MonopolyWaitingView({
-  room,
-  localPlayerId,
-  starting,
-  deletingRoom = false,
-  actionError,
-  onStartGame,
-  onLeaveRoom,
-  onDeleteRoom,
-}: MonopolyWaitingViewProps) {
-  return (
-    <div className="space-y-4">
-      {actionError ? (
-        <div
-          role="alert"
-          className="mx-auto max-w-4xl rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-800 dark:text-rose-200"
-        >
-          {actionError}
-        </div>
-      ) : null}
-      <MonopolyWaitingLobby
-        room={room}
-        localPlayerId={localPlayerId}
-        starting={starting}
-        deletingRoom={deletingRoom}
-        onStartGame={onStartGame}
-        onLeaveRoom={onLeaveRoom}
-        onDeleteRoom={onDeleteRoom}
-      />
     </div>
   );
 });

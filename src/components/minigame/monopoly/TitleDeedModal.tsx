@@ -237,7 +237,7 @@ export function TitleDeedModal({
               </p>
             </div>
             {typeof tile.price === 'number' ? (
-              <div className="rounded-lg border border-amber-400/40 bg-slate-950/75 px-3 py-1 text-right backdrop-blur-sm">
+              <div className="rounded-lg border border-amber-400/40 bg-slate-950/85 px-3 py-1 text-right">
                 <p className="text-[10px] uppercase tracking-wider text-amber-200">
                   Giá Niêm Yết
                 </p>

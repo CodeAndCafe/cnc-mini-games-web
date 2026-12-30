@@ -125,7 +125,6 @@ export function computeBoardAtlasSignature(
     resolution,
     isDark ? 'D' : 'L',
     assetVersion,
-    gameState.turnNumber,
     gameState.freeParkingPot,
     gameState.rules.freeParkingPot ? 1 : 0,
     gameState.bankHousesRemaining,
@@ -338,7 +337,7 @@ function drawInnerArena(
   ctx.fillStyle = 'rgba(245, 232, 195, 0.86)';
   ctx.font = `600 ${Math.round(size * 0.0118)}px Inter, system-ui, sans-serif`;
   ctx.fillText(
-    `CỜ TỶ PHÚ VIỆT NAM · LƯỢT ${gameState.turnNumber}`,
+    'CỜ TỶ PHÚ VIỆT NAM · COLLECTOR EDITION',
     cx,
     plaqueY + plaqueH * 0.74,
   );

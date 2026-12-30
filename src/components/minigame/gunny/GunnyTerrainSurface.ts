@@ -1,23 +1,15 @@
-import { GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
 import type { GunnyTerrain } from '@/lib/minigame/gunny/terrain';
 import type { CraterRecord, MapId, MapSpec } from '@/lib/minigame/gunny/types';
 import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 
 import { gunnyImageCache } from '@/components/minigame/gunny/GunnySprites';
-
-function hexToRgb(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '');
-  const full =
-    clean.length === 3
-      ? clean
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : clean;
-  const num = parseInt(full, 16);
-  if (Number.isNaN(num)) return [120, 120, 120];
-  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
-}
+import {
+  extractTerrainContours,
+  GUNNY_TERRAIN_THEMES,
+  paintGunnyBedrockSurface,
+  paintGunnyCrater,
+  paintGunnyForegroundSurface,
+} from '@/components/minigame/gunny/gunnyTerrainArt';
 
 function makeCanvas(
   w: number,
@@ -27,7 +19,10 @@ function makeCanvas(
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (ctx) ctx.imageSmoothingEnabled = false;
+  if (ctx) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+  }
   return { canvas, ctx };
 }
 
@@ -35,15 +30,18 @@ const sameCrater = (a: CraterRecord, b: CraterRecord): boolean =>
   a.x === b.x && a.y === b.y && a.radius === b.radius;
 
 /**
- * The battlefield as one ready-to-copy bitmap. Craters repaint only the patch
- * they touch, and a crater list that merely grew is never replayed from zero.
+ * Full-resolution (1600x900) pre-baked battlefield terrain surface.
+ * Destructible strata + reinforced granite bedrock are painted ONCE per match
+ * onto offscreen canvases masked 1:1 to GunnyTerrain collision cells.
+ * Runtime craters patch only their affected bounding rect at 60fps.
  */
 export class TerrainCanvasSurface {
-  /** Soil and bedrock already combined. */
+  /** Combined destructible soil + reinforced fortress bedrock bitmap. */
   public readonly canvas: HTMLCanvasElement;
-  /** First row holding any ground; everything above is empty. */
+  /** First row holding any ground; everything above is empty sky. */
   public topY = 0;
 
+  private readonly mapId: MapId;
   private readonly out: CanvasRenderingContext2D | null;
   private readonly fore: HTMLCanvasElement;
   private readonly foreCtx: CanvasRenderingContext2D | null;
@@ -54,109 +52,35 @@ export class TerrainCanvasSurface {
   constructor(baseTerrain: GunnyTerrain) {
     const w = GUNNY_WORLD.WORLD_WIDTH;
     const h = GUNNY_WORLD.WORLD_HEIGHT;
+    this.mapId = baseTerrain.mapId;
+
     const composed = makeCanvas(w, h);
     this.canvas = composed.canvas;
     this.out = composed.ctx;
+
     const fore = makeCanvas(w, h);
     this.fore = fore.canvas;
     this.foreCtx = fore.ctx;
-    this.baseFore = makeCanvas(baseTerrain.gridW, baseTerrain.gridH).canvas;
-    this.baseBed = makeCanvas(baseTerrain.gridW, baseTerrain.gridH).canvas;
+
+    this.baseFore = makeCanvas(w, h).canvas;
+    this.baseBed = makeCanvas(w, h).canvas;
+
     this.paintBase(baseTerrain);
     this.resetToBase();
   }
 
   private paintBase(terrain: GunnyTerrain): void {
-    const mapSpec = GUNNY_MAPS[terrain.mapId];
-    const p = mapSpec.palette;
-    const crustTop = hexToRgb(p.crustTop);
-    const crustHi = hexToRgb(p.crustHighlight);
-    const soilMid = hexToRgb(p.soilMid);
-    const soilDeep = hexToRgb(p.soilDeep);
-    const bedBase = hexToRgb(p.bedrockBase);
-    const bedHi = hexToRgb(p.bedrockHighlight);
-
-    const gw = terrain.gridW;
-    const gh = terrain.gridH;
+    const theme = GUNNY_TERRAIN_THEMES[terrain.mapId];
+    const contours = extractTerrainContours(terrain);
     const sForeCtx = this.baseFore.getContext('2d');
     const sBedCtx = this.baseBed.getContext('2d');
     if (!sForeCtx || !sBedCtx) return;
-    const foreImg = sForeCtx.createImageData(gw, gh);
-    const fData = foreImg.data;
 
-    const bedImg = sBedCtx.createImageData(gw, gh);
-    const bData = bedImg.data;
+    paintGunnyForegroundSurface(sForeCtx, terrain, theme, contours);
+    paintGunnyBedrockSurface(sBedCtx, terrain, theme, contours);
 
-    let topRow: number = gh;
-    for (let gy = 0; gy < gh; gy += 1) {
-      for (let gx = 0; gx < gw; gx += 1) {
-        const pxIdx = (gy * gw + gx) * 4;
-        if (gy < topRow && terrain.isSolid(gx * 2, gy * 2)) topRow = gy;
-        if (terrain.isForeCell(gx, gy)) {
-          let depth = 0;
-          for (let k = 1; k <= 8; k += 1) {
-            if (gy - k < 0 || !terrain.isForeCell(gx, gy - k)) {
-              depth = k;
-              break;
-            }
-          }
-          const strataNoise =
-            Math.sin(gx * 0.14 + gy * 0.08) * 0.5 +
-            Math.cos(gx * 0.05 - gy * 0.22) * 0.5;
-          let r = soilMid[0];
-          let g = soilMid[1];
-          let b = soilMid[2];
-
-          if (depth === 1 || depth === 2) {
-            r = crustHi[0];
-            g = crustHi[1];
-            b = crustHi[2];
-          } else if (depth > 0 && depth <= 7) {
-            const blend = (depth - 2) / 5;
-            r = Math.round(crustTop[0] * (1 - blend) + soilMid[0] * blend);
-            g = Math.round(crustTop[1] * (1 - blend) + soilMid[1] * blend);
-            b = Math.round(crustTop[2] * (1 - blend) + soilMid[2] * blend);
-          } else {
-            const deepRatio = Math.min(
-              1,
-              Math.max(0, (gy - 220) / 170 + strataNoise * 0.18),
-            );
-            const band = ((gx + gy * 2) % 13 < 2 ? 12 : 0) + strataNoise * 16;
-            r = Math.round(
-              soilMid[0] * (1 - deepRatio) + soilDeep[0] * deepRatio + band,
-            );
-            g = Math.round(
-              soilMid[1] * (1 - deepRatio) + soilDeep[1] * deepRatio + band * 0.8,
-            );
-            b = Math.round(
-              soilMid[2] * (1 - deepRatio) + soilDeep[2] * deepRatio + band * 0.6,
-            );
-          }
-          fData[pxIdx] = Math.max(0, Math.min(255, r));
-          fData[pxIdx + 1] = Math.max(0, Math.min(255, g));
-          fData[pxIdx + 2] = Math.max(0, Math.min(255, b));
-          fData[pxIdx + 3] = 255;
-        }
-
-        if (terrain.isBedrockCell(gx, gy)) {
-          const isEdge =
-            !terrain.isBedrockCell(gx, gy - 1) ||
-            !terrain.isBedrockCell(gx - 1, gy) ||
-            !terrain.isBedrockCell(gx + 1, gy);
-          const diagRib = (gx + gy) % 10 < 2;
-          const rivet = gx % 16 === 4 && gy % 16 === 4;
-          const tint = isEdge || rivet ? 1 : diagRib ? 0.5 : 0;
-          bData[pxIdx] = Math.round(bedBase[0] * (1 - tint) + bedHi[0] * tint);
-          bData[pxIdx + 1] = Math.round(bedBase[1] * (1 - tint) + bedHi[1] * tint);
-          bData[pxIdx + 2] = Math.round(bedBase[2] * (1 - tint) + bedHi[2] * tint);
-          bData[pxIdx + 3] = 255;
-        }
-      }
-    }
-
-    sForeCtx.putImageData(foreImg, 0, 0);
-    sBedCtx.putImageData(bedImg, 0, 0);
-    this.topY = Math.max(0, topRow * terrain.cellSize - 2);
+    // Extra margin above top row for lush overhanging grass blades / snow tufts
+    this.topY = Math.max(0, contours.topRow * terrain.cellSize - 16);
   }
 
   private resetToBase(): void {
@@ -169,15 +93,15 @@ export class TerrainCanvasSurface {
     this.compose(0, 0, width, height);
   }
 
-  /** Repaint one patch of the combined bitmap. Coordinates are even. */
+  /** Repaints one 1:1 patch of the combined bitmap without resampling. */
   private compose(x: number, y: number, w: number, h: number): void {
     if (!this.out || w <= 0 || h <= 0) return;
     this.out.clearRect(x, y, w, h);
     this.out.drawImage(this.fore, x, y, w, h, x, y, w, h);
-    this.out.drawImage(this.baseBed, x / 2, y / 2, w / 2, h / 2, x, y, w, h);
+    this.out.drawImage(this.baseBed, x, y, w, h, x, y, w, h);
   }
 
-  /** Dig one hole and undo it, so the GPU has done it before it matters. */
+  /** Dig one hole and undo it so GPU shaders warm up ahead of gameplay. */
   public rehearse(): void {
     this.carveCrater({ x: 400, y: 600, radius: 40 });
     this.resetToBase();
@@ -198,46 +122,14 @@ export class TerrainCanvasSurface {
     this.carved.push({ x: cx, y: cy, radius });
     const ctx = this.foreCtx;
     if (radius <= 0 || !ctx) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-atop';
-    const rimGrad = ctx.createRadialGradient(
-      cx,
-      cy,
-      Math.max(2, radius * 0.65),
-      cx,
-      cy,
-      radius + 14,
-    );
-    rimGrad.addColorStop(0, 'rgba(18, 10, 6, 0.96)');
-    rimGrad.addColorStop(0.58, 'rgba(54, 21, 10, 0.82)');
-    rimGrad.addColorStop(1, 'rgba(54, 21, 10, 0)');
-    ctx.fillStyle = rimGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius + 14, 0, Math.PI * 2);
-    ctx.fill();
 
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath();
-    const segs = 24;
-    for (let i = 0; i <= segs; i += 1) {
-      const ang = (i / segs) * Math.PI * 2;
-      const jitter =
-        Math.sin(ang * 5 + cx * 0.13 + cy * 0.07) * Math.min(4.5, radius * 0.1);
-      const r = radius + jitter;
-      const px = cx + Math.cos(ang) * r;
-      const py = cy + Math.sin(ang) * r;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    paintGunnyCrater(ctx, crater, this.mapId);
 
-    const pad = radius + 18;
-    const x0 = Math.max(0, Math.floor((cx - pad) / 2) * 2);
-    const y0 = Math.max(0, Math.floor((cy - pad) / 2) * 2);
-    const x1 = Math.min(this.canvas.width, Math.ceil((cx + pad) / 2) * 2);
-    const y1 = Math.min(this.canvas.height, Math.ceil((cy + pad) / 2) * 2);
+    const pad = radius + 28;
+    const x0 = Math.max(0, Math.floor(cx - pad));
+    const y0 = Math.max(0, Math.floor(cy - pad));
+    const x1 = Math.min(this.canvas.width, Math.ceil(cx + pad));
+    const y1 = Math.min(this.canvas.height, Math.ceil(cy + pad));
     this.compose(x0, y0, x1 - x0, y1 - y0);
   }
 
@@ -249,8 +141,9 @@ export class TerrainCanvasSurface {
 }
 
 /**
- * The painted sky, scaled to the viewport once per resize instead of being
- * resampled from the full artwork on every frame.
+ * The painted sky backdrop scaled with strict `cover` aspect preservation once
+ * per resize, paired with subtle atmospheric depth haze so the foreground
+ * terrain island pops with vivid silhouette contrast.
  */
 export class GunnyBackdropLayer {
   private bitmap: HTMLCanvasElement | null = null;
@@ -277,7 +170,7 @@ export class GunnyBackdropLayer {
     const key = `${mapSpec.id}|${viewW}|${viewH}|${pixelScale}`;
     if (key !== this.key || !this.bitmap) {
       this.key = key;
-      this.rebuild(img, viewW, viewH, pixelScale);
+      this.rebuild(img, mapSpec, viewW, viewH, pixelScale);
     }
     if (!this.bitmap) return;
     const parallaxX =
@@ -295,6 +188,7 @@ export class GunnyBackdropLayer {
 
   private rebuild(
     img: HTMLImageElement,
+    mapSpec: MapSpec,
     viewW: number,
     viewH: number,
     pixelScale: number,
@@ -309,12 +203,22 @@ export class GunnyBackdropLayer {
     const ctx = this.bitmap.getContext('2d', { alpha: false });
     if (!ctx) return;
     const { width, height } = this.bitmap;
+    ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, width, height);
+
+    // Subtle atmospheric horizon haze & chasm depth vignette for foreground pop
+    const hazeColor =
+      mapSpec.id === 'volcano'
+        ? 'rgba(124, 45, 18, 0.22)'
+        : mapSpec.id === 'icepeak'
+          ? 'rgba(186, 230, 253, 0.16)'
+          : 'rgba(248, 250, 252, 0.12)';
     const shade = ctx.createLinearGradient(0, 0, 0, height);
-    shade.addColorStop(0, 'rgba(15, 23, 42, 0.14)');
-    shade.addColorStop(0.75, 'rgba(15, 23, 42, 0.04)');
-    shade.addColorStop(1, 'rgba(15, 23, 42, 0.36)');
+    shade.addColorStop(0, 'rgba(15, 23, 42, 0.18)');
+    shade.addColorStop(0.52, hazeColor);
+    shade.addColorStop(0.82, 'rgba(15, 23, 42, 0.12)');
+    shade.addColorStop(1, 'rgba(15, 23, 42, 0.44)');
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, width, height);
   }
@@ -386,27 +290,29 @@ export function renderAbyssMist(
 ): void {
   const grad = ctx.createLinearGradient(
     0,
-    GUNNY_WORLD.ABYSS_Y - 70,
+    GUNNY_WORLD.ABYSS_Y - 82,
     0,
     GUNNY_WORLD.WORLD_HEIGHT,
   );
   if (mapId === 'volcano') {
     grad.addColorStop(0, 'rgba(234, 88, 12, 0)');
-    grad.addColorStop(0.65, 'rgba(234, 88, 12, 0.55)');
+    grad.addColorStop(0.55, 'rgba(234, 88, 12, 0.45)');
     grad.addColorStop(1, 'rgba(254, 215, 170, 0.92)');
   } else if (mapId === 'icepeak') {
     grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-    grad.addColorStop(1, 'rgba(186, 230, 253, 0.55)');
+    grad.addColorStop(0.6, 'rgba(186, 230, 253, 0.32)');
+    grad.addColorStop(1, 'rgba(224, 242, 254, 0.62)');
   } else {
     grad.addColorStop(0, 'rgba(15, 23, 42, 0)');
-    grad.addColorStop(1, 'rgba(15, 23, 42, 0.72)');
+    grad.addColorStop(0.55, 'rgba(15, 23, 42, 0.28)');
+    grad.addColorStop(1, 'rgba(15, 23, 42, 0.78)');
   }
   ctx.fillStyle = grad;
-  ctx.fillRect(0, GUNNY_WORLD.ABYSS_Y - 70, GUNNY_WORLD.WORLD_WIDTH, 95);
+  ctx.fillRect(0, GUNNY_WORLD.ABYSS_Y - 82, GUNNY_WORLD.WORLD_WIDTH, 108);
 
   if (mapId === 'volcano') {
     ctx.save();
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.7)';
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.72)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     for (let x = 0; x <= GUNNY_WORLD.WORLD_WIDTH; x += 24) {

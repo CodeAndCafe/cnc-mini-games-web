@@ -1,4 +1,5 @@
 import {
+  type LudoCaptureTarget,
   type LudoColor,
   type LudoGameState,
   type LudoHorseState,
@@ -89,18 +90,23 @@ export function findOwnHorseInHome(
   );
 }
 
-export function isTrackPathBlocked(
+export function collectSweepCapturesAtTrack(
   state: LudoGameState,
-  startPos: number,
-  steps: number,
-): boolean {
-  for (let s = 1; s < steps; s += 1) {
-    const pos = (startPos + s) % LUDO_TRACK_LENGTH;
-    if (findHorseOnTrack(state, pos) !== null) {
-      return true;
-    }
+  myColor: LudoColor,
+  trackPos: number,
+): LudoCaptureTarget[] {
+  if (isSafeTrackTile(trackPos)) return [];
+  const opps = findOpponentHorsesOnTrack(state, myColor, trackPos);
+  const targets: LudoCaptureTarget[] = [];
+  for (const occ of opps) {
+    if (occ.horse.shielded) continue;
+    targets.push({
+      trackPos,
+      seatColor: occ.player.color,
+      horseIndex: occ.horse.horseIndex,
+    });
   }
-  return false;
+  return targets;
 }
 
 export function isHomePathBlocked(
@@ -128,34 +134,35 @@ function buildTrackToHomeMove(
   const crownTarget = getNextCrownTarget(player);
 
   // Case A: Stays on the 56-tile outer track (stepsFromStart 0..55)
+  // Pass-Through Sweep Kick: never blocked by intermediate cells; kicks EVERY
+  // unshielded opponent on non-Safe-Star cells traversed along s = 1..steps!
   if (newSteps < LUDO_TRACK_LENGTH) {
-    if (isTrackPathBlocked(state, horse.trackPos, steps)) {
-      return null;
-    }
     const targetTrack = (horse.trackPos + steps) % LUDO_TRACK_LENGTH;
+    // Final landing cell: disallow stacking two own horses or landing on shielded opponent
     if (hasOwnHorseOnTrack(player, targetTrack)) {
       return null;
     }
-    const opps = findOpponentHorsesOnTrack(state, player.color, targetTrack);
-    let willCapture = false;
-    let captureTarget: { player: LudoPlayerState; horse: LudoHorseState } | null =
-      null;
-    if (opps.length > 0 && !isSafeTrackTile(targetTrack)) {
-      if (opps.some((o) => o.horse.shielded)) {
-        return null;
-      }
-      willCapture = true;
-      captureTarget = opps[0] ?? null;
+    const finalOpps = findOpponentHorsesOnTrack(state, player.color, targetTrack);
+    if (
+      finalOpps.length > 0 &&
+      !isSafeTrackTile(targetTrack) &&
+      finalOpps.some((o) => o.horse.shielded)
+    ) {
+      return null;
     }
 
     const path: LudoMovePathStep[] = [];
+    const captureTargets: LudoCaptureTarget[] = [];
     for (let s = 1; s <= steps; s += 1) {
-      path.push({
-        zone: 'track',
-        index: (horse.trackPos + s) % LUDO_TRACK_LENGTH,
-      });
+      const pos = (horse.trackPos + s) % LUDO_TRACK_LENGTH;
+      path.push({ zone: 'track', index: pos });
+      captureTargets.push(
+        ...collectSweepCapturesAtTrack(state, player.color, pos),
+      );
     }
 
+    const willCapture = captureTargets.length > 0;
+    const firstCap = captureTargets[0];
     const id = `${actionType}:h${horse.horseIndex}:d${dieIndex}`;
     return {
       id,
@@ -165,52 +172,53 @@ function buildTrackToHomeMove(
       dieValue: steps,
       path,
       willCapture,
-      ...(willCapture && captureTarget
+      ...(firstCap
         ? {
-            captureColor: captureTarget.player.color,
-            captureHorseIndex: captureTarget.horse.horseIndex,
+            captureColor: firstCap.seatColor,
+            captureHorseIndex: firstCap.horseIndex,
+            captureTargets,
           }
         : {}),
       willCrown: false,
       targetTrack,
       targetHomeRank: 0,
-      labelVi: willCapture
-        ? `Ngựa #${horse.horseIndex + 1} ĐÁ NGỰA (+${steps})`
-        : `Ngựa #${horse.horseIndex + 1} tiến ${steps} ô`,
+      labelVi:
+        captureTargets.length > 1
+          ? `Ngựa #${horse.horseIndex + 1} ĐÁ LIÊN HOÀN x${captureTargets.length} (+${steps})`
+          : willCapture
+            ? `Ngựa #${horse.horseIndex + 1} ĐÁ NGỰA (+${steps})`
+            : `Ngựa #${horse.horseIndex + 1} tiến ${steps} ô`,
     };
   }
 
   // Case B: Enters Home Stairway (stepsFromStart >= 55 -> rank 1..6)
+  // Outer track steps up to & including entry gate sweep-kick opponents cleanly;
+  // Home Ladder 1..6 remains strictly non-jumping / non-stacking!
   const targetHomeRank = newSteps - (LUDO_TRACK_LENGTH - 1);
   if (targetHomeRank < 1 || targetHomeRank > LUDO_HOME_STEPS) {
     return null;
   }
 
-  // Check intermediate track steps up to and including entry gate (stepsFromStart === 55)
-  const trackStepsNeeded = LUDO_TRACK_LENGTH - 1 - horse.stepsFromStart;
-  for (let s = 1; s <= trackStepsNeeded; s += 1) {
-    const pos = (horse.trackPos + s) % LUDO_TRACK_LENGTH;
-    if (findHorseOnTrack(state, pos) !== null) {
-      return null;
-    }
-  }
-
-  // Check own horses blocking stairs 1..targetHomeRank
   if (isHomePathBlocked(player, 0, targetHomeRank)) {
     return null;
   }
 
+  const trackStepsNeeded = LUDO_TRACK_LENGTH - 1 - horse.stepsFromStart;
   const path: LudoMovePathStep[] = [];
+  const captureTargets: LudoCaptureTarget[] = [];
   for (let s = 1; s <= trackStepsNeeded; s += 1) {
-    path.push({
-      zone: 'track',
-      index: (horse.trackPos + s) % LUDO_TRACK_LENGTH,
-    });
+    const pos = (horse.trackPos + s) % LUDO_TRACK_LENGTH;
+    path.push({ zone: 'track', index: pos });
+    captureTargets.push(
+      ...collectSweepCapturesAtTrack(state, player.color, pos),
+    );
   }
   for (let r = 1; r <= targetHomeRank; r += 1) {
     path.push({ zone: 'home', color: player.color, index: r });
   }
 
+  const willCapture = captureTargets.length > 0;
+  const firstCap = captureTargets[0];
   const willCrown = targetHomeRank === crownTarget;
   return {
     id: `${actionType}:h${horse.horseIndex}:d${dieIndex}`,
@@ -219,13 +227,24 @@ function buildTrackToHomeMove(
     dieIndex,
     dieValue: steps,
     path,
-    willCapture: false,
+    willCapture,
+    ...(firstCap
+      ? {
+          captureColor: firstCap.seatColor,
+          captureHorseIndex: firstCap.horseIndex,
+          captureTargets,
+        }
+      : {}),
     willCrown,
     targetTrack: -1,
     targetHomeRank,
     labelVi: willCrown
-      ? `Ngựa #${horse.horseIndex + 1} VỀ ĐÍCH BẬC ${targetHomeRank}!`
-      : `Ngựa #${horse.horseIndex + 1} lên bậc ${targetHomeRank}`,
+      ? willCapture
+        ? `Ngựa #${horse.horseIndex + 1} ĐÁ & VỀ ĐÍCH BẬC ${targetHomeRank}!`
+        : `Ngựa #${horse.horseIndex + 1} VỀ ĐÍCH BẬC ${targetHomeRank}!`
+      : willCapture
+        ? `Ngựa #${horse.horseIndex + 1} ĐÁ x${captureTargets.length} & lên bậc ${targetHomeRank}`
+        : `Ngựa #${horse.horseIndex + 1} lên bậc ${targetHomeRank}`,
   };
 }
 
@@ -275,14 +294,20 @@ function buildDeployMove(
   const startPos = LUDO_START_TRACK[player.color];
   if (hasOwnHorseOnTrack(player, startPos)) return null;
   const opps = findOpponentHorsesOnTrack(state, player.color, startPos);
-  let willCapture = false;
-  let captureTarget: { player: LudoPlayerState; horse: LudoHorseState } | null =
-    null;
-  if (opps.length > 0 && !isSafeTrackTile(startPos)) {
-    if (opps.some((o) => o.horse.shielded)) return null;
-    willCapture = true;
-    captureTarget = opps[0] ?? null;
+  if (
+    opps.length > 0 &&
+    !isSafeTrackTile(startPos) &&
+    opps.some((o) => o.horse.shielded)
+  ) {
+    return null;
   }
+  const captureTargets = collectSweepCapturesAtTrack(
+    state,
+    player.color,
+    startPos,
+  );
+  const willCapture = captureTargets.length > 0;
+  const firstCap = captureTargets[0];
 
   return {
     id: `deploy:h${horse.horseIndex}:d${dieIndex}`,
@@ -295,18 +320,22 @@ function buildDeployMove(
       { zone: 'track', index: startPos },
     ],
     willCapture,
-    ...(willCapture && captureTarget
+    ...(firstCap
       ? {
-          captureColor: captureTarget.player.color,
-          captureHorseIndex: captureTarget.horse.horseIndex,
+          captureColor: firstCap.seatColor,
+          captureHorseIndex: firstCap.horseIndex,
+          captureTargets,
         }
       : {}),
     willCrown: false,
     targetTrack: startPos,
     targetHomeRank: 0,
-    labelVi: willCapture
-      ? `Xuất chuồng Ngựa #${horse.horseIndex + 1} & ĐÁ NGỰA!`
-      : `Xuất chuồng Ngựa #${horse.horseIndex + 1}`,
+    labelVi:
+      captureTargets.length > 1
+        ? `Xuất chuồng Ngựa #${horse.horseIndex + 1} & ĐÁ x${captureTargets.length}!`
+        : willCapture
+          ? `Xuất chuồng Ngựa #${horse.horseIndex + 1} & ĐÁ NGỰA!`
+          : `Xuất chuồng Ngựa #${horse.horseIndex + 1}`,
   };
 }
 

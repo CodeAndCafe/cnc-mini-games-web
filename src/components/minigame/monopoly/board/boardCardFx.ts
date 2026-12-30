@@ -67,10 +67,10 @@ export function emitCardSpotlightFx(
   const deckPct = DECK_BOARD_PCT[deck];
   const isChance = deck === 'chance';
 
-  const primaryRing = isChance ? '#F59E0B' : '#0EA5E9';
+  const primaryRing = isChance ? '#D97706' : '#0EA5E9';
   const accentRing = isChance ? '#EF4444' : '#14B8A6';
   const sparkPalette = isChance
-    ? ['#FEF08A', '#F59E0B', '#FB7185', '#FDE68A']
+    ? ['#FEF08A', '#D97706', '#FB7185', '#FDE68A']
     : ['#BAE6FD', '#38BDF8', '#2DD4BF', '#FEF08A'];
 
   spawnShockwave(eng, slot.centerX, slot.centerY, primaryRing, 11.2, true);
@@ -85,7 +85,7 @@ export function emitCardSpotlightFx(
     { x: slot.centerX, y: slot.centerY },
     deckPct,
     7,
-    isChance ? '#F59E0B' : '#38BDF8',
+    isChance ? '#D97706' : '#38BDF8',
   );
 }
 
@@ -101,7 +101,7 @@ export function emitCardSpotlightAmbientSpark(
   const deckPct = DECK_BOARD_PCT[deck];
   const palette =
     deck === 'chance'
-      ? ['#FEF08A', '#F59E0B', '#F87171']
+      ? ['#FEF08A', '#D97706', '#F87171']
       : ['#E0F2FE', '#38BDF8', '#2DD4BF'];
 
   spawnRisingMagicSparks(eng, slot.centerX, slot.centerY, palette, 3, 16);
@@ -131,7 +131,7 @@ export function emitCardMoodResolutionFx(
       eng,
       pctX,
       pctY,
-      ['#FEF08A', '#34D399', '#F59E0B', '#6EE7B7'],
+      ['#FEF08A', '#34D399', '#D97706', '#6EE7B7'],
       26,
       26,
     );

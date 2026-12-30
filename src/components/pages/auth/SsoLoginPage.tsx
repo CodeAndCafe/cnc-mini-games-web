@@ -30,6 +30,8 @@ import {
 } from '@/lib/runtime-config';
 import { useAuthViewer } from '@/hooks/useAuthViewer';
 
+import BrandLogo from '@/components/brand/BrandLogo';
+
 import { isValidUuid } from '@/utils/auth';
 
 const CNC_BLOG_CREATE_ACCOUNT_URL = 'https://codeandcafe.com/create-account';
@@ -216,13 +218,8 @@ export default function SsoLoginPage({
 
       <section className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 shadow-xl sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-emerald-600 text-white shadow-md">
-            <Gamepad2 className="h-7 w-7" aria-hidden="true" />
-          </span>
-          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-widest text-amber-600 dark:text-amber-300">
-            Code &amp; Cafe Mini-Games
-          </p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-[var(--ink-primary)]">
+          <BrandLogo variant="lockup" size="md" />
+          <h1 className="mt-3 text-2xl font-black tracking-tight text-[var(--ink-primary)]">
             {t('auth.title', 'Đăng nhập tài khoản')}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">

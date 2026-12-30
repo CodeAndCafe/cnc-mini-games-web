@@ -66,20 +66,42 @@
     0 0 48px rgba(212, 175, 55, 0.16);
 }
 
+/* Suppress sticky site header blur over live Monopoly arena */
+:root[data-mg-arena='on'] .cnc-arcade-hdr {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--surface-card);
+}
+
+/* Responsive 3-zone Monopoly Arena Grid (maximizes 1:1 board size cleanly) */
+.mg-arena-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .mg-arena-grid {
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(250px, 300px);
+    gap: 14px;
+  }
+}
+
 /* 1. Board Shell, 3-Mode Camera Bar & 1:1 Viewport (CLS = 0.0000) */
 .mg-board-shell {
   position: relative;
   width: 100%;
-  max-width: 840px;
+  max-width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .mg-board-shell--25d {
-  --mg-board-tilt: 18deg;
-  --mg-board-lift-y: -4px;
+  --mg-board-tilt: 11deg;
+  --mg-board-lift-y: -3px;
 }
 
 .mg-board-shell--2d,
@@ -232,6 +254,14 @@
   user-select: none;
 }
 
+@media (min-width: 1024px) {
+  .mg-board-viewport {
+    width: min(100%, calc(100dvh - 168px));
+    max-width: 100%;
+    margin: 0 auto;
+  }
+}
+
 .mg-board-viewport--3d {
   touch-action: none;
 }
@@ -266,7 +296,7 @@
 }
 
 .mg-board-shell--25d .mg-board-perspective-plane {
-  transform: perspective(1600px) rotateX(var(--mg-board-tilt)) scale(0.95);
+  transform: perspective(1600px) rotateX(var(--mg-board-tilt)) scale(0.97);
 }
 
 .mg-board-shell--2d .mg-board-perspective-plane {

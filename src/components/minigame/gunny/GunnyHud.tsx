@@ -44,6 +44,7 @@ import {
   PowerMeter,
   TurnTimer,
 } from '@/components/minigame/gunny/GunnyMeters';
+import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 
 const GUNNY_DEFAULT_ENERGY = 240;
 
@@ -219,6 +220,7 @@ export const GunnyTopBar = memo(function GunnyTopBar({
           >
             <BookOpen className="h-4 w-4" />
           </button>
+          <ArenaFullscreenButton className="gn-icon-btn" />
           <button
             type="button"
             className="gn-icon-btn"

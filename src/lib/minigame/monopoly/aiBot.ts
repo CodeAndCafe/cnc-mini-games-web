@@ -307,24 +307,51 @@ function evaluateIncomingTrade(
   return receiveValue >= giveValue * requiredRatio;
 }
 
-function tryBuildSmartTradeProposal(
+const BOT_TRADE_COOLDOWN_TURNS = 8;
+
+/**
+ * Evaluates a conservative bot-to-bot strategic trade candidate.
+ * Never initiates unsolicited trades against human players or while in
+ * temporary disconnect bot-takeover mode, and enforces an 8-turn cooldown
+ * plus rejection memory so bots never spam repeat offers.
+ */
+export function tryBuildSmartTradeProposal(
   state: MonopolyGameState,
   bot: PlayerState,
   difficulty: BotDifficulty,
 ): ActionPayload | null {
-  // Allow at most one bot trade proposal per turn.
-  for (let i = state.events.length - 1; i >= 0; i -= 1) {
-    const ev = state.events[i];
-    if (ev.type === 'turn_ended' || ev.type === 'game_started') break;
-    if (ev.type === 'trade_proposed' && ev.actorId === bot.id) {
-      return null;
-    }
-  }
-  if (difficulty === 'easy') {
+  if (difficulty === 'easy' || bot.isBotTakeover) {
     return null;
   }
 
-  // Look for a color group where bot owns (N - 1) tiles and one opponent owns the missing tile.
+  // Enforce >= 8-turn cooldown since this bot's last proposal & remember rejected partners
+  let turnsSeen = 0;
+  const rejectedTargets = new Set<string>();
+  for (let i = state.events.length - 1; i >= 0; i -= 1) {
+    const ev = state.events[i];
+    if (ev.type === 'game_started') break;
+    if (ev.type === 'turn_ended') {
+      turnsSeen += 1;
+      continue;
+    }
+    if (
+      ev.type === 'trade_proposed' &&
+      ev.actorId === bot.id &&
+      turnsSeen < BOT_TRADE_COOLDOWN_TURNS
+    ) {
+      return null;
+    }
+    if (
+      ev.type === 'trade_rejected' &&
+      ev.targetId === bot.id &&
+      ev.actorId &&
+      turnsSeen < BOT_TRADE_COOLDOWN_TURNS * 2
+    ) {
+      rejectedTargets.add(ev.actorId);
+    }
+  }
+
+  // Look for a color group where bot owns (N - 1) tiles and another bot owns the missing tile.
   for (const group of COLOR_GROUP_ORDER) {
     const groupTiles = getGroupTileIndices(group);
     const missing: number[] = [];
@@ -340,6 +367,9 @@ function tryBuildSmartTradeProposal(
 
     const target = getPlayerById(state, ownerId);
     if (!target || target.bankrupt) continue;
+    // Never initiate unsolicited trades against human players (Trade is strictly human-initiated).
+    if (target.playerType !== 'bot' || target.isBotTakeover) continue;
+    if (rejectedTargets.has(target.id)) continue;
 
     const neededPrice = BOARD_TILES[neededTile].price ?? 0;
     const offerCash = Math.round(neededPrice * (difficulty === 'hard' ? 1.45 : 1.35));
@@ -582,8 +612,7 @@ export function decideBotAction(
       if (unmortgage) return unmortgage;
       const build = pickBestBuildAction(state, bot, difficulty);
       if (build) return build;
-      const trade = tryBuildSmartTradeProposal(state, bot, difficulty);
-      if (trade) return trade;
+      // Bots never initiate unsolicited trade offers during turn_end (human-initiated only).
       return { type: 'end_turn' };
     }
 

@@ -1190,6 +1190,122 @@ describe('Host-Only Delete Room UI Rendering (All 4 Hubs & Waiting Lobbies)', ()
     assert.equal(bcGuestHtml.includes('Xóa Phòng'), false);
   });
 
+  it('recovers idle SSE streams via watchdog and triggers resync on visibilitychange and online events', async () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    const prevWindow = g.window;
+    const prevDocument = g.document;
+    const prevFetch = g.fetch;
+
+    const windowListeners = new Map<string, Set<() => void>>();
+    const docListeners = new Map<string, Set<() => void>>();
+    let visibilityState: 'visible' | 'hidden' = 'hidden';
+
+    g.window = {
+      location: { origin: 'https://games.example.com' },
+      __CNC_RUNTIME_CONFIG__: { apiUrl: 'https://api.example.com' },
+      addEventListener: (ev: string, fn: () => void) => {
+        const set = windowListeners.get(ev) ?? new Set<() => void>();
+        set.add(fn);
+        windowListeners.set(ev, set);
+      },
+      removeEventListener: (ev: string, fn: () => void) => {
+        windowListeners.get(ev)?.delete(fn);
+      },
+    };
+    g.document = {
+      get visibilityState() {
+        return visibilityState;
+      },
+      addEventListener: (ev: string, fn: () => void) => {
+        const set = docListeners.get(ev) ?? new Set<() => void>();
+        set.add(fn);
+        docListeners.set(ev, set);
+      },
+      removeEventListener: (ev: string, fn: () => void) => {
+        docListeners.get(ev)?.delete(fn);
+      },
+    };
+
+    let fetchCount = 0;
+    let refetchCount = 0;
+    const degradedStates: boolean[] = [];
+    const receivedVersions: number[] = [];
+
+    g.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      fetchCount += 1;
+      const signal = init?.signal;
+      if (fetchCount === 1) {
+        // First connection hangs silently until watchdog aborts it
+        const stalled = new ReadableStream<Uint8Array>({
+          start(controller) {
+            signal?.addEventListener('abort', () => {
+              try {
+                controller.error(new DOMException('Aborted', 'AbortError'));
+              } catch {
+                // Ignore already-closed stream
+              }
+            });
+          },
+        });
+        return { ok: true, status: 200, body: stalled } as unknown as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        body: makeSseStream(['data: {"version":7}\n\n']),
+      } as unknown as Response;
+    }) as typeof fetch;
+
+    try {
+      const stop = subscribeArcadeSse<{ version: number }>({
+        streamPath: '/api/minigames/monopoly/rooms/r-watch/stream',
+        idleTimeoutMs: 40,
+        handlers: {
+          onRoomUpdate: (r) => receivedVersions.push(r.version),
+          onDegraded: (d) => degradedStates.push(d),
+        },
+        normalizeRoom: (raw) => {
+          const obj = raw as { version?: number } | null;
+          return obj && typeof obj.version === 'number'
+            ? { version: obj.version }
+            : null;
+        },
+        refetchRoom: async () => {
+          refetchCount += 1;
+          return { room: { version: 6 + refetchCount }, offline: false };
+        },
+        errorLabel: 'Watchdog test',
+      });
+
+      // Wait for idle watchdog (~40ms) to abort stalled connection & trigger refetch
+      await new Promise((r) => setTimeout(r, 120));
+      assert.ok(degradedStates.includes(true), 'watchdog must flag stream as degraded');
+      assert.ok(refetchCount >= 1, 'watchdog recovery must refetch room snapshot');
+
+      // Simulate returning to foreground + online event
+      const beforeEvents = refetchCount;
+      visibilityState = 'visible';
+      for (const fn of Array.from(docListeners.get('visibilitychange') ?? [])) fn();
+      await new Promise((r) => setTimeout(r, 30));
+      assert.ok(refetchCount > beforeEvents, 'visibilitychange visible must trigger resync');
+
+      const beforeOnline = refetchCount;
+      await new Promise((r) => setTimeout(r, 1050));
+      for (const fn of Array.from(windowListeners.get('online') ?? [])) fn();
+      await new Promise((r) => setTimeout(r, 30));
+      assert.ok(refetchCount > beforeOnline, 'online event must trigger resync');
+
+      stop();
+    } finally {
+      if (prevWindow === undefined) delete g.window;
+      else g.window = prevWindow;
+      if (prevDocument === undefined) delete g.document;
+      else g.document = prevDocument;
+      if (prevFetch === undefined) delete g.fetch;
+      else g.fetch = prevFetch;
+    }
+  });
+
   it('enforces zero Unicode em/en dashes in all new lifecycle files', () => {
     for (const rel of [
       'src/lib/minigame/shared/transport.ts',

@@ -99,33 +99,21 @@ const CONFETTI_COLORS = [
   '#10B981',
   '#EF4444',
   '#3B82F6',
-  '#F59E0B',
+  '#D97706',
   '#EC4899',
 ];
 
 export function createFxEngineState(): FxEngineState {
   return {
-    coins: [],
-    bezierOrbs: [],
-    rings: [],
-    sparks: [],
-    jailSlams: [],
-    rafId: null,
-    lastTime: 0,
-    width: 0,
-    height: 0,
-    dpr: 1,
-    visible: true,
+    coins: [], bezierOrbs: [], rings: [], sparks: [], jailSlams: [],
+    rafId: null, lastTime: 0, width: 0, height: 0, dpr: 1, visible: true,
   };
 }
 
 export function hasFxWork(eng: FxEngineState): boolean {
   return (
-    eng.coins.length > 0 ||
-    eng.bezierOrbs.length > 0 ||
-    eng.rings.length > 0 ||
-    eng.sparks.length > 0 ||
-    eng.jailSlams.length > 0
+    eng.coins.length > 0 || eng.bezierOrbs.length > 0 ||
+    eng.rings.length > 0 || eng.sparks.length > 0 || eng.jailSlams.length > 0
   );
 }
 
@@ -210,7 +198,7 @@ export function spawnCoinFountain(
       drag: 2.2,
       gravity: 90 * scale,
       size: Math.max(3.5, w * 0.008),
-      color: i % 2 === 0 ? '#FEF08A' : '#F59E0B',
+      color: i % 2 === 0 ? '#FEF08A' : '#D97706',
       shape: 'dot',
       rot: Math.random() * Math.PI,
       vrot: (Math.random() - 0.5) * 6,
@@ -355,7 +343,7 @@ function spawnConstructionBurst(
   }
 
   if (isHotel) {
-    spawnShockwave(eng, pctX, pctY, '#F59E0B', 9.5, true);
+    spawnShockwave(eng, pctX, pctY, '#D97706', 9.5, true);
   }
 }
 
@@ -380,7 +368,7 @@ function spawnLightningSparks(
       drag: 3.1,
       gravity: 0,
       size: Math.max(5, w * 0.013),
-      color: i % 2 === 0 ? '#FEF08A' : '#F59E0B',
+      color: i % 2 === 0 ? '#FEF08A' : '#D97706',
       shape: 'bolt',
       rot: a,
       vrot: 0,
@@ -421,7 +409,7 @@ export function emitFxForEvent(
     case 'free_parking_won': {
       const fpSlot = getTileSlot(20);
       spawnCoinFountain(eng, fpSlot.centerX, fpSlot.centerY, 28);
-      spawnShockwave(eng, fpSlot.centerX, fpSlot.centerY, '#F59E0B', 12.5);
+      spawnShockwave(eng, fpSlot.centerX, fpSlot.centerY, '#D97706', 12.5);
       return true;
     }
     case 'rent_paid': {
@@ -436,7 +424,7 @@ export function emitFxForEvent(
       };
       const amt = ev.amount ?? 0;
       const orbCount = amt >= 800 ? 15 : amt >= 300 ? 12 : 9;
-      spawnBezierCoinStream(eng, tilePct, ownerPct, orbCount, '#F59E0B');
+      spawnBezierCoinStream(eng, tilePct, ownerPct, orbCount, '#D97706');
       if (amt >= 450) {
         spawnShockwave(eng, tilePct.x, tilePct.y, '#EF4444', 10, true);
       }
@@ -446,7 +434,7 @@ export function emitFxForEvent(
       const destPct = gameState.rules.freeParkingPot
         ? { x: getTileSlot(20).centerX, y: getTileSlot(20).centerY }
         : { x: 50, y: 50 };
-      spawnBezierCoinStream(eng, tilePct, destPct, 10, '#F59E0B');
+      spawnBezierCoinStream(eng, tilePct, destPct, 10, '#D97706');
       return true;
     }
     case 'property_bought':
@@ -472,7 +460,7 @@ export function emitFxForEvent(
     }
     case 'dice_rolled': {
       if (ev.dice && ev.dice[0] === ev.dice[1]) {
-        spawnShockwave(eng, 50, 50, '#F59E0B', 17, true);
+        spawnShockwave(eng, 50, 50, '#D97706', 17, true);
         spawnLightningSparks(eng, 50, 50);
         return true;
       }
@@ -523,7 +511,7 @@ export function emitFxForEvent(
         return true;
       }
       if (drawn && drawn.effect === 'pay_bank') {
-        spawnBezierCoinStream(eng, tilePct, { x: 50, y: 50 }, 8, '#F59E0B');
+        spawnBezierCoinStream(eng, tilePct, { x: 50, y: 50 }, 8, '#D97706');
         return true;
       }
       return false;
@@ -726,17 +714,11 @@ export function stepAndDrawFxFrame(
     ctx.strokeStyle = '#92400E';
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.arc(
-      px - orb.radius * 0.28,
-      py - orb.radius * 0.28,
-      orb.radius * 0.34,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.arc(px - orb.radius * 0.28, py - orb.radius * 0.28, orb.radius * 0.34, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.globalAlpha = 1;
   }
 
   // 3. Spinning gold coin fountains
@@ -768,15 +750,7 @@ export function stepAndDrawFxFrame(
     ctx.strokeStyle = '#92400E';
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(
-      0,
-      0,
-      c.radius * 0.65 * flipScale,
-      c.radius * 0.65,
-      0,
-      0,
-      Math.PI * 2,
-    );
+    ctx.ellipse(0, 0, c.radius * 0.65 * flipScale, c.radius * 0.65, 0, 0, Math.PI * 2);
     ctx.fillStyle = '#FEF08A';
     ctx.fill();
     ctx.restore();
@@ -893,12 +867,7 @@ export function stepAndDrawFxFrame(
       ctx.fillStyle = '#1C1917';
       ctx.fillRect(bx, top + barOffsetY, barWidth, slam.size);
       ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
-      ctx.fillRect(
-        bx + 0.8,
-        top + barOffsetY,
-        Math.max(1, barWidth * 0.28),
-        slam.size,
-      );
+      ctx.fillRect(bx + 0.8, top + barOffsetY, Math.max(1, barWidth * 0.28), slam.size);
     }
 
     const beamH = Math.max(3, slam.size * 0.09);

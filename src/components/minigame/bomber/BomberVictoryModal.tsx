@@ -64,7 +64,7 @@ export function BomberVictoryModal({
   const me = hud.myPlayer;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4">
       <div
         ref={dialogRef}
         role="dialog"

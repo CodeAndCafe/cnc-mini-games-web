@@ -1,0 +1,62 @@
+/* =============================================================================
+   Shared Arcade Arena Focus Mode, Chrome Suppression & Mobile Landscape Shell
+   ============================================================================= */
+
+/* Suppress sticky site header blur globally while ANY live game arena is open */
+:root[data-arcade-arena='on'] .cnc-arcade-hdr {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--surface-page);
+}
+
+/* Hide site footer during live gameplay so arenas fit cleanly above the fold */
+:root[data-arcade-arena='on'] .cnc-arcade-ftr {
+  display: none;
+}
+
+/* Tighten outer main padding inside active arenas for maximum board clarity */
+:root[data-arcade-arena='on'] .cnc-arcade-main {
+  padding-top: 8px;
+  padding-bottom: 10px;
+  padding-left: max(8px, env(safe-area-inset-left));
+  padding-right: max(8px, env(safe-area-inset-right));
+}
+
+@media (min-width: 640px) {
+  :root[data-arcade-arena='on'] .cnc-arcade-main {
+    padding-top: 10px;
+    padding-bottom: 12px;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+}
+
+/* 1-tap Focus / Fullscreen Arena Mode: hide site chrome for full 100dvh clarity */
+:root[data-arcade-focus='on'] .cnc-arcade-hdr,
+:root[data-arcade-focus='on'] .cnc-arcade-ftr {
+  display: none;
+}
+
+:root[data-arcade-focus='on'] .cnc-arcade-main {
+  max-width: 100%;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  padding-left: max(10px, env(safe-area-inset-left));
+  padding-right: max(10px, env(safe-area-inset-right));
+}
+
+/* Auto-immersive compact chrome on short mobile landscape screens (e.g. 844x390, 640x360) */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root[data-arcade-arena='on'] .cnc-arcade-hdr,
+  :root[data-arcade-arena='on'] .cnc-arcade-ftr {
+    display: none;
+  }
+
+  :root[data-arcade-arena='on'] .cnc-arcade-main {
+    max-width: 100%;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: max(6px, env(safe-area-inset-left));
+    padding-right: max(6px, env(safe-area-inset-right));
+  }
+}

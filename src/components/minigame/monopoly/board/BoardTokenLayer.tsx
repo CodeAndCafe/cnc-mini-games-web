@@ -83,15 +83,30 @@ export const BoardTokenLayer: React.FC<BoardTokenLayerProps> = React.memo(
       () => players.filter((p) => !p.bankrupt),
       [players],
     );
+    const livePlayersRef = useRef(livePlayers);
+    livePlayersRef.current = livePlayers;
+
+    // Position/jail key so cash/rent/trade updates do NOT re-run token motion effect
+    const tokenPoseKey = livePlayers
+      .map((p) => `${p.id}\u001f${p.position}\u001f${p.inJail ? 1 : 0}`)
+      .join('\u001e');
 
     // Compute exact non-overlapping destination slot for every live player
     const targetCoords = useMemo(() => {
-      const groups = new Map<string, PlayerState[]>();
-      for (const p of livePlayers) {
-        const key = `${p.position}:${p.inJail ? 'jail' : 'free'}`;
-        const list = groups.get(key) ?? [];
-        list.push(p);
-        groups.set(key, list);
+      const groups = new Map<
+        string,
+        Array<{ id: string; position: number; inJail: boolean }>
+      >();
+      if (tokenPoseKey) {
+        for (const entry of tokenPoseKey.split('\u001e')) {
+          const [id, posStr, jailFlag] = entry.split('\u001f');
+          const position = Number(posStr);
+          const inJail = jailFlag === '1';
+          const key = `${position}:${inJail ? 'jail' : 'free'}`;
+          const list = groups.get(key) ?? [];
+          list.push({ id, position, inJail });
+          groups.set(key, list);
+        }
       }
 
       const map: Record<string, { x: number; y: number }> = {};
@@ -106,7 +121,7 @@ export const BoardTokenLayer: React.FC<BoardTokenLayerProps> = React.memo(
         });
       });
       return map;
-    }, [livePlayers]);
+    }, [tokenPoseKey]);
 
     const applyTokenTransform = (
       id: string,
@@ -197,8 +212,9 @@ export const BoardTokenLayer: React.FC<BoardTokenLayerProps> = React.memo(
           typeof window.matchMedia === 'function' &&
           window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+      const currentLive = livePlayersRef.current;
       const motionMap = motionMapRef.current;
-      const activeIds = new Set(livePlayers.map((p) => p.id));
+      const activeIds = new Set(currentLive.map((p) => p.id));
 
       for (const id of Object.keys(motionMap)) {
         if (!activeIds.has(id)) {
@@ -208,7 +224,7 @@ export const BoardTokenLayer: React.FC<BoardTokenLayerProps> = React.memo(
 
       let hasPendingMotion = false;
 
-      for (const player of livePlayers) {
+      for (const player of currentLive) {
         const dest = targetCoords[player.id] ?? { x: 93.6, y: 93.6 };
         const existing = motionMap[player.id];
 
@@ -510,7 +526,7 @@ export const BoardTokenLayer: React.FC<BoardTokenLayerProps> = React.memo(
           rafIdRef.current = null;
         }
       };
-    }, [gameSpeed, livePlayers, targetCoords, reducedMotion]);
+    }, [gameSpeed, tokenPoseKey, targetCoords, reducedMotion]);
 
     return (
       <div

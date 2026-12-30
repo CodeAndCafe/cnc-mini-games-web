@@ -22,6 +22,7 @@ import {
   formatApkSize,
 } from '@/lib/mobile-app/release';
 
+import BrandLogo from '@/components/brand/BrandLogo';
 import MobilePhonePreview, {
   type PreviewTabId,
 } from '@/components/pages/MobilePhonePreview';
@@ -322,9 +323,7 @@ export default function MobileAppClient({ release }: MobileAppClientProps) {
                   <MobilePhonePreview previewTab={previewTab} />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[var(--ink-secondary)]">
-                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-emerald-600 text-white shadow-md">
-                      <Gamepad2 className="h-6 w-6" aria-hidden="true" />
-                    </span>
+                    <BrandLogo variant="mark" size="lg" />
                     <p className="font-extrabold text-[var(--ink-primary)]">
                       {release.appName}
                     </p>

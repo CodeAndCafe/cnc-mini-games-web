@@ -23,7 +23,6 @@ import { createCanvas3DFallbackEngine } from './canvas3dFallback';
 import { createWebGL2BoardEngine } from './webglBoardScene';
 
 const DRAG_CLICK_THRESHOLD_PX = 6;
-const IDLE_BREATH_INTERVAL_MS = 115; // ~8.5Hz subtle golden aura breath, ~0% idle CPU
 
 const CALLOUT_VARIANT_CLASS: Record<CalloutBannerState['variant'], string> = {
   credit:
@@ -355,7 +354,7 @@ export const MonopolyBoardWebGL3D: React.FC<MonopolyBoardWebGL3DProps> =
         };
         window.addEventListener('scroll', onScroll, { passive: true });
 
-        // Smart rAF loop: full 60fps when animating, low-Hz breath timer when idle (~0% CPU), 0 calls when hidden/offscreen/reducedMotion
+        // On-demand rAF loop: full 60fps while animating, 0% idle CPU/GPU when settled!
         const clearScheduled = () => {
           if (rafIdRef.current !== null) {
             window.cancelAnimationFrame(rafIdRef.current);
@@ -383,23 +382,10 @@ export const MonopolyBoardWebGL3D: React.FC<MonopolyBoardWebGL3DProps> =
             return;
           }
 
-          const reduced = snapshotRef.current.reducedMotion;
-          const animating = engineRef.current.stepAndRender(now, false);
+          const animating = engineRef.current.stepAndRender(now, true);
 
           if (animating) {
             rafIdRef.current = window.requestAnimationFrame(tick);
-          } else if (!reduced) {
-            // Low-Hz gentle ambient shimmer without spinning a 60Hz idle rAF loop
-            idleTimerRef.current = setTimeout(() => {
-              idleTimerRef.current = null;
-              if (
-                !document.hidden &&
-                isVisibleRef.current &&
-                engineRef.current
-              ) {
-                rafIdRef.current = window.requestAnimationFrame(tick);
-              }
-            }, IDLE_BREATH_INTERVAL_MS);
           }
         };
 

@@ -74,10 +74,8 @@ function inferCardDeckFromEvent(
   ev: GameEvent,
   fallbackDeck: CardDeckType | null,
 ): CardDeckType | null {
-  if (ev.cardId) {
-    if (ev.cardId.startsWith('CH')) return 'chance';
-    if (ev.cardId.startsWith('CC')) return 'community_chest';
-  }
+  if (ev.cardId?.startsWith('CH')) return 'chance';
+  if (ev.cardId?.startsWith('CC')) return 'community_chest';
   return fallbackDeck;
 }
 
@@ -116,28 +114,13 @@ export const MonopolyBoard3D: React.FC<MonopolyBoard3DProps> = React.memo(
     const seenCardSeqRef = useRef<number | null>(null);
     const deckTimerRef = useRef<number | null>(null);
 
-    const dragRef = useRef<{
-      tracking: boolean;
-      dragging: boolean;
-      pointerId: number;
-      startX: number;
-      startY: number;
-      origX: number;
-      origY: number;
-    }>({
-      tracking: false,
-      dragging: false,
-      pointerId: -1,
-      startX: 0,
-      startY: 0,
-      origX: 0,
-      origY: 0,
+    const dragRef = useRef({
+      tracking: false, dragging: false, pointerId: -1,
+      startX: 0, startY: 0, origX: 0, origY: 0,
     });
 
     const resolvedActivePlayerId =
-      activePlayerId ??
-      gameState.players[gameState.currentPlayerIndex]?.id ??
-      null;
+      activePlayerId ?? gameState.players[gameState.currentPlayerIndex]?.id ?? null;
 
     const activePlayer = useMemo(
       () => gameState.players.find((p) => p.id === resolvedActivePlayerId),
@@ -234,39 +217,52 @@ export const MonopolyBoard3D: React.FC<MonopolyBoard3DProps> = React.memo(
       };
     }, []);
 
-    // Lookup maps for owner colors, names, and completed monopolies
-    const { ownerColorById, ownerNameById, monopolyGroupOwners } =
-      useMemo(() => {
-        const colorMap: Record<string, string> = {};
-        const nameMap: Record<string, string> = {};
-        gameState.players.forEach((player, idx) => {
-          colorMap[player.id] = getPlayerAccentColor(player, idx);
-          nameMap[player.id] = player.displayName;
-        });
+    // Stable identity key so cash/rent updates do not recompute tile owner maps
+    const playerIdentityKey = gameState.players
+      .map((p) => `${p.id}\u001f${p.seatIndex}\u001f${p.tokenId}\u001f${p.displayName}`)
+      .join('\u001e');
 
-        const monoMap: Partial<Record<ColorGroup, string>> = {};
-        for (const group of COLOR_GROUP_ORDER) {
-          const indices = getGroupTileIndices(group);
-          const firstOwner = gameState.properties[indices[0]]?.ownerId;
-          if (!firstOwner) continue;
-          let complete = true;
-          for (const idx of indices) {
-            if (gameState.properties[idx]?.ownerId !== firstOwner) {
-              complete = false;
-              break;
-            }
-          }
-          if (complete) {
-            monoMap[group] = firstOwner;
+    const { ownerColorById, ownerNameById } = useMemo(() => {
+      const colorMap: Record<string, string> = {};
+      const nameMap: Record<string, string> = {};
+      if (playerIdentityKey) {
+        playerIdentityKey.split('\u001e').forEach((entry, idx) => {
+          const [id, seatStr, tokenId, displayName] = entry.split('\u001f');
+          colorMap[id] = getPlayerAccentColor(
+            {
+              seatIndex: Number(seatStr),
+              tokenId: tokenId as MonopolyGameState['players'][number]['tokenId'],
+            },
+            idx,
+          );
+          nameMap[id] = displayName;
+        });
+      }
+      return {
+        ownerColorById: colorMap,
+        ownerNameById: nameMap,
+      };
+    }, [playerIdentityKey]);
+
+    const monopolyGroupOwners = useMemo(() => {
+      const monoMap: Partial<Record<ColorGroup, string>> = {};
+      for (const group of COLOR_GROUP_ORDER) {
+        const indices = getGroupTileIndices(group);
+        const firstOwner = gameState.properties[indices[0]]?.ownerId;
+        if (!firstOwner) continue;
+        let complete = true;
+        for (const idx of indices) {
+          if (gameState.properties[idx]?.ownerId !== firstOwner) {
+            complete = false;
+            break;
           }
         }
-
-        return {
-          ownerColorById: colorMap,
-          ownerNameById: nameMap,
-          monopolyGroupOwners: monoMap,
-        };
-      }, [gameState.players, gameState.properties]);
+        if (complete) {
+          monoMap[group] = firstOwner;
+        }
+      }
+      return monoMap;
+    }, [gameState.properties]);
 
     const displayedDice: [number, number] = diceOverride ??
       gameState.lastDice ?? [3, 5];

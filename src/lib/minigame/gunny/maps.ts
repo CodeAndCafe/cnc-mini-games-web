@@ -124,7 +124,7 @@ export const GUNNY_MAPS: Record<MapId, MapSpec> = {
       soilDeep: '#3b1509',
       bedrockBase: '#57534e',
       bedrockHighlight: '#a8a29e',
-      ambientGlow: 'rgba(245, 158, 11, 0.22)',
+      ambientGlow: 'rgba(217, 119, 6, 0.22)',
     },
     playerSpawns: [
       { x: 155, y: 520 },

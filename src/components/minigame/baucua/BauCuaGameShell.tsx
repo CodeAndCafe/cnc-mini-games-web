@@ -63,6 +63,7 @@ import {
   BauCuaVfxCanvas,
 } from '@/components/minigame/baucua/BauCuaVfxCanvas';
 import { BauCuaVictoryModal } from '@/components/minigame/baucua/BauCuaVictoryModal';
+import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 
 export interface BauCuaGameShellProps {
   initialState?: BauCuaGameState;
@@ -540,10 +541,10 @@ export default function BauCuaGameShell({
   return (
     <section
       aria-label="Bàn Đấu Bầu Cua Tôm Cá 3D"
-      className="space-y-3 pb-10"
+      className="bc-shell-root space-y-3 pb-10"
     >
       {/* Top Arena HUD Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-rose-950 via-red-950 to-amber-950 px-4 py-2.5 text-white shadow-lg">
+      <div className="bc-topbar flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-rose-950 via-red-950 to-amber-950 px-4 py-2.5 text-white shadow-lg">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-black text-amber-200">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -579,11 +580,13 @@ export default function BauCuaGameShell({
             </div>
           ) : null}
 
+          <ArenaFullscreenButton className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20" />
+
           <button
             type="button"
             onClick={() => setMuted(toggleBauCuaSfxMuted())}
             aria-label={muted ? 'Bật âm thanh Bầu Cua' : 'Tắt âm thanh Bầu Cua'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20"
           >
             {muted ? (
               <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -596,7 +599,7 @@ export default function BauCuaGameShell({
             type="button"
             onClick={() => setRulesOpen(true)}
             aria-label="Mở luật chơi Bầu Cua 3D"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20"
           >
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Luật</span>
@@ -605,7 +608,7 @@ export default function BauCuaGameShell({
           <button
             type="button"
             onClick={handleExit}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-400/45 bg-rose-600/35 px-3 text-xs font-extrabold text-white hover:bg-rose-600/55"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-400/45 bg-rose-600/35 px-3 text-xs font-extrabold text-white hover:bg-rose-600/55"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>Thoát</span>
@@ -626,7 +629,7 @@ export default function BauCuaGameShell({
 
         {/* Event Banner or Toast */}
         {eventMeta ? (
-          <div className="relative z-20 mb-3 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-yellow-300/60 bg-gradient-to-r from-amber-500/30 via-yellow-400/25 to-orange-500/30 px-4 py-2 text-center text-xs font-black text-amber-100 shadow-md backdrop-blur-sm">
+          <div className="relative z-20 mb-3 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-yellow-300/60 bg-gradient-to-r from-amber-900/90 via-red-900/90 to-orange-900/90 px-4 py-2 text-center text-xs font-black text-amber-100 shadow-md">
             <Sparkles className="h-4 w-4 text-yellow-300" aria-hidden="true" />
             <span>{eventMeta.titleVi}:</span>
             <span className="font-semibold text-amber-50/90">
@@ -647,7 +650,7 @@ export default function BauCuaGameShell({
         {/* Round Result Payout Banner (after Nặn Bát / Mở Ngay) */}
         {myBreakdown && state.phase === 'round_result' ? (
           <div
-            className={`relative z-20 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-lg backdrop-blur-md ${
+            className={`relative z-20 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-lg ${
               myBreakdown.netDelta > 0
                 ? 'border-emerald-300/65 bg-emerald-950/80 text-emerald-100'
                 : myBreakdown.netDelta < 0
@@ -695,9 +698,9 @@ export default function BauCuaGameShell({
           </div>
         ) : null}
 
-        {/* Responsive 2-Column Arena Layout */}
-        <div className="relative z-10 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-8">
+        {/* Side-by-Side 3D Bowl + Betting Mat Arena Layout (Desktop & Landscape) */}
+        <div className="bc-table-grid relative z-10">
+          <div className="bc-bowl-col space-y-3">
             <BauCua3DDiceStage
               visualStage={visualStage}
               dice={state.currentDice}
@@ -708,6 +711,16 @@ export default function BauCuaGameShell({
               onRevealComplete={handleRevealComplete}
             />
 
+            <div className="bc-side-widgets-wrap">
+              <BauCuaSideWidgets
+                state={state}
+                myActorId={myActorId}
+                revealed={revealed}
+              />
+            </div>
+          </div>
+
+          <div className="bc-mat-col">
             <BauCuaBettingMat
               state={state}
               me={me}
@@ -732,14 +745,6 @@ export default function BauCuaGameShell({
               primaryDisabled={primaryDisabled}
             />
           </div>
-
-          <div className="lg:col-span-4">
-            <BauCuaSideWidgets
-              state={state}
-              myActorId={myActorId}
-              revealed={revealed}
-            />
-          </div>
         </div>
       </div>
 
@@ -757,7 +762,7 @@ export default function BauCuaGameShell({
 
       {/* In-Match Rules Drawer Modal */}
       {rulesOpen ? (
-        <div className="fixed inset-0 z-[105] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[105] flex items-center justify-center bg-slate-950/85 p-4">
           <div className="relative max-h-[86vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-amber-500/40 bg-[var(--surface-page)] p-5 shadow-2xl">
             <button
               type="button"

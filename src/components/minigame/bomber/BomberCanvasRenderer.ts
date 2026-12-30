@@ -28,7 +28,7 @@ const POWERUP_VISUALS: Record<
   BomberPowerUpItem['kind'],
   { bg: string; glow: string; label: string; fg: string }
 > = {
-  bomb: { bg: '#f59e0b', glow: '#fef08a', label: '+B', fg: '#0f172a' },
+  bomb: { bg: '#d97706', glow: '#fef08a', label: '+B', fg: '#0f172a' },
   flame: { bg: '#ef4444', glow: '#fca5a5', label: '+F', fg: '#ffffff' },
   speed: { bg: '#0ea5e9', glow: '#7dd3fc', label: 'SPD', fg: '#ffffff' },
   shield: { bg: '#06b6d4', glow: '#a5f3fc', label: 'SHD', fg: '#0f172a' },
@@ -857,7 +857,7 @@ function drawEnemy(
     ctx.roundRect(bx - 1, by - 1, bw + 2, bh + 2, 4);
     ctx.fill();
     const ratio = Math.max(0, Math.min(1, enemy.hp / enemy.maxHp));
-    ctx.fillStyle = enemy.isBoss ? '#ef4444' : '#f59e0b';
+    ctx.fillStyle = enemy.isBoss ? '#ef4444' : '#d97706';
     ctx.beginPath();
     ctx.roundRect(bx, by, bw * ratio, bh, 3);
     ctx.fill();

@@ -47,7 +47,7 @@ export const LUDO_COLOR_PALETTES: Record<LudoColor, LudoColorPalette> = {
     glow: 'rgba(250, 204, 21, 0.6)',
     paddockBg: '#422006',
     paddockBorder: '#facc15',
-    stairFill: '#f59e0b',
+    stairFill: '#eab308',
     stairText: '#1c1917',
   },
   green: {
@@ -114,7 +114,7 @@ export const LUDO_BOARD_THEMES: Record<LudoBoardThemeId, LudoBoardThemeSpec> = {
     tileAlt: '#fde68a',
     tileBorder: '#b45309',
     centerBg: '#1c1917',
-    centerRing: '#f59e0b',
+    centerRing: '#d97706',
     safeTileBg: '#fef08a',
     boostTileBg: '#bae6fd',
     luckyTileBg: '#f5d0fe',
@@ -212,7 +212,7 @@ export const LUDO_MODE_LIST: readonly LudoModeSpec[] = [
     nameVi: 'Cổ Điển Việt Nam (2 Xúc Xắc)',
     badgeVi: '2 Xúc Xắc',
     descVi:
-      'Ra chuồng khi tung Đôi hoặc 1-6, đi lẻ hoặc cộng gộp 2 viên, chặn ngựa chuẩn và leo chuồng khóa vương miện 6 -> 5 -> 4 -> 3.',
+      'Ra chuồng khi tung Đôi hoặc 1-6, đi lẻ hoặc cộng gộp 2 viên, đi ngang đá thẳng đối thủ trên đường chạy và leo chuồng khóa vương miện 6 -> 5 -> 4 -> 3.',
   },
   {
     id: 'turbo_arcade',
@@ -232,74 +232,88 @@ export const LUDO_EMOTES: ReadonlyArray<{ id: string; label: string }> = [
 ];
 
 /**
- * Exact 56-cell clockwise outer perimeter coordinates on a 15x15 cross grid:
- * - Red (0..13): starts (6,14) -> up to (6,8) -> left to (0,8) -> entry gate (0,7) for Yellow
- * - Yellow (14..27): starts (0,6) -> right to (6,6) -> up to (6,0) -> entry gate (7,0) for Green
- * - Green (28..41): starts (8,0) -> down to (8,6) -> right to (14,6) -> entry gate (14,7) for Blue
- * - Blue (42..55): starts (14,8) -> left to (8,8) -> down to (8,14) -> entry gate (7,14) for Red
+ * Canonical Vietnamese Counter-Clockwise (CCW) 56-cell outer perimeter
+ * coordinates on a 15x15 cross grid (col 0..14 left->right, row 0..14 top->bottom):
+ * - Red (0..13): starts (col 14, row 6) -> left -> up -> Blue gate (col 7, row 0)
+ * - Blue (14..27): starts (col 6, row 0) -> down -> left -> Yellow gate (col 0, row 7)
+ * - Yellow (28..41): starts (col 0, row 8) -> right -> down -> Green gate (col 7, row 14)
+ * - Green (42..55): starts (col 8, row 14) -> up -> right -> Red gate (col 14, row 7)
  */
 export const LUDO_TRACK_GRID_COORDS: readonly LudoGridCoord[] = [
-  // 0..13 (Red quadrant -> Yellow entry at 13)
-  { col: 6, row: 14 },
-  { col: 6, row: 13 },
-  { col: 6, row: 12 },
-  { col: 6, row: 11 },
-  { col: 6, row: 10 },
-  { col: 6, row: 9 },
-  { col: 6, row: 8 },
-  { col: 5, row: 8 },
-  { col: 4, row: 8 },
-  { col: 3, row: 8 },
-  { col: 2, row: 8 },
-  { col: 1, row: 8 },
-  { col: 0, row: 8 },
-  { col: 0, row: 7 },
-  // 14..27 (Yellow quadrant -> Green entry at 27)
-  { col: 0, row: 6 },
-  { col: 1, row: 6 },
-  { col: 2, row: 6 },
-  { col: 3, row: 6 },
-  { col: 4, row: 6 },
-  { col: 5, row: 6 },
-  { col: 6, row: 6 },
-  { col: 6, row: 5 },
-  { col: 6, row: 4 },
-  { col: 6, row: 3 },
-  { col: 6, row: 2 },
-  { col: 6, row: 1 },
-  { col: 6, row: 0 },
-  { col: 7, row: 0 },
-  // 28..41 (Green quadrant -> Blue entry at 41)
-  { col: 8, row: 0 },
-  { col: 8, row: 1 },
-  { col: 8, row: 2 },
-  { col: 8, row: 3 },
-  { col: 8, row: 4 },
-  { col: 8, row: 5 },
-  { col: 8, row: 6 },
-  { col: 9, row: 6 },
-  { col: 10, row: 6 },
-  { col: 11, row: 6 },
-  { col: 12, row: 6 },
-  { col: 13, row: 6 },
+  // 0..13 (Red arm -> Blue entry gate at 13)
   { col: 14, row: 6 },
-  { col: 14, row: 7 },
-  // 42..55 (Blue quadrant -> Red entry at 55)
-  { col: 14, row: 8 },
-  { col: 13, row: 8 },
-  { col: 12, row: 8 },
-  { col: 11, row: 8 },
-  { col: 10, row: 8 },
-  { col: 9, row: 8 },
-  { col: 8, row: 8 },
-  { col: 8, row: 9 },
-  { col: 8, row: 10 },
-  { col: 8, row: 11 },
-  { col: 8, row: 12 },
-  { col: 8, row: 13 },
-  { col: 8, row: 14 },
+  { col: 13, row: 6 },
+  { col: 12, row: 6 },
+  { col: 11, row: 6 },
+  { col: 10, row: 6 },
+  { col: 9, row: 6 },
+  { col: 8, row: 6 },
+  { col: 8, row: 5 },
+  { col: 8, row: 4 },
+  { col: 8, row: 3 },
+  { col: 8, row: 2 },
+  { col: 8, row: 1 },
+  { col: 8, row: 0 },
+  { col: 7, row: 0 },
+  // 14..27 (Blue arm -> Yellow entry gate at 27)
+  { col: 6, row: 0 },
+  { col: 6, row: 1 },
+  { col: 6, row: 2 },
+  { col: 6, row: 3 },
+  { col: 6, row: 4 },
+  { col: 6, row: 5 },
+  { col: 6, row: 6 },
+  { col: 5, row: 6 },
+  { col: 4, row: 6 },
+  { col: 3, row: 6 },
+  { col: 2, row: 6 },
+  { col: 1, row: 6 },
+  { col: 0, row: 6 },
+  { col: 0, row: 7 },
+  // 28..41 (Yellow arm -> Green entry gate at 41)
+  { col: 0, row: 8 },
+  { col: 1, row: 8 },
+  { col: 2, row: 8 },
+  { col: 3, row: 8 },
+  { col: 4, row: 8 },
+  { col: 5, row: 8 },
+  { col: 6, row: 8 },
+  { col: 6, row: 9 },
+  { col: 6, row: 10 },
+  { col: 6, row: 11 },
+  { col: 6, row: 12 },
+  { col: 6, row: 13 },
+  { col: 6, row: 14 },
   { col: 7, row: 14 },
+  // 42..55 (Green arm -> Red entry gate at 55)
+  { col: 8, row: 14 },
+  { col: 8, row: 13 },
+  { col: 8, row: 12 },
+  { col: 8, row: 11 },
+  { col: 8, row: 10 },
+  { col: 8, row: 9 },
+  { col: 8, row: 8 },
+  { col: 9, row: 8 },
+  { col: 10, row: 8 },
+  { col: 11, row: 8 },
+  { col: 12, row: 8 },
+  { col: 13, row: 8 },
+  { col: 14, row: 8 },
+  { col: 14, row: 7 },
 ];
+
+/**
+ * Quadrant pip color for each of the 56 outer track circles, matching the
+ * canonical Vietnamese Co Ca Ngua board (14 circles per color):
+ * Red: {55, 0..12}, Blue: {13..26}, Yellow: {27..40}, Green: {41..54}.
+ */
+export function getTrackQuadrantColor(trackIndex: number): LudoColor {
+  const idx = ((trackIndex % 56) + 56) % 56;
+  if (idx === 55 || idx <= 12) return 'red';
+  if (idx <= 26) return 'blue';
+  if (idx <= 40) return 'yellow';
+  return 'green';
+}
 
 /**
  * 6 Home Stairway coordinates per color (index 0 = rank 1, index 5 = rank 6 nearest center (7,7)).
@@ -307,12 +321,20 @@ export const LUDO_TRACK_GRID_COORDS: readonly LudoGridCoord[] = [
 export const LUDO_HOME_GRID_COORDS: Record<LudoColor, readonly LudoGridCoord[]> =
   {
     red: [
-      { col: 7, row: 13 },
-      { col: 7, row: 12 },
-      { col: 7, row: 11 },
-      { col: 7, row: 10 },
-      { col: 7, row: 9 },
-      { col: 7, row: 8 },
+      { col: 13, row: 7 },
+      { col: 12, row: 7 },
+      { col: 11, row: 7 },
+      { col: 10, row: 7 },
+      { col: 9, row: 7 },
+      { col: 8, row: 7 },
+    ],
+    blue: [
+      { col: 7, row: 1 },
+      { col: 7, row: 2 },
+      { col: 7, row: 3 },
+      { col: 7, row: 4 },
+      { col: 7, row: 5 },
+      { col: 7, row: 6 },
     ],
     yellow: [
       { col: 1, row: 7 },
@@ -323,50 +345,43 @@ export const LUDO_HOME_GRID_COORDS: Record<LudoColor, readonly LudoGridCoord[]> 
       { col: 6, row: 7 },
     ],
     green: [
-      { col: 7, row: 1 },
-      { col: 7, row: 2 },
-      { col: 7, row: 3 },
-      { col: 7, row: 4 },
-      { col: 7, row: 5 },
-      { col: 7, row: 6 },
-    ],
-    blue: [
-      { col: 13, row: 7 },
-      { col: 12, row: 7 },
-      { col: 11, row: 7 },
-      { col: 10, row: 7 },
-      { col: 9, row: 7 },
-      { col: 8, row: 7 },
+      { col: 7, row: 13 },
+      { col: 7, row: 12 },
+      { col: 7, row: 11 },
+      { col: 7, row: 10 },
+      { col: 7, row: 9 },
+      { col: 7, row: 8 },
     ],
   };
 
 /**
- * 4 horse slot positions (fractional grid coordinates) inside each 6x6 corner paddock.
+ * 4 horse slot positions (fractional grid coordinates) centered symmetrically
+ * inside each 6x6 circular corner paddock (Blue TL, Yellow BL, Green BR, Red TR).
  */
 export const LUDO_STABLE_SLOTS: Record<LudoColor, readonly LudoGridCoord[]> = {
-  red: [
-    { col: 1.75, row: 10.75 },
-    { col: 3.75, row: 10.75 },
-    { col: 1.75, row: 12.75 },
-    { col: 3.75, row: 12.75 },
+  blue: [
+    { col: 1.5, row: 1.75 },
+    { col: 3.5, row: 1.75 },
+    { col: 1.5, row: 3.65 },
+    { col: 3.5, row: 3.65 },
   ],
   yellow: [
-    { col: 1.75, row: 1.75 },
-    { col: 3.75, row: 1.75 },
-    { col: 1.75, row: 3.75 },
-    { col: 3.75, row: 3.75 },
+    { col: 1.5, row: 10.75 },
+    { col: 3.5, row: 10.75 },
+    { col: 1.5, row: 12.65 },
+    { col: 3.5, row: 12.65 },
   ],
   green: [
-    { col: 10.75, row: 1.75 },
-    { col: 12.75, row: 1.75 },
-    { col: 10.75, row: 3.75 },
-    { col: 12.75, row: 3.75 },
+    { col: 10.5, row: 10.75 },
+    { col: 12.5, row: 10.75 },
+    { col: 10.5, row: 12.65 },
+    { col: 12.5, row: 12.65 },
   ],
-  blue: [
-    { col: 10.75, row: 10.75 },
-    { col: 12.75, row: 10.75 },
-    { col: 10.75, row: 12.75 },
-    { col: 12.75, row: 12.75 },
+  red: [
+    { col: 10.5, row: 1.75 },
+    { col: 12.5, row: 1.75 },
+    { col: 10.5, row: 3.65 },
+    { col: 12.5, row: 3.65 },
   ],
 };
 
@@ -374,8 +389,8 @@ export const LUDO_PADDOCK_BOUNDS: Record<
   LudoColor,
   { col: number; row: number; size: number }
 > = {
-  red: { col: 0, row: 9, size: 6 },
-  yellow: { col: 0, row: 0, size: 6 },
-  green: { col: 9, row: 0, size: 6 },
-  blue: { col: 9, row: 9, size: 6 },
+  blue: { col: 0, row: 0, size: 6 },
+  yellow: { col: 0, row: 9, size: 6 },
+  green: { col: 9, row: 9, size: 6 },
+  red: { col: 9, row: 0, size: 6 },
 };

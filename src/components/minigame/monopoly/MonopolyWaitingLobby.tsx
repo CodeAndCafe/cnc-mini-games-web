@@ -117,7 +117,7 @@ export function MonopolyWaitingLobby({
           </div>
 
           {/* Room Code Pill */}
-          <div className="flex flex-col items-stretch gap-2 rounded-2xl border border-amber-400/45 bg-slate-950/60 p-4 text-center backdrop-blur-sm sm:min-w-[230px]">
+          <div className="flex flex-col items-stretch gap-2 rounded-2xl border border-amber-400/45 bg-slate-950/75 p-4 text-center sm:min-w-[230px]">
             <span className="text-[11px] font-semibold uppercase tracking-widest text-amber-300">
               Mã Phòng Tham Gia
             </span>

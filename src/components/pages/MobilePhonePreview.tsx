@@ -16,6 +16,8 @@ import React from 'react';
 import { useTranslation } from '@/lib/i18n/engine';
 import { MINIGAME_BY_SLUG, MINIGAME_CATALOG } from '@/lib/minigame/registry';
 
+import BrandLogo from '@/components/brand/BrandLogo';
+
 export type PreviewTabId = 'hub' | 'monopoly' | 'gunny' | 'cards';
 
 export default function MobilePhonePreview({
@@ -223,11 +225,9 @@ export default function MobilePhonePreview({
     <div className="flex h-full flex-col justify-between p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1 shadow-sm">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-emerald-600 text-white">
-            <Gamepad2 className="h-3 w-3" aria-hidden="true" />
-          </span>
+          <BrandLogo variant="mark" size="sm" className="h-5 w-5" />
           <span className="text-[10.5px] font-black text-[var(--ink-primary)]">
-            Mini-Games
+            Code &amp; Cafe
           </span>
         </div>
         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-[9.5px] font-extrabold text-emerald-700 dark:text-emerald-300">

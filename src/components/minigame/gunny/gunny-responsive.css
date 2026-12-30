@@ -1,0 +1,267 @@
+/* =============================================================================
+   Gunny II HD - Above-the-Fold Desktop Fit, Mobile Portrait 4x2 & Widescreen Landscape
+   ============================================================================= */
+
+/* Desktop & Laptop: keep battlefield + power gauge + FIRE button strictly above the fold */
+.gn-canvas-stage {
+  max-height: clamp(250px, calc(100dvh - 295px), 560px);
+}
+
+:root[data-arcade-focus='on'] .gn-shell {
+  max-width: 100%;
+  gap: 6px;
+  padding: 6px;
+}
+
+:root[data-arcade-focus='on'] .gn-canvas-stage {
+  max-height: clamp(300px, calc(100dvh - 215px), 680px);
+}
+
+/* Mobile Portrait (<= 640px): clean 4x2 item grid (>= 44px touch targets) & stacked cockpit */
+@media (max-width: 640px) {
+  .gn-shell {
+    padding: 6px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  .gn-topbar {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .gn-arena-title {
+    font-size: 13px;
+  }
+
+  .gn-wind-gauge {
+    padding: 4px 10px;
+    gap: 6px;
+  }
+
+  .gn-wind-val {
+    font-size: 14px;
+  }
+
+  .gn-item-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .gn-item-btn {
+    min-height: 44px;
+    padding: 3px 4px;
+  }
+
+  .gn-item-label {
+    font-size: 11px;
+  }
+
+  .gn-cockpit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .gn-gauges {
+    order: 1;
+  }
+
+  .gn-cockpit-cluster {
+    order: 2;
+    justify-content: space-between;
+  }
+
+  .gn-fire-cluster {
+    order: 3;
+    justify-content: space-between;
+  }
+
+  .gn-fire-btn {
+    flex: 1;
+    min-height: 54px;
+  }
+
+  .gn-pow-orb {
+    width: 54px;
+    height: 54px;
+  }
+
+  .gn-skip-btn {
+    min-height: 54px;
+  }
+}
+
+/* Mobile Landscape (e.g. 844x390, 640x360): Widescreen Battlefield (~74% height) + 1-row sleek cockpit */
+@media (orientation: landscape) and (max-height: 540px) {
+  .gn-shell {
+    max-width: 100%;
+    padding: 4px 6px;
+    gap: 4px;
+    border-radius: 12px;
+  }
+
+  .gn-topbar {
+    padding: 3px 8px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+
+  .gn-topbar-row {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .gn-arena-meta,
+  .gn-ctb-strip,
+  .gn-canvas-hint,
+  .gn-console-ticker {
+    display: none;
+  }
+
+  .gn-arena-title {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gn-wind-gauge {
+    padding: 2px 10px;
+    gap: 6px;
+  }
+
+  .gn-wind-val {
+    font-size: 13px;
+  }
+
+  .gn-timer-pill {
+    height: 30px;
+    min-width: 36px;
+    font-size: 12px;
+  }
+
+  .gn-icon-btn {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .gn-canvas-stage {
+    aspect-ratio: auto;
+    height: clamp(190px, calc(100dvh - 122px), 340px);
+    max-height: calc(100dvh - 122px);
+  }
+
+  .gn-console {
+    padding: 4px 8px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+
+  .gn-item-row {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    scrollbar-width: none;
+  }
+
+  .gn-item-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gn-item-btn {
+    flex: 0 0 auto;
+    min-width: 58px;
+    min-height: 32px;
+    padding: 2px 6px;
+  }
+
+  .gn-item-key,
+  .gn-item-meta {
+    display: none;
+  }
+
+  .gn-item-label {
+    font-size: 10.5px;
+  }
+
+  .gn-cockpit {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-top: 0;
+  }
+
+  .gn-cockpit-cluster {
+    order: 1;
+    gap: 6px;
+  }
+
+  .gn-gauges {
+    order: 2;
+    gap: 3px;
+  }
+
+  .gn-fire-cluster {
+    order: 3;
+    gap: 5px;
+  }
+
+  .gn-angle-dial {
+    width: 48px;
+    height: 48px;
+    border-width: 2px;
+  }
+
+  .gn-angle-num {
+    font-size: 13px;
+  }
+
+  .gn-angle-range,
+  .gn-power-head {
+    display: none;
+  }
+
+  .gn-dpad {
+    gap: 2px;
+  }
+
+  .gn-dpad-mid {
+    gap: 12px;
+  }
+
+  .gn-ctrl-btn {
+    min-width: 34px;
+    min-height: 30px;
+    border-radius: 8px;
+  }
+
+  .gn-power-track {
+    height: 22px;
+  }
+
+  .gn-energy-track {
+    height: 7px;
+  }
+
+  .gn-pow-orb {
+    width: 46px;
+    height: 46px;
+  }
+
+  .gn-fire-btn {
+    min-width: 78px;
+    min-height: 46px;
+    padding: 3px 8px;
+  }
+
+  .gn-fire-btn span {
+    font-size: 15px;
+  }
+
+  .gn-skip-btn {
+    min-width: 42px;
+    min-height: 46px;
+    font-size: 10px;
+  }
+}

@@ -41,11 +41,11 @@ export function BomberTouchControls({
   });
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/25 bg-slate-900/80 px-4 py-3 text-white lg:hidden">
+    <div className="bomber-touch-wrap mt-2 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/25 bg-slate-900/90 px-4 py-3 text-white lg:hidden">
       <div
         role="group"
         aria-label="Phím di chuyển cảm ứng"
-        className="grid grid-cols-3 gap-1.5"
+        className="bomber-pad-left grid grid-cols-3 gap-1.5"
       >
         <div />
         <button
@@ -83,7 +83,7 @@ export function BomberTouchControls({
         </button>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="bomber-pad-right flex items-center gap-2.5">
         {hasThrow ? (
           <button
             type="button"

@@ -83,16 +83,21 @@ describe('Ludo HD Board Geometry, Themes & Seat Colors', () => {
       }
     }
 
-    // 2P uses opposite corners red + green
+    // Canonical Vietnamese CCW 2P uses diagonally opposite corners Red (TR) + Yellow (BL)
     const g2 = makeClassic(2, 10);
     assert.deepEqual(
       g2.players.map((p) => p.color),
-      ['red', 'green'],
+      ['red', 'yellow'],
     );
     const g3 = makeClassic(3, 11);
     assert.deepEqual(
       g3.players.map((p) => p.color),
-      ['red', 'yellow', 'green'],
+      ['red', 'blue', 'yellow'],
+    );
+    const g4 = makeClassic(4, 12);
+    assert.deepEqual(
+      g4.players.map((p) => p.color),
+      ['red', 'blue', 'yellow', 'green'],
     );
   });
 });
@@ -168,81 +173,114 @@ describe('Ludo HD Vietnamese 2-Dice & Turbo 1-Dice Rules', () => {
     assert.ok(state.lastEvents.some((e) => e.type === 'triple_double_bust'));
   });
 
-  it('enforces strict blocking, capture knockback, safe stars, and descending crown lock 6->5->4->3 to win', () => {
+  it('enforces Pass-Through Sweep Kick (single & multi-kick), Safe Star/Shield protection, own-horse pass-through, strict home ladder, and crown lock 6->5->4->3', () => {
     const state = makeClassic(2, 303);
     const red = state.players[0];
-    const green = state.players[1];
+    const yellow = state.players[1];
 
-    // Place red horse 0 at track 2, green horse 0 blocking at track 4
+    // Place red horse 0 at track 1, yellow horse 0 at 3, yellow horse 1 at 5 -> rolling 5 sweeps BOTH!
     red.horses[0].location = 'track';
-    red.horses[0].trackPos = 2;
-    red.horses[0].stepsFromStart = 2;
-    green.horses[0].location = 'track';
-    green.horses[0].trackPos = 4;
-    green.horses[0].stepsFromStart = 32;
+    red.horses[0].trackPos = 1;
+    red.horses[0].stepsFromStart = 1;
+    yellow.horses[0].location = 'track';
+    yellow.horses[0].trackPos = 3;
+    yellow.horses[0].stepsFromStart = 31;
+    yellow.horses[1].location = 'track';
+    yellow.horses[1].trackPos = 5;
+    yellow.horses[1].stepsFromStart = 33;
 
-    // Roll 5 -> jumping from 2 to 7 over green at 4 is BLOCKED!
-    state.dice = [5];
-    state.usedDiceIndices = [];
-    const blockedMoves = computeLegalMoves(state, 0);
-    assert.equal(blockedMoves.length, 0, 'Cannot jump over opponent horse at track 4');
-
-    // Roll 2 -> landing directly on green at track 4 CAPTURES green!
-    rollLudoDice(state, 'p1', [2, 5]);
-    const capMove = state.legalMoves.find(
-      (m) => m.actionType === 'move_die' && m.dieValue === 2 && m.willCapture,
+    rollLudoDice(state, 'p1', [5, 2]);
+    const sweepMove = state.legalMoves.find(
+      (m) => m.actionType === 'move_die' && m.dieValue === 5 && m.willCapture,
     );
-    assert.ok(capMove);
-    applyLudoMove(state, 'p1', capMove.id);
-    assert.equal(green.horses[0].location, 'stable');
-    assert.equal(red.captures, 1);
-    assert.equal(green.timesCaptured, 1);
-    assert.ok(state.lastEvents.some((e) => e.type === 'horse_capture'));
+    assert.ok(sweepMove, 'Passing through opponents at 3 and 5 must be legal and kick both');
+    assert.equal(sweepMove.captureTargets?.length, 2);
+    assert.equal(sweepMove.captureTargets?.[0].trackPos, 3);
+    assert.equal(sweepMove.captureTargets?.[1].trackPos, 5);
+    assert.equal(sweepMove.targetTrack, 6);
 
-    // Safe star protection at track 6: co-occupancy allowed, NEVER captures green on Safe Star!
-    green.horses[1].location = 'track';
-    green.horses[1].trackPos = LUDO_SAFE_TILES[0];
-    green.horses[1].stepsFromStart = 34;
+    applyLudoMove(state, 'p1', sweepMove.id);
+    assert.equal(red.horses[0].trackPos, 6);
+    assert.equal(yellow.horses[0].location, 'stable', 'Intermediate opponent at 3 must be kicked');
+    assert.equal(yellow.horses[1].location, 'stable', 'Intermediate opponent at 5 must be kicked');
+    assert.equal(red.captures, 2);
+    assert.equal(yellow.timesCaptured, 2);
+    assert.equal(
+      state.lastEvents.filter((e) => e.type === 'horse_capture').length,
+      2,
+    );
+
+    // Safe Star protection on pass-through: passing over yellow on Safe Star 6 does NOT kick yellow!
+    yellow.horses[2].location = 'track';
+    yellow.horses[2].trackPos = LUDO_SAFE_TILES[0]; // 6
+    yellow.horses[2].stepsFromStart = 34;
     red.horses[0].trackPos = 4;
     red.horses[0].stepsFromStart = 4;
     state.phase = 'waiting_move';
     state.currentTurnIndex = 0;
     state.currentPlayerId = 'p1';
-    state.dice = [2];
+    state.dice = [4];
     state.usedDiceIndices = [];
-    const safeMoves = computeLegalMoves(state, 0);
-    assert.equal(safeMoves.length, 1, 'Safe Star tile 6 allows peaceful co-occupancy');
-    assert.equal(
-      safeMoves[0].willCapture,
-      false,
-      'Cannot capture opponent standing on Safe Star tile 6',
-    );
-    state.legalMoves = safeMoves;
-    applyLudoMove(state, 'p1', safeMoves[0].id);
-    assert.equal(green.horses[1].location, 'track', 'Opponent stays safely on Safe Star');
-    assert.equal(red.horses[0].trackPos, LUDO_SAFE_TILES[0], 'Red peacefully shares Safe Star');
-    assert.equal(red.captures, 1, 'Capture count does not increase on Safe Star');
+    const passSafe = computeLegalMoves(state, 0);
+    assert.equal(passSafe.length, 1);
+    assert.equal(passSafe[0].willCapture, false, 'Safe Star opponent is untouched when passed over');
+    state.legalMoves = passSafe;
+    applyLudoMove(state, 'p1', passSafe[0].id);
+    assert.equal(yellow.horses[2].location, 'track');
+    assert.equal(red.horses[0].trackPos, 8);
+    assert.equal(red.captures, 2);
 
-    // Shielded opponent on non-safe track tile cannot be captured
-    green.horses[2].location = 'track';
-    green.horses[2].trackPos = 8;
-    green.horses[2].stepsFromStart = 36;
-    green.horses[2].shielded = true;
+    // Shielded opponent: passed over safely on intermediate cell, blocked on direct landing!
+    yellow.horses[3].location = 'track';
+    yellow.horses[3].trackPos = 10;
+    yellow.horses[3].stepsFromStart = 38;
+    yellow.horses[3].shielded = true;
     state.phase = 'waiting_move';
     state.currentTurnIndex = 0;
     state.currentPlayerId = 'p1';
-    state.dice = [2];
+    state.dice = [2]; // direct landing on shielded 10 -> blocked!
     state.usedDiceIndices = [];
     assert.equal(
       computeLegalMoves(state, 0).length,
       0,
-      'Cannot capture shielded opponent on non-safe track tile',
+      'Cannot land directly on shielded opponent on non-safe track tile',
+    );
+    state.dice = [4]; // passing through shielded 10 to 12 -> allowed, shield stays intact!
+    const passShield = computeLegalMoves(state, 0);
+    assert.equal(passShield.length, 1);
+    assert.equal(passShield[0].willCapture, false);
+    state.legalMoves = passShield;
+    applyLudoMove(state, 'p1', passShield[0].id);
+    assert.equal(yellow.horses[3].location, 'track');
+    assert.equal(red.horses[0].trackPos, 12);
+
+    // Own horse on outer track: pass-through allowed, stacking on final cell blocked!
+    red.horses[1].location = 'track';
+    red.horses[1].trackPos = 14;
+    red.horses[1].stepsFromStart = 14;
+    state.phase = 'waiting_move';
+    state.currentTurnIndex = 0;
+    state.currentPlayerId = 'p1';
+    state.dice = [2]; // horse 0 (12->14) blocked by own horse 1, horse 1 (14->16) allowed
+    state.usedDiceIndices = [];
+    const ownBlockMoves = computeLegalMoves(state, 0);
+    assert.equal(
+      ownBlockMoves.some((m) => m.horseIndex === 0),
+      false,
+      'Cannot land on own horse at track 14',
+    );
+    state.dice = [4]; // horse 0 (12->16) passes cleanly over own horse at 14!
+    const ownPassMoves = computeLegalMoves(state, 0);
+    assert.equal(
+      ownPassMoves.some((m) => m.horseIndex === 0 && m.targetTrack === 16),
+      true,
+      'Own horse on intermediate track cell can be passed over cleanly',
     );
 
-    // Descending crown lock 6 -> 5 -> 4 -> 3 wins the match!
+    // Entering Home Ladder sweeps opponent sitting on gate (55) AND descending crown lock 6->5->4->3 wins!
     const winState = makeClassic(2, 404);
     const p = winState.players[0];
-    // Lock horses 0, 1, 2 on ranks 6, 5, 4 already
+    const opp = winState.players[1];
     [6, 5, 4].forEach((rk, i) => {
       p.horses[i].location = 'home';
       p.horses[i].homeRank = rk;
@@ -251,17 +289,21 @@ describe('Ludo HD Vietnamese 2-Dice & Turbo 1-Dice Rules', () => {
     p.horsesFinished = 3;
     assert.equal(getNextCrownTarget(p), 3);
 
-    // Horse 3 sits on home gate (stepsFromStart = 55, trackPos = 55)
     p.horses[3].location = 'track';
-    p.horses[3].trackPos = 55;
-    p.horses[3].stepsFromStart = 55;
+    p.horses[3].trackPos = 54;
+    p.horses[3].stepsFromStart = 54;
+    opp.horses[0].location = 'track';
+    opp.horses[0].trackPos = 55; // sitting right on Red's entry gate!
+    opp.horses[0].stepsFromStart = 27;
 
-    rollLudoDice(winState, 'p1', [3, 2]);
+    rollLudoDice(winState, 'p1', [4, 2]);
     const winMove = winState.legalMoves.find(
       (m) => m.horseIndex === 3 && m.targetHomeRank === 3 && m.willCrown,
     );
-    assert.ok(winMove, 'Rolling 3 at home gate must offer crown-locking win move onto rank 3');
+    assert.ok(winMove, 'Rolling 4 from 54 must sweep opponent on gate 55 and crown rank 3');
+    assert.equal(winMove.willCapture, true);
     applyLudoMove(winState, 'p1', winMove.id);
+    assert.equal(opp.horses[0].location, 'stable', 'Opponent on entry gate 55 is swept during home entry');
     assert.equal(winState.phase, 'finished');
     assert.equal(winState.winnerId, 'p1');
     assert.equal(p.horsesFinished, 4);
@@ -307,21 +349,30 @@ describe('Ludo HD Vietnamese 2-Dice & Turbo 1-Dice Rules', () => {
     applyLudoMove(state, 'p1', state.legalMoves[0].id);
     assert.ok(state.lastEvents.some((e) => e.type === 'tile_lucky'));
 
-    // AI Bot prioritizes crowning / capturing move cleanly
+    // AI Bot prioritizes multi-kick sweep cleanly over single/normal moves
     const aiState = makeClassic(2, 606);
     const bot = aiState.players[1];
     bot.horses[0].location = 'track';
     bot.horses[0].trackPos = 28;
     bot.horses[0].stepsFromStart = 0;
+    bot.horses[1].location = 'track';
+    bot.horses[1].trackPos = 40;
+    bot.horses[1].stepsFromStart = 12;
     aiState.players[0].horses[0].location = 'track';
-    aiState.players[0].horses[0].trackPos = 31;
-    aiState.players[0].horses[0].stepsFromStart = 31;
+    aiState.players[0].horses[0].trackPos = 30;
+    aiState.players[0].horses[0].stepsFromStart = 30;
+    aiState.players[0].horses[1].location = 'track';
+    aiState.players[0].horses[1].trackPos = 32;
+    aiState.players[0].horses[1].stepsFromStart = 32;
     aiState.currentTurnIndex = 1;
     aiState.currentPlayerId = bot.id;
     aiState.currentColor = bot.color;
-    rollLudoDice(aiState, bot.id, [3, 4]);
+    rollLudoDice(aiState, bot.id, [5, 2]);
     const pick = chooseLudoBotMove(aiState, 1, 'hard');
-    assert.ok(pick && pick.willCapture, 'Hard AI must prioritize capturing opponent horse');
+    assert.ok(
+      pick && pick.willCapture && (pick.captureTargets?.length ?? 0) === 2,
+      'Hard AI must prioritize 2x pass-through sweep kick over non-capture move',
+    );
   });
 });
 
@@ -372,6 +423,10 @@ describe('Ludo HD Go Wire Parity & Headless Purity Invariants', () => {
           willCapture: true,
           captureSeat: 'green',
           captureHorse: 1,
+          captureTargets: [
+            { trackPos: 13, seatColor: 'blue', horseIndex: 0 },
+            { trackPos: 14, seatColor: 'green', horseIndex: 1 },
+          ],
           willCrown: false,
           targetTrack: 14,
           targetHomeRank: 0,
@@ -397,6 +452,8 @@ describe('Ludo HD Go Wire Parity & Headless Purity Invariants', () => {
     assert.deepEqual(normalized.usedDiceIndices, [0]);
     assert.equal(normalized.pendingBonusTurn, true);
     assert.equal(normalized.legalMoves[0].captureColor, 'green');
+    assert.equal(normalized.legalMoves[0].captureTargets?.length, 2);
+    assert.equal(normalized.legalMoves[0].captureTargets?.[0].trackPos, 13);
     assert.equal(normalized.legalMoves[0].path[1].index, 14);
     assert.equal(normalized.lastEvents[0].targetColor, 'green');
     assert.equal(normalized.lastEvents[0].fromTrack, 14);
@@ -499,7 +556,7 @@ describe('Ludo HD Go Wire Parity & Headless Purity Invariants', () => {
     assert.equal(turbo.currentTurnIndex, 1, '3rd consecutive 6 in turbo_arcade must forfeit turn');
     assert.ok(turbo.lastEvents.some((e) => e.type === 'triple_double_bust'));
 
-    // 4b. Turbo Boost (+3) stops immediately upon landing on an unshielded opponent and captures them!
+    // 4b. Turbo Boost (+3) sweeps & kicks EVERY opponent along all 3 boosted steps!
     const boostState = createLudoMatch({
       mode: 'turbo_arcade',
       boardTheme: 'neon_arcade',
@@ -510,20 +567,24 @@ describe('Ludo HD Go Wire Parity & Headless Purity Invariants', () => {
       seed: 910,
     });
     const red = boostState.players[0];
-    const green = boostState.players[1];
+    const yellow = boostState.players[1];
     red.horses[0].location = 'track';
     red.horses[0].trackPos = 1;
     red.horses[0].stepsFromStart = 1;
-    // Place opponent on track 5 (1 tile past Boost tile 4) -> Boost +3 must stop at 5 & capture!
-    green.horses[0].location = 'track';
-    green.horses[0].trackPos = 5;
-    green.horses[0].stepsFromStart = 33;
+    // Place opponents on track 5 and track 7 -> Boost +3 from 4 sweeps 5 and 7!
+    yellow.horses[0].location = 'track';
+    yellow.horses[0].trackPos = 5;
+    yellow.horses[0].stepsFromStart = 33;
+    yellow.horses[1].location = 'track';
+    yellow.horses[1].trackPos = 7;
+    yellow.horses[1].stepsFromStart = 35;
 
-    rollLudoDice(boostState, 'p1', [3]); // lands on Boost tile 4 -> slides +1 to 5 and captures!
+    rollLudoDice(boostState, 'p1', [3]); // lands on Boost tile 4 -> sweeps +3 to 7, kicking both 5 and 7!
     applyLudoMove(boostState, 'p1', boostState.legalMoves[0].id);
-    assert.equal(red.horses[0].trackPos, 5, 'Boost slide stops on opponent cell 5 instead of overshooting');
-    assert.equal(green.horses[0].location, 'stable', 'Opponent at 5 is captured by Boost slide');
-    assert.equal(red.captures, 1);
+    assert.equal(red.horses[0].trackPos, 7, 'Boost +3 sweeps through 5 and lands on 7');
+    assert.equal(yellow.horses[0].location, 'stable', 'Intermediate opponent at 5 is swept by Boost');
+    assert.equal(yellow.horses[1].location, 'stable', 'Final opponent at 7 is swept by Boost');
+    assert.equal(red.captures, 2);
 
     // 4c. Capturing a tile occupied by multiple unshielded opponents captures all of them
     const multiCap = makeClassic(3, 911);
@@ -615,6 +676,49 @@ describe('Ludo HD Go Wire Parity & Headless Purity Invariants', () => {
     timeline.enqueueEvents([normalized.lastEvents[6]], fx, false);
     assert.equal(timeline.isBusy, true);
     assert.ok(timeline.horseOverrides.has('red:0'));
+
+    // Pass-Through Sweep Kick step-by-step animation triggers victim knockback
+    // right when the galloping horse crosses their track cell!
+    const sweepTl = new LudoAnimationTimeline();
+    const sweepFx = new LudoParticleSystem();
+    sweepTl.enqueueEvents(
+      [
+        {
+          seq: 10,
+          type: 'horse_hop',
+          playerId: 'p1',
+          color: 'red',
+          horseIndex: 0,
+          fromTrack: 1,
+          toTrack: 4,
+          path: [
+            { zone: 'track', index: 2 },
+            { zone: 'track', index: 3 },
+            { zone: 'track', index: 4 },
+          ],
+        },
+        {
+          seq: 11,
+          type: 'horse_capture',
+          playerId: 'p1',
+          color: 'red',
+          horseIndex: 0,
+          targetColor: 'yellow',
+          targetHorseIndex: 0,
+          fromTrack: 2,
+          path: [{ zone: 'track', index: 2 }],
+        },
+      ],
+      sweepFx,
+      false,
+    );
+    // Victim is initially held at track 2 until horse reaches step 0 end
+    assert.ok(sweepTl.horseOverrides.has('yellow:0'));
+    assert.equal(sweepFx.shockwaves.length, 0);
+    // Step past segment 0 (0.18s) -> horse reaches track 2 -> impact burst fires!
+    sweepTl.update(0.2, 1, sweepFx);
+    assert.ok(sweepFx.shockwaves.length > 0, 'Sweep capture burst fires right when crossing track 2');
+    assert.ok(sweepTl.isBusy, 'Attacker continues galloping while victim flies back concurrently');
 
     // Online controller consumes opponent lastEmote from server snapshot
     const snap = normalizeLudoRoomSnapshot({

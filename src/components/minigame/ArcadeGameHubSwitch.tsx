@@ -154,6 +154,8 @@ export function ArcadeGameHubSwitch({
         {...sharedProps}
         selectedTheme={ludo.ludoTheme}
         onSelectTheme={ludo.setLudoTheme}
+        selectedCameraMode={ludo.ludoCameraMode}
+        onSelectCameraMode={ludo.setLudoCameraMode}
         onLaunchSolo={(req) => void ludo.handleLaunchLudoSolo(req)}
         onCreateOnlineRoom={(req) =>
           void ludo.handleCreateLudoOnlineRoom(req)

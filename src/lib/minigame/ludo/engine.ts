@@ -244,31 +244,36 @@ function applyTurboBoostSteps(
 ): void {
   if (horse.location !== 'track' || extraSteps <= 0) return;
 
-  const fromTrack = horse.trackPos;
-  const path: LudoMovePathStep[] = [];
-  for (let s = 0; s < extraSteps; s += 1) {
-    const nextSteps = horse.stepsFromStart + 1;
-    if (nextSteps >= LUDO_TRACK_LENGTH) break;
-    const nextPos = (horse.trackPos + 1) % LUDO_TRACK_LENGTH;
-    if (hasOwnHorseOnTrack(player, nextPos)) break;
-    const opps = findOpponentHorsesOnTrack(state, player.color, nextPos);
+  // Match Go advanceHorseBonusSteps: find furthest valid final landing distance
+  // d in 1..extraSteps (steps+d < 56, no own horse or shielded non-safe opponent
+  // on final cell), then sweep & kick all unshielded opponents along 1..d!
+  let bestDist = 0;
+  for (let d = extraSteps; d >= 1; d -= 1) {
+    if (horse.stepsFromStart + d >= LUDO_TRACK_LENGTH) continue;
+    const landPos = (horse.trackPos + d) % LUDO_TRACK_LENGTH;
+    if (hasOwnHorseOnTrack(player, landPos)) continue;
+    const opps = findOpponentHorsesOnTrack(state, player.color, landPos);
     if (
       opps.length > 0 &&
-      !isSafeTrackTile(nextPos) &&
+      !isSafeTrackTile(landPos) &&
       opps.some((o) => o.horse.shielded)
     ) {
-      break;
+      continue;
     }
-    horse.stepsFromStart = nextSteps;
-    horse.trackPos = nextPos;
-    path.push({ zone: 'track', index: nextPos });
-    // Stop sliding immediately on landing on an opponent (or Safe Star co-occupant)
-    if (opps.length > 0) break;
+    bestDist = d;
+    break;
   }
-  if (path.length === 0) return;
+  if (bestDist <= 0) return;
 
-  const moved = path.length;
-  player.score += moved * 25;
+  const fromTrack = horse.trackPos;
+  const path: LudoMovePathStep[] = [];
+  for (let s = 1; s <= bestDist; s += 1) {
+    const pos = (fromTrack + s) % LUDO_TRACK_LENGTH;
+    path.push({ zone: 'track', index: pos });
+  }
+  horse.stepsFromStart += bestDist;
+  horse.trackPos = (fromTrack + bestDist) % LUDO_TRACK_LENGTH;
+  player.score += bestDist * 25;
 
   emitEvent(state, {
     type: isBoostTile ? 'tile_boost' : 'horse_hop',
@@ -278,10 +283,15 @@ function applyTurboBoostSteps(
     fromTrack,
     toTrack: horse.trackPos,
     path,
-    text: `TĂNG TỐC +${moved}!`,
+    text: `TĂNG TỐC +${bestDist}!`,
   });
 
-  tryCaptureAtTrack(state, player, horse.horseIndex, horse.trackPos);
+  // Sweep-kick every unshielded opponent on non-Safe-Star cells traversed during boost!
+  for (const step of path) {
+    if (step.zone === 'track') {
+      tryCaptureAtTrack(state, player, horse.horseIndex, step.index);
+    }
+  }
 }
 
 function maybeTriggerTurboSpecialTiles(
@@ -474,7 +484,6 @@ export function applyLudoMove(
   // Execute action
   if (move.actionType === 'deploy') {
     const startPos = LUDO_START_TRACK[player.color];
-    tryCaptureAtTrack(state, player, horse.horseIndex, startPos);
     horse.location = 'track';
     horse.trackPos = startPos;
     horse.stepsFromStart = 0;
@@ -492,8 +501,10 @@ export function applyLudoMove(
       path: move.path,
       text: 'XUẤT CHUỒNG!',
     });
+    tryCaptureAtTrack(state, player, horse.horseIndex, startPos);
   } else if (move.targetHomeRank > 0) {
     const crownTarget = getNextCrownTarget(player);
+    const fromTrack = horse.location === 'track' ? horse.trackPos : undefined;
     horse.location = 'home';
     horse.trackPos = -1;
     horse.stepsFromStart = LUDO_TRACK_LENGTH - 1;
@@ -506,9 +517,17 @@ export function applyLudoMove(
       playerId: player.id,
       color: player.color,
       horseIndex: horse.horseIndex,
+      ...(fromTrack !== undefined && fromTrack >= 0 ? { fromTrack } : {}),
       toHomeRank: move.targetHomeRank,
       path: move.path,
     });
+
+    // Pass-Through Sweep Kick on outer-track steps traversed before entering Home Ladder
+    for (const step of move.path) {
+      if (step.zone === 'track') {
+        tryCaptureAtTrack(state, player, horse.horseIndex, step.index);
+      }
+    }
 
     if (move.targetHomeRank === crownTarget) {
       horse.locked = true;
@@ -527,7 +546,6 @@ export function applyLudoMove(
     }
   } else {
     const fromTrack = horse.trackPos;
-    tryCaptureAtTrack(state, player, horse.horseIndex, move.targetTrack);
     horse.location = 'track';
     horse.trackPos = move.targetTrack;
     horse.stepsFromStart += move.dieValue;
@@ -542,6 +560,13 @@ export function applyLudoMove(
       toTrack: move.targetTrack,
       path: move.path,
     });
+
+    // Pass-Through Sweep Kick: kick every unshielded opponent on traversed track cells!
+    for (const step of move.path) {
+      if (step.zone === 'track') {
+        tryCaptureAtTrack(state, player, horse.horseIndex, step.index);
+      }
+    }
 
     maybeTriggerTurboSpecialTiles(state, player, horse);
   }

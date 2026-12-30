@@ -219,6 +219,7 @@ export function finishGame(
   state.pendingDebtQueue = [];
   state.pendingMortgageTransfers = [];
   state.pendingBuyTileIndex = null;
+  state.activeTrade = null;
   state.pendingJailEntry = null;
   state.pendingTaxChoice = null;
   state.pendingUtilityRoll = false;
@@ -389,6 +390,7 @@ export function advanceToNextTurn(state: MonopolyGameState): void {
   state.canRollAgain = false;
   state.hasRolledThisTurn = false;
   state.pendingBuyTileIndex = null;
+  state.activeTrade = null;
   state.pendingJailEntry = null;
   state.pendingTaxChoice = null;
   state.pendingUtilityRoll = false;

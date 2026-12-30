@@ -1,9 +1,12 @@
 'use client';
 
 import {
+  Box,
   Crown,
   Dices,
   Gauge,
+  Grid2x2,
+  Layers,
   LogOut,
   Palette,
   Smile,
@@ -35,21 +38,27 @@ import {
   LUDO_EMOTES,
   LUDO_THEME_LIST,
 } from '@/lib/minigame/ludo/themes';
-import type {
-  LudoAnimSpeed,
-  LudoGameState,
-  LudoLocalLaunchConfig,
-  LudoRoomSnapshot,
+import {
+  type LudoAnimSpeed,
+  type LudoCameraMode,
+  type LudoGameState,
+  type LudoLocalLaunchConfig,
+  type LudoRoomSnapshot,
+  isValidLudoCameraMode,
+  LUDO_CAMERA_STORAGE_KEY,
 } from '@/lib/minigame/ludo/types';
 import { type GameResultEnvelope, verifyLudoResult } from '@/lib/minigame/verifier';
 
 import { LudoCanvas } from '@/components/minigame/ludo/LudoCanvas';
 import { LudoVictoryModal } from '@/components/minigame/ludo/LudoVictoryModal';
+import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 
 export interface LudoGameShellProps {
   initialState?: LudoGameState;
   initialVerifiedResult?: GameResultEnvelope | null;
   localConfig?: LudoLocalLaunchConfig;
+  cameraMode?: LudoCameraMode;
+  onCameraModeChange?: (mode: LudoCameraMode) => void;
   roomId?: string;
   roomCode?: string;
   myPlayerId?: string;
@@ -71,10 +80,22 @@ const SPEED_OPTIONS: ReadonlyArray<{ val: LudoAnimSpeed; label: string }> = [
   { val: 2, label: '2x Siêu Tốc' },
 ];
 
+const CAMERA_MODE_OPTIONS: ReadonlyArray<{
+  val: LudoCameraMode;
+  label: string;
+  shortLabel: string;
+}> = [
+  { val: '3d', label: '3D Thực Tế', shortLabel: '3D' },
+  { val: '2.5d', label: '2.5D Nghiêng', shortLabel: '2.5D' },
+  { val: '2d', label: '2D Vuông Góc', shortLabel: '2D' },
+];
+
 export default function LudoGameShell({
   initialState,
   initialVerifiedResult,
   localConfig,
+  cameraMode: controlledCameraMode,
+  onCameraModeChange,
   roomId,
   roomCode,
   myPlayerId,
@@ -87,7 +108,44 @@ export default function LudoGameShell({
   onMatchFinished,
 }: LudoGameShellProps) {
   const [muted, setMuted] = useState(false);
+  const [localCameraMode, setLocalCameraMode] = useState<LudoCameraMode>(() => {
+    if (controlledCameraMode) return controlledCameraMode;
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = window.localStorage.getItem(LUDO_CAMERA_STORAGE_KEY);
+        if (isValidLudoCameraMode(stored)) return stored;
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    return '3d';
+  });
+  const [webglFallbackNotice, setWebglFallbackNotice] = useState(false);
   const exitingRef = useRef(false);
+
+  const activeCameraMode = controlledCameraMode ?? localCameraMode;
+
+  const handleSelectCameraMode = useCallback(
+    (next: LudoCameraMode) => {
+      setWebglFallbackNotice(false);
+      setLocalCameraMode(next);
+      onCameraModeChange?.(next);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(LUDO_CAMERA_STORAGE_KEY, next);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    },
+    [onCameraModeChange],
+  );
+
+  const handleWebGLFallback = useCallback(() => {
+    setWebglFallbackNotice(true);
+    setLocalCameraMode('2.5d');
+    onCameraModeChange?.('2.5d');
+  }, [onCameraModeChange]);
 
   const controller = useMemo(
     () =>
@@ -197,7 +255,7 @@ export default function LudoGameShell({
   return (
     <section className="ludo-arena-shell space-y-2.5 p-2.5 text-white sm:p-3.5">
       {/* Compact Top Arena HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/75 px-3 py-2 backdrop-blur-md">
+      <div className="ludo-topbar flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/92 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-xl bg-violet-500 px-2.5 py-1 text-xs font-black text-white">
             <Dices className="h-3.5 w-3.5" aria-hidden="true" />
@@ -233,6 +291,40 @@ export default function LudoGameShell({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            className="flex items-center gap-1 rounded-xl border border-violet-400/35 bg-white/5 p-1"
+            role="group"
+            aria-label="Chế độ đồ họa bàn cờ Cờ Cá Ngựa"
+          >
+            {CAMERA_MODE_OPTIONS.map((opt) => {
+              const selected = activeCameraMode === opt.val;
+              return (
+                <button
+                  key={opt.val}
+                  type="button"
+                  aria-pressed={selected}
+                  title={opt.label}
+                  onClick={() => handleSelectCameraMode(opt.val)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black transition ${
+                    selected
+                      ? 'bg-violet-500 text-white shadow'
+                      : 'text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {opt.val === '3d' ? (
+                    <Box className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : opt.val === '2.5d' ? (
+                    <Layers className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Grid2x2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="hidden xl:inline">{opt.label}</span>
+                  <span className="xl:hidden">{opt.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
             <Gauge className="ml-1 h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
             {SPEED_OPTIONS.map((opt) => (
@@ -250,6 +342,8 @@ export default function LudoGameShell({
               </button>
             ))}
           </div>
+
+          <ArenaFullscreenButton />
 
           <button
             type="button"
@@ -275,20 +369,115 @@ export default function LudoGameShell({
         </div>
       </div>
 
-      {/* Main Responsive Arena Grid: 60fps Board + Tactical Sidebar */}
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12">
-        <div className="relative lg:col-span-8">
+      {/* Centered 3-Column Arena Grid: Players/Theme | CENTER Board | Dice & Moves */}
+      <div className="ludo-arena-grid">
+        <aside className="ludo-left-rail space-y-2.5">
+          {/* 4-Seat Player Progress Roster */}
+          <div className="space-y-2 rounded-2xl border border-white/10 bg-slate-950/80 p-3">
+            <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              Tiến Độ 4 Vương Miện (6 · 5 · 4 · 3)
+            </p>
+            <div className="space-y-1.5">
+              {hud.players.map((p) => {
+                const pal = LUDO_COLOR_PALETTES[p.color];
+                const isTurn = p.id === hud.currentPlayerId && hud.phase !== 'finished';
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                      isTurn
+                        ? 'border-amber-400/75 bg-amber-500/15'
+                        : 'border-white/10 bg-white/5'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full border border-white/60"
+                        style={{ backgroundColor: pal.primary }}
+                      />
+                      <span className="truncate font-extrabold text-white">
+                        {p.displayName}
+                        {p.id === hud.myActorId ? ' (Bạn)' : ''}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 text-[11px]">
+                      <span className="inline-flex items-center gap-0.5 font-black text-amber-300">
+                        <Crown className="h-3 w-3" aria-hidden="true" />
+                        {p.horsesFinished}/4
+                      </span>
+                      <span className="text-rose-300">
+                        Đá: {p.captures}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Theme Switcher & Quick Emotes */}
+          <div className="space-y-2.5 rounded-2xl border border-white/10 bg-slate-950/80 p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold text-slate-300">
+                <Palette className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
+                Chủ đề bàn cờ
+              </span>
+              <div className="flex items-center gap-1.5">
+                {LUDO_THEME_LIST.map((th) => (
+                  <button
+                    key={th.id}
+                    type="button"
+                    title={th.nameVi}
+                    aria-label={`Đổi chủ đề ${th.nameVi}`}
+                    onClick={() => controller.setBoardTheme(th.id)}
+                    className={`h-6 w-6 rounded-full border-2 transition ${
+                      hud.boardTheme === th.id
+                        ? 'scale-110 border-amber-300 ring-2 ring-amber-300/40'
+                        : 'border-white/30 opacity-80 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: th.swatchHex }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
+              <Smile className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              {LUDO_EMOTES.map((em) => (
+                <button
+                  key={em.id}
+                  type="button"
+                  onClick={() => controller.sendEmote(em.id, em.label)}
+                  className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-200 hover:border-amber-400/50 hover:bg-amber-500/20"
+                >
+                  {em.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        <div className="ludo-board-col relative">
           {hud.activeEmote ? (
             <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full border border-amber-300 bg-slate-950/90 px-4 py-1.5 text-xs font-black text-amber-200 shadow-xl">
               {hud.activeEmote.text}
             </div>
           ) : null}
-          <LudoCanvas controller={controller} />
+          {webglFallbackNotice ? (
+            <div className="mb-1.5 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 py-1.5 text-[11px] font-bold text-amber-200">
+              Trình duyệt tạm chưa bật WebGL2, đã tự chuyển sang chế độ 2.5D Nghiêng mượt mà.
+            </div>
+          ) : null}
+          <LudoCanvas
+            controller={controller}
+            cameraMode={activeCameraMode}
+            onWebGLFallback={handleWebGLFallback}
+          />
         </div>
 
-        <aside className="space-y-3 lg:col-span-4">
+        <aside className="ludo-right-rail space-y-3">
           {/* Primary Action Card: Roll Dice & Legal Move Picker */}
-          <div className="space-y-3 rounded-2xl border border-violet-400/35 bg-slate-950/80 p-3.5 shadow-lg">
+          <div className="space-y-3 rounded-2xl border border-violet-400/35 bg-slate-950/85 p-3.5 shadow-lg">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-black uppercase tracking-wider text-violet-200">
                 Bảng Điều Khiển
@@ -390,90 +579,6 @@ export default function LudoGameShell({
                 </div>
               </div>
             ) : null}
-          </div>
-
-          {/* 4-Seat Player Progress Roster */}
-          <div className="space-y-2 rounded-2xl border border-white/10 bg-slate-950/70 p-3">
-            <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Tiến Độ 4 Vương Miện (6 · 5 · 4 · 3)
-            </p>
-            <div className="space-y-1.5">
-              {hud.players.map((p) => {
-                const pal = LUDO_COLOR_PALETTES[p.color];
-                const isTurn = p.id === hud.currentPlayerId && hud.phase !== 'finished';
-                return (
-                  <div
-                    key={p.id}
-                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
-                      isTurn
-                        ? 'border-amber-400/75 bg-amber-500/15'
-                        : 'border-white/10 bg-white/5'
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className="h-3 w-3 shrink-0 rounded-full border border-white/60"
-                        style={{ backgroundColor: pal.primary }}
-                      />
-                      <span className="truncate font-extrabold text-white">
-                        {p.displayName}
-                        {p.id === hud.myActorId ? ' (Bạn)' : ''}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2 text-[11px]">
-                      <span className="inline-flex items-center gap-0.5 font-black text-amber-300">
-                        <Crown className="h-3 w-3" aria-hidden="true" />
-                        {p.horsesFinished}/4
-                      </span>
-                      <span className="text-rose-300">
-                        Đá: {p.captures}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Theme Switcher & Quick Emotes */}
-          <div className="space-y-2.5 rounded-2xl border border-white/10 bg-slate-950/70 p-3 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-bold text-slate-300">
-                <Palette className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
-                Chủ đề bàn cờ
-              </span>
-              <div className="flex items-center gap-1.5">
-                {LUDO_THEME_LIST.map((th) => (
-                  <button
-                    key={th.id}
-                    type="button"
-                    title={th.nameVi}
-                    aria-label={`Đổi chủ đề ${th.nameVi}`}
-                    onClick={() => controller.setBoardTheme(th.id)}
-                    className={`h-6 w-6 rounded-full border-2 transition ${
-                      hud.boardTheme === th.id
-                        ? 'scale-110 border-amber-300 ring-2 ring-amber-300/40'
-                        : 'border-white/30 opacity-80 hover:opacity-100'
-                    }`}
-                    style={{ backgroundColor: th.swatchHex }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
-              <Smile className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-              {LUDO_EMOTES.map((em) => (
-                <button
-                  key={em.id}
-                  type="button"
-                  onClick={() => controller.sendEmote(em.id, em.label)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-bold text-slate-200 hover:border-amber-400/50 hover:bg-amber-500/20"
-                >
-                  {em.label}
-                </button>
-              ))}
-            </div>
           </div>
         </aside>
       </div>

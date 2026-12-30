@@ -70,7 +70,7 @@ export function BauCuaSideWidgets({
       ) : null}
 
       {/* Table Roster (2-8 Players) */}
-      <section className="rounded-2xl border border-amber-400/30 bg-black/45 p-3 backdrop-blur-md">
+      <section className="rounded-2xl border border-amber-400/30 bg-slate-950/80 p-3">
         <div className="mb-2 flex items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-black uppercase tracking-wider text-amber-200">
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -169,7 +169,7 @@ export function BauCuaSideWidgets({
       </section>
 
       {/* Cau Bau Cua: Last 8 Rolls Bead-Road + Hot/Cold % */}
-      <section className="rounded-2xl border border-amber-400/30 bg-black/45 p-3 backdrop-blur-md">
+      <section className="rounded-2xl border border-amber-400/30 bg-slate-950/80 p-3">
         <div className="mb-2 flex items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-black uppercase tracking-wider text-amber-200">
             <History className="h-3.5 w-3.5" aria-hidden="true" />

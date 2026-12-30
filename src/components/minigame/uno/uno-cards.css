@@ -340,9 +340,8 @@
   gap: 8px;
   padding: 10px 12px 6px;
   border-radius: 18px;
-  background: rgba(9, 14, 26, 0.8);
+  background: rgba(9, 14, 26, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
 }
 
 .uno-dock-bar {

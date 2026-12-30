@@ -457,12 +457,36 @@ export function MiniGamePage({
     viewer.mounted,
   ]);
 
+  const inAnyActiveArena = Boolean(
+    inMonopolyArena ||
+      gunny.inGunnyArena ||
+      uno.inUnoArena ||
+      kittens.inKittensArena ||
+      bomber.inBomberArena ||
+      ludo.inLudoArena ||
+      baucua.inBauCuaArena,
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (inAnyActiveArena) {
+      root.dataset.arcadeArena = 'on';
+    } else {
+      delete root.dataset.arcadeArena;
+      delete root.dataset.arcadeFocus;
+    }
+    return () => {
+      delete root.dataset.arcadeArena;
+      delete root.dataset.arcadeFocus;
+    };
+  }, [inAnyActiveArena]);
+
   const resolvedPlayerName = viewer.isAuthenticated
     ? viewer.username || 'Thành viên'
     : guestProfile?.displayName || 'Xạ Thủ Khách';
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-6 sm:py-7">
+    <main className="cnc-arcade-main mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-6 sm:py-7">
       {inMonopolyArena ? (
         <Suspense fallback={<MonopolyArenaSkeleton />}>
           <LazyMonopolyGameShell
@@ -655,6 +679,8 @@ export function MiniGamePage({
             initialState={ludo.activeLudoRoom?.gameState ?? undefined}
             initialVerifiedResult={ludo.activeLudoRoom?.verifiedResult ?? null}
             localConfig={ludo.activeLudoLocal ?? undefined}
+            cameraMode={ludo.ludoCameraMode}
+            onCameraModeChange={ludo.setLudoCameraMode}
             roomId={ludo.activeLudoRoom?.id}
             roomCode={ludo.activeLudoRoom?.roomCode}
             myPlayerId={ludo.ludoMyActorId ?? undefined}

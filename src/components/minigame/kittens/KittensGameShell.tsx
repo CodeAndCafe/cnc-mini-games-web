@@ -64,6 +64,7 @@ import {
 } from '@/components/minigame/kittens/KittensModals';
 import { KittensTableStage } from '@/components/minigame/kittens/KittensTableStage';
 import { useKittensArenaEffects } from '@/components/minigame/kittens/useKittensArenaEffects';
+import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 
 export interface KittensGameShellProps {
   initialState?: KittensMatchState;
@@ -622,6 +623,8 @@ export function KittensGameShell({
             <Timer className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{turnRemainingSec}s</span>
           </span>
+
+          <ArenaFullscreenButton className="ek-top-btn" />
 
           <button
             type="button"

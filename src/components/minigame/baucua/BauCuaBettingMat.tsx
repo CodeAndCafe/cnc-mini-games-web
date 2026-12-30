@@ -104,7 +104,7 @@ export function BauCuaBettingMat({
       ) : null}
 
       {/* 3x2 Illustrated Betting Board */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+      <div className="bc-mat-grid grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
         {BAU_CUA_FACE_LIST.map((spec) => {
           const myStake = me ? me.bets[spec.id] : 0;
           const totalTableStake = state.players.reduce(
@@ -231,7 +231,7 @@ export function BauCuaBettingMat({
       </div>
 
       {/* Bottom Control Dock: Chips, Utility Actions, 3 Tet Charms & Primary CTA */}
-      <div className="space-y-2.5 rounded-2xl border border-amber-400/35 bg-black/45 p-3 backdrop-blur-md">
+      <div className="bc-bet-dock space-y-2.5 rounded-2xl border border-amber-400/35 bg-slate-950/85 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Chip Denominations */}
           <div

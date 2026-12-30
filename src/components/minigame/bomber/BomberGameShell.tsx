@@ -48,6 +48,7 @@ import { BomberEasterEggCodex } from '@/components/minigame/bomber/BomberEasterE
 import { BomberTouchControls } from '@/components/minigame/bomber/BomberTouchControls';
 import { BomberVictoryModal } from '@/components/minigame/bomber/BomberVictoryModal';
 import { useBomberKeyboard } from '@/components/minigame/bomber/useBomberKeyboard';
+import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 
 export interface BomberGameShellProps {
   initialState?: BomberGameState;
@@ -176,7 +177,7 @@ export default function BomberGameShell({
   return (
     <section className="bomber-arena-shell space-y-2.5 p-2.5 text-white sm:p-3.5">
       {/* Top HUD Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/75 px-3 py-2 backdrop-blur-md">
+      <div className="bomber-topbar flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/92 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-2.5 py-1 text-xs font-black text-slate-950">
             <Bomb className="h-3.5 w-3.5" aria-hidden="true" />
@@ -231,6 +232,7 @@ export default function BomberGameShell({
               {eggProgress.unlocked.length}/{BOMBER_EASTER_EGGS.length}
             </span>
           </button>
+          <ArenaFullscreenButton />
           <button
             type="button"
             onClick={handleToggleMute}
@@ -288,32 +290,43 @@ export default function BomberGameShell({
         </div>
       ) : null}
 
-      {/* Arena Canvas + Easter Egg Toast */}
-      <div className="relative">
-        {hud.lastEggToast ? (
-          <div className="bomber-egg-toast pointer-events-none absolute left-1/2 top-3 z-20 flex items-center gap-2 rounded-2xl border border-amber-300 bg-slate-950/90 px-4 py-2 text-xs font-black text-amber-200 shadow-2xl">
-            <Sparkles className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-            <span>
-              EASTER EGG: {hud.lastEggToast.titleVi} · {hud.lastEggToast.text}
-            </span>
-          </div>
-        ) : null}
+      {/* Arena Canvas + Responsive Handheld Touch Controls */}
+      <div className="bomber-play-stage">
+        <div className="bomber-stage-col">
+          {hud.lastEggToast ? (
+            <div className="bomber-egg-toast pointer-events-none absolute left-1/2 top-3 z-20 flex items-center gap-2 rounded-2xl border border-amber-300 bg-slate-950/90 px-4 py-2 text-xs font-black text-amber-200 shadow-2xl">
+              <Sparkles className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <span>
+                EASTER EGG: {hud.lastEggToast.titleVi} · {hud.lastEggToast.text}
+              </span>
+            </div>
+          ) : null}
 
-        <BomberCanvas controller={controller} />
+          <BomberCanvas controller={controller} />
 
-        {hud.phase === 'paused' ? (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-2xl bg-slate-950/75 backdrop-blur-sm">
-            <p className="text-2xl font-black text-amber-300">TẠM DỪNG</p>
-            <button
-              type="button"
-              onClick={() => controller.togglePause()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-500 px-6 text-sm font-black text-slate-950"
-            >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              <span>Tiếp Tục Chiến Đấu</span>
-            </button>
-          </div>
-        ) : null}
+          {hud.phase === 'paused' ? (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-2xl bg-slate-950/85">
+              <p className="text-2xl font-black text-amber-300">TẠM DỪNG</p>
+              <button
+                type="button"
+                onClick={() => controller.togglePause()}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-500 px-6 text-sm font-black text-slate-950"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                <span>Tiếp Tục Chiến Đấu</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <BomberTouchControls
+          hasThrow={Boolean(me?.hasThrow)}
+          hasRemote={Boolean(me?.hasRemote)}
+          onDirectionChange={(d) => controller.setMoveDirection(d)}
+          onPlantBomb={() => controller.requestPlantBomb()}
+          onThrowBomb={() => controller.requestThrowBomb()}
+          onDetonateRemote={() => controller.requestDetonateRemote()}
+        />
       </div>
 
       {/* Desktop Controls Strip */}
@@ -331,15 +344,6 @@ export default function BomberGameShell({
             : `Chiến binh sống sót: ${hud.alivePlayers}`}
         </span>
       </div>
-
-      <BomberTouchControls
-        hasThrow={Boolean(me?.hasThrow)}
-        hasRemote={Boolean(me?.hasRemote)}
-        onDirectionChange={(d) => controller.setMoveDirection(d)}
-        onPlantBomb={() => controller.requestPlantBomb()}
-        onThrowBomb={() => controller.requestThrowBomb()}
-        onDetonateRemote={() => controller.requestDetonateRemote()}
-      />
 
       <BomberEasterEggCodex
         open={codexOpen}

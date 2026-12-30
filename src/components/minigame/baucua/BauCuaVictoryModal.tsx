@@ -55,7 +55,7 @@ export function BauCuaVictoryModal({
       : 'TRẬN BẦU CUA KẾT THÚC!';
 
   return createPortal(
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/85 p-4">
       <div
         ref={dialogRef}
         role="dialog"

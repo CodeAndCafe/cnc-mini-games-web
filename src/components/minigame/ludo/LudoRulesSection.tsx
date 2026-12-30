@@ -23,9 +23,10 @@ export function LudoRulesSection() {
           Luật Cổ Điển Việt Nam 2 Xúc Xắc & Siêu Tốc Turbo Arcade
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-violet-100/90">
-          Nắm vững toàn bộ quy tắc Cờ Cá Ngựa Việt Nam trên đường đua 56 ô: tung
-          Đôi hoặc 1-6 để xuất chuồng, chặn đường chuẩn xác, đá bay ngựa đối thủ
-          và khóa trọn 4 vương miện bậc 6-5-4-3 để vô địch!
+          Nắm vững toàn bộ quy tắc Cờ Cá Ngựa Việt Nam chuẩn ngược chiều kim
+          đồng hồ trên đường đua 56 ô: tung Đôi hoặc 1-6 để xuất chuồng, đi
+          ngang qua đối thủ trên đường chạy đá thẳng về chuồng và khóa trọn 4
+          vương miện bậc 6-5-4-3 để vô địch!
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -33,11 +34,11 @@ export function LudoRulesSection() {
             { k: 'Tung / Đi nhanh', v: 'Phím Space' },
             { k: 'Chọn quân ngựa', v: 'Phím 1 - 4 hoặc Click' },
             { k: 'Chuyển nước đi', v: 'Phím Tab' },
-            { k: 'Âm thanh', v: 'Phím M (Bật / Tắt)' },
+            { k: 'Đồ họa 3D/2.5D/2D', v: 'Đổi trực tiếp trên thanh HUD' },
           ].map((ctrl) => (
             <div
               key={ctrl.k}
-              className="rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm"
+              className="rounded-xl border border-white/15 bg-white/10 p-3"
             >
               <p className="text-[11px] font-semibold text-violet-200">
                 {ctrl.k}
@@ -99,17 +100,20 @@ export function LudoRulesSection() {
         <section className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
           <h3 className="inline-flex items-center gap-2 text-base font-black text-[var(--ink-primary)]">
             <Swords className="h-4 w-4 text-rose-500" aria-hidden="true" />
-            3. Luật Chặn Đường, Ô Ngôi Sao & Đá Ngựa
+            3. Luật Đá Ngựa Trên Đường Đi & Ô Ngôi Sao An Toàn
           </h3>
           <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-[var(--ink-secondary)]">
             <li>
-              <strong>Chặn đường nghiêm ngặt:</strong> Không quân ngựa nào được
-              nhảy qua đầu bất kỳ quân ngựa nào khác (kể cả quân của mình) trên
-              đường đua hoặc trong cột chuồng.
+              <strong>Đi ngang qua đá thẳng về chuồng:</strong> Trên vòng đua 56
+              ô ngược chiều kim đồng hồ, khi quân ngựa phi qua hoặc đáp trúng ô
+              có ngựa đối thủ sẽ <strong>đá bay toàn bộ đối thủ trên đường đi</strong>{' '}
+              về lại chuồng gốc và thưởng ngay +1 lượt!
             </li>
             <li>
-              <strong>Đá Ngựa (ĐÁ BAY!):</strong> Đáp đúng ô có ngựa đối thủ sẽ
-              đá bay quân đó về lại chuồng gốc và thưởng ngay +1 lượt.
+              <strong>Quân đồng minh & Cột chuồng 1-6:</strong> Được phép chạy
+              vượt qua quân cùng màu trên đường đua (nhưng không dừng đè lên
+              cùng ô). Riêng trong <strong>cột chuồng 6 bậc</strong> vẫn giữ luật
+              không nhảy vượt quân phía trước.
             </li>
             <li>
               <strong>Ô Ngôi Sao An Toàn:</strong> 4 ô Ngôi Sao Vàng ở 4 góc

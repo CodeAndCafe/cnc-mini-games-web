@@ -53,6 +53,7 @@ import type {
 import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
 import { cn } from '@/lib/utils';
 
+import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
 import {
   UnoBluffProofBanner,
   UnoChallengeModal,
@@ -711,6 +712,8 @@ export function UnoGameShell({
             <Timer className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{turnRemainingSec}s</span>
           </span>
+
+          <ArenaFullscreenButton className="uno-top-btn" />
 
           <button
             type="button"

@@ -3,7 +3,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import {
   ExternalLink,
-  Gamepad2,
   Loader2,
   LogIn,
   LogOut,
@@ -26,6 +25,8 @@ import {
   useAuthViewer,
   writeProfileSyncRecord,
 } from '@/hooks/useAuthViewer';
+
+import BrandLogo from '@/components/brand/BrandLogo';
 
 import {
   login as loginAction,
@@ -155,24 +156,15 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--surface-page)] text-[var(--ink-primary)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-glass)] backdrop-blur-md">
+      <header className="cnc-arcade-hdr sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-glass)] backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
           <Link
             to="/"
             search={{}}
-            className="inline-flex min-w-0 items-center gap-2.5 rounded-xl py-1 text-sm font-black tracking-tight text-[var(--ink-primary)] transition hover:opacity-90"
+            aria-label="Code & Cafe Mini-Games"
+            className="inline-flex min-w-0 items-center rounded-xl py-1 transition hover:opacity-90"
           >
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-emerald-600 text-white shadow-sm">
-              <Gamepad2 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="flex min-w-0 flex-col leading-none">
-              <span className="truncate text-sm font-black tracking-tight">
-                Code &amp; Cafe
-              </span>
-              <span className="truncate text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-300">
-                Mini-Games Arcade
-              </span>
-            </span>
+            <BrandLogo variant="horizontal" size="md" />
           </Link>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -292,12 +284,22 @@ export function ArcadeShellLayout({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1 flex-col">{children}</div>
 
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--surface-card)]/60 py-4 text-center text-xs text-[var(--ink-muted)]">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4">
+      <footer className="cnc-arcade-ftr border-t border-[var(--border-subtle)] bg-[var(--surface-card)]/60 py-4 text-center text-xs text-[var(--ink-muted)]">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4">
+          <Link
+            to="/"
+            search={{}}
+            aria-label="Code & Cafe Mini-Games"
+            className="inline-flex items-center transition hover:opacity-90"
+          >
+            <BrandLogo variant="horizontal" size="sm" />
+          </Link>
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
           <span>
-            Code &amp; Cafe Mini-Games Arcade · Ai Là Tỷ Phú? · Gunny II HD ·
-            UNO Studio-HD · Mèo Nổ Đại Chiến HD · Đặt Boom Đại Chiến HD · Cờ Cá
-            Ngựa HD · Bầu Cua Tôm Cá 3D
+            Ai Là Tỷ Phú? · Gunny II HD · UNO Studio-HD · Mèo Nổ Đại Chiến HD ·
+            Đặt Boom Đại Chiến HD · Cờ Cá Ngựa HD · Bầu Cua Tôm Cá 3D
           </span>
           <span aria-hidden="true" className="hidden sm:inline">
             ·

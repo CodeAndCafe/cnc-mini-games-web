@@ -47,10 +47,10 @@
 
 /* The sticky site header blurs what is beneath it; over the arena that would
    be recomputed on every animation frame. */
-:root[data-gn-arena='on'] .cnc-hdr {
+:root[data-gn-arena='on'] .cnc-arcade-hdr {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background: hsl(var(--background));
+  background: var(--surface-page);
 }
 
 .gn-topbar {
