@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.12-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.13-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.12',
-  versionCode: 13,
-  releaseDate: '2026-12-30',
-  publishedAt: '2026-12-30T18:40:17Z',
-  fileName: 'cnc-mini-games-v1.0.12-release.apk',
+  versionName: '1.0.13',
+  versionCode: 14,
+  releaseDate: '2026-12-31',
+  publishedAt: '2026-12-31T02:28:25Z',
+  fileName: 'cnc-mini-games-v1.0.13-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 8_515_862,
-  sha256: '9cc4560e60936fc09fecf2a18e7e3b8ff6472a0d3270ad475448b73a5f4e7a12',
+  sizeBytes: 8_521_163,
+  sha256: 'f4b5c597bca8ab4c1ed1aeca2f405014529922d59fb6c5affa4f8d4ef3f65f2f',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Sửa triệt để lỗi Bot AI không phản hồi trong chế độ Domino và Cờ Vây (áp dụng trực tiếp nước đi AI trên API, bổ sung tự động retry và tự chuyển sang Bot ngoại tuyến mượt mà khi mất kết nối phòng solo).',
-      'Cải thiện thao tác Cờ Domino: chạm 1 lần đánh ngay khi mở bàn hoặc quân chỉ khớp 1 đầu, giữ nguyên màn tổng kết điểm cuối ván trước khi sang ván mới.',
-      'Reset sạch bộ máy ván đấu khi đổi game hoặc khai cuộc ván mới trên giao diện Mobile WebView.',
+      'Ra mắt hiệu ứng Chào Mừng Năm Mới tự động vào ngày 01/01 hằng năm: gạt bỏ năm cũ, lăn số 3D sang năm mới kèm pháo hoa giấy ánh kim rồi tự ẩn mượt mà.',
+      'Hỗ trợ đổi nhiều chữ số động theo từng năm (2026 -> 2027, 2029 -> 2030), lưu trạng thái chỉ hiển thị 1 lần mỗi năm kèm nút Bỏ qua và chế độ giảm chuyển động.',
+      'Tối ưu hiển thị responsive cho màn hình di động 360px, tương thích chế độ Sáng/Tối và safe-area trên Android.',
     ],
   },
 };
@@ -95,7 +95,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '8.12 MB';
+    return '8.13 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

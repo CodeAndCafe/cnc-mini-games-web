@@ -18,6 +18,7 @@ import {
 } from '@/lib/theme-boot';
 
 import { ArcadeShellLayout } from '@/components/ArcadeShellLayout';
+import { NewYearCelebrationOverlay } from '@/components/new-year/NewYearCelebrationOverlay';
 import { Button } from '@/components/ui/button';
 
 import { AppProviders } from '@/providers/providers';
@@ -185,6 +186,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
       <body className="font-sans antialiased">
         <AppProviders initialAuth={loaderData?.initialAuth}>
           <ArcadeShellLayout>{children}</ArcadeShellLayout>
+          <NewYearCelebrationOverlay />
         </AppProviders>
         <Scripts />
       </body>
