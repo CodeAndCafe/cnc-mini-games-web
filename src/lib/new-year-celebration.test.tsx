@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   type NewYearCelebrationStage,
   type NewYearTimerHost,
-  buildDigitRollSequence,
+  type NewYearVisualStage,
   computeYearTransition,
   createNewYearCelebrationController,
   getNewYearCopyVi,
@@ -135,17 +135,6 @@ describe('Annual January 1st New Year Trigger & Dynamic Digit Transitions', () =
       t2100.digits.map((d) => d.changed),
       [false, true, true, true],
     );
-
-    // Odometer reel sequence starts at oldDigit and lands cleanly on newDigit including 9->0 wrap
-    const seq67 = buildDigitRollSequence('6', '7', 1);
-    assert.equal(seq67[0], '6');
-    assert.equal(seq67[seq67.length - 1], '7');
-    assert.equal(seq67.length, 12);
-
-    const seq90 = buildDigitRollSequence('9', '0', 1);
-    assert.equal(seq90[0], '9');
-    assert.equal(seq90[1], '0');
-    assert.equal(seq90[seq90.length - 1], '0');
   });
 
   it('persists seen flag once per year and automatically re-triggers on next year Jan 1', () => {
@@ -325,7 +314,7 @@ describe('New Year Choreography Lifecycle, Dismiss & Reduced Motion', () => {
     });
 
     controller.start();
-    scheduler.advanceBy(900);
+    scheduler.advanceBy(NORMAL_NEW_YEAR_SCHEDULE.sweepMs + 50);
     assert.equal(controller.getStage(), 'sweep');
 
     // User presses Escape or clicks "Bỏ qua"
@@ -355,7 +344,7 @@ describe('New Year Choreography Lifecycle, Dismiss & Reduced Motion', () => {
     assert.equal(previewStorage.size(), 0);
   });
 
-  it('respects prefers-reduced-motion with short ~2.2s gentle crossfade and auto-unmount', () => {
+  it('respects prefers-reduced-motion with a single calm change and auto-unmount', () => {
     const scheduler = new FakeTimerScheduler();
     const stages: NewYearCelebrationStage[] = [];
     let finished = false;
@@ -384,6 +373,25 @@ describe('New Year Choreography Lifecycle, Dismiss & Reduced Motion', () => {
     assert.equal(scheduler.pendingCount(), 0);
   });
 
+  it('never starts the timeline when it was skipped before the first frame', () => {
+    const scheduler = new FakeTimerScheduler();
+    const stages: NewYearCelebrationStage[] = [];
+    const controller = createNewYearCelebrationController({
+      newYear: 2027,
+      isPreview: true,
+      reducedMotion: false,
+      timers: scheduler.host,
+      onStageChange: (s) => stages.push(s),
+      onFinish: () => {},
+    });
+
+    controller.dismiss();
+    controller.start();
+    scheduler.advanceBy(10_000);
+    assert.deepEqual(stages, ['exit']);
+    assert.equal(controller.isFinished(), true);
+  });
+
   it('cancels every timer cleanly on dispose()', () => {
     const scheduler = new FakeTimerScheduler();
     let finished = false;
@@ -408,7 +416,7 @@ describe('New Year Choreography Lifecycle, Dismiss & Reduced Motion', () => {
 });
 
 describe('New Year Overlay SSR Safety, Vietnamese Copy & Repo Invariants', () => {
-  it('renders empty on SSR (zero hydration mismatch) and renders strictly Vietnamese copy across stages', () => {
+  it('renders empty on SSR (zero hydration mismatch) and uses Vietnamese copy', () => {
     // Root overlay MUST render null on SSR even when given Jan 1 / forcePreviewYear
     const ssrHtml = renderToStaticMarkup(
       React.createElement(NewYearCelebrationOverlay, {
@@ -419,81 +427,87 @@ describe('New Year Overlay SSR Safety, Vietnamese Copy & Repo Invariants', () =>
     assert.equal(ssrHtml, '');
 
     const copy = getNewYearCopyVi(2026, 2027);
-    assert.equal(copy.farewellPill, 'Tạm biệt 2026');
-    assert.equal(copy.greetingTitle, 'Chúc Mừng Năm Mới 2027!');
+    assert.equal(copy.farewell, 'Tạm biệt 2026');
+    assert.equal(copy.welcome, 'Chào 2027');
+    assert.equal(copy.greetingTitle, 'Chúc Mừng Năm Mới 2027');
     assert.equal(
       copy.greetingSubtitle,
       'Bùng nổ ván đấu mới cùng Code & Cafe Mini-Games',
     );
     assert.equal(copy.skipLabel, 'Bỏ qua');
+  });
 
-    // Stage 1 (enter) shows farewell pill and old year digits
-    const enterHtml = renderToStaticMarkup(
+  const render = (
+    newYear: number,
+    stage: NewYearCelebrationStage,
+    visualStage: NewYearVisualStage,
+    reducedMotion = false,
+  ) =>
+    renderToStaticMarkup(
       React.createElement(NewYearCelebrationView, {
-        transition: computeYearTransition(2027),
-        stage: 'enter',
-        reducedMotion: false,
+        transition: computeYearTransition(newYear),
+        stage,
+        visualStage,
+        reducedMotion,
         onSkip: () => {},
       }),
     );
-    assert.ok(enterHtml.includes('data-stage="enter"'));
-    assert.ok(enterHtml.includes('Tạm biệt 2026'));
-    assert.ok(enterHtml.includes('Bỏ qua'));
-    assert.equal(enterHtml.includes('Chúc Mừng Năm Mới 2027!'), false);
-
-    // Stage 2 (sweep) flings old digit and shows swipe blade
-    const sweepHtml = renderToStaticMarkup(
-      React.createElement(NewYearCelebrationView, {
-        transition: computeYearTransition(2030),
-        stage: 'sweep',
-        reducedMotion: false,
-        onSkip: () => {},
-      }),
+  const statusLines = (html: string) =>
+    Array.from(
+      html.matchAll(/class="cnc-ny-line [^"]*">([^<]*)</g),
+      (match) => match[1],
     );
-    assert.ok(sweepHtml.includes('data-stage="sweep"'));
-    assert.ok(sweepHtml.includes('cnc-ny-digit-old--swept'));
-    assert.ok(sweepHtml.includes('Tạm biệt 2029'));
-    const changedMatches = sweepHtml.match(/data-changed="true"/g) ?? [];
-    assert.equal(changedMatches.length, 2, '2029 -> 2030 must sweep 2 digits');
+  /** Digits as text. The unchanged zero is drawn as the eclipse. */
+  const shownDigits = (html: string) =>
+    Array.from(
+      html.matchAll(/class="cnc-ny-digit[^"]*">([^<]*)</g),
+      (match) => match[1],
+    ).join('');
 
-    // Stage 3 (roll) mounts 3D reel strip for changed digits
-    const rollHtml = renderToStaticMarkup(
-      React.createElement(NewYearCelebrationView, {
-        transition: computeYearTransition(2027),
-        stage: 'roll',
-        reducedMotion: false,
-        onSkip: () => {},
-      }),
-    );
-    assert.ok(rollHtml.includes('cnc-ny-reel-strip--rolling'));
+  it('never puts two status lines or two digits of one window in the DOM together', () => {
+    const expected: Array<[NewYearVisualStage, string[], string, string]> = [
+      ['enter', ['Tạm biệt 2026'], '226', '0'],
+      ['sweep', ['Tạm biệt 2026'], '226', '0'],
+      ['roll', [], '227', '0'],
+      ['celebrate', ['Chào 2027'], '227', '1'],
+    ];
 
-    // Stage 4 (celebrate) reveals Vietnamese greeting & confetti burst
-    const celebrateHtml = renderToStaticMarkup(
-      React.createElement(NewYearCelebrationView, {
-        transition: computeYearTransition(2027),
-        stage: 'celebrate',
-        reducedMotion: false,
-        onSkip: () => {},
-      }),
-    );
-    assert.ok(celebrateHtml.includes('Chúc Mừng Năm Mới 2027!'));
+    for (const [visualStage, lines, digits, celebrated] of expected) {
+      // While exiting the picture stays exactly as it was
+      for (const stage of [visualStage, 'exit'] as const) {
+        const html = render(2027, stage, visualStage);
+        assert.deepEqual(statusLines(html), lines, `${stage}/${visualStage}`);
+        assert.equal(shownDigits(html), digits, `${stage}/${visualStage}`);
+        assert.ok(html.includes(`data-ny-stage="${stage}"`));
+        assert.ok(html.includes(`data-ny-celebrated="${celebrated}"`));
+        assert.equal(html.match(/cnc-ny-slot--eclipse/g)?.length, 1);
+      }
+    }
+
+    const html = render(2027, 'celebrate', 'celebrate');
+    assert.ok(html.includes('Chúc Mừng Năm Mới 2027'));
     assert.ok(
-      celebrateHtml.includes('Bùng nổ ván đấu mới cùng Code &amp; Cafe Mini-Games'),
+      html.includes('Bùng nổ ván đấu mới cùng Code &amp; Cafe Mini-Games'),
     );
-    assert.ok(celebrateHtml.includes('cnc-ny-confetti-piece'));
+    assert.ok(html.includes('Bỏ qua'));
+  });
 
-    // Reduced-motion celebrate omits confetti burst and exposes attribute
-    const reducedHtml = renderToStaticMarkup(
-      React.createElement(NewYearCelebrationView, {
-        transition: computeYearTransition(2027),
-        stage: 'celebrate',
-        reducedMotion: true,
-        onSkip: () => {},
-      }),
-    );
-    assert.ok(reducedHtml.includes('data-reduced-motion="true"'));
-    assert.equal(reducedHtml.includes('cnc-ny-confetti-piece'), false);
-    assert.ok(reducedHtml.includes('Chúc Mừng Năm Mới 2027!'));
+  it('changes several digits at once and only draws an unchanged zero as the eclipse', () => {
+    const before = render(2030, 'sweep', 'sweep');
+    assert.equal(before.match(/data-ny-changed="true"/g)?.length, 2);
+    assert.equal(shownDigits(before), '229');
+    const after = render(2030, 'roll', 'roll');
+    assert.equal(shownDigits(after), '230');
+    assert.equal(after.match(/cnc-ny-slot--eclipse/g)?.length, 1);
+    assert.equal(shownDigits(render(2100, 'roll', 'roll')), '2100');
+  });
+
+  it('marks reduced motion and skips the sweep and roll states', () => {
+    const html = render(2027, 'celebrate', 'celebrate', true);
+    assert.ok(html.includes('data-ny-reduced-motion="1"'));
+    assert.ok(html.includes('data-ny-swept="0"'));
+    assert.ok(html.includes('data-ny-rolled="0"'));
+    assert.deepEqual(statusLines(html), ['Chào 2027']);
   });
 
   it('verifies root mount, stylesheet import, <= 900 lines, and zero Unicode em/en-dashes', () => {
@@ -513,6 +527,19 @@ describe('New Year Overlay SSR Safety, Vietnamese Copy & Repo Invariants', () =>
         false,
         `${rel} must not contain Unicode em-dash or en-dash`,
       );
+    }
+
+    const css = fs.readFileSync(
+      path.join(root, 'src/styles/new-year-celebration.css'),
+      'utf8',
+    );
+    const images = Array.from(
+      css.matchAll(/url\('(\/images\/new-year\/[^']+)'\)/g),
+      (match) => match[1],
+    );
+    assert.equal(images.length, 2);
+    for (const image of images) {
+      assert.ok(fs.existsSync(path.join(root, 'public', image)), image);
     }
 
     const rootRouteSrc = fs.readFileSync(

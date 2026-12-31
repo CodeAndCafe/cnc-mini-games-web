@@ -10,6 +10,8 @@ export type NewYearCelebrationStage =
   | 'celebrate'
   | 'exit';
 
+export type NewYearVisualStage = Exclude<NewYearCelebrationStage, 'exit'>;
+
 export interface YearDigitTransition {
   index: number;
   oldDigit: string;
@@ -40,22 +42,29 @@ export interface NewYearStageSchedule {
 }
 
 export interface NewYearCopyVi {
-  farewellPill: string;
-  dateBadge: string;
+  farewell: string;
+  welcome: string;
   greetingTitle: string;
   greetingSubtitle: string;
   skipLabel: string;
   dialogAriaLabel: string;
 }
 
+/**
+ * enter: old year and farewell line, light runs around the eclipse
+ * sweep: farewell fades, the old digit slides out of its window
+ * roll: the new digit slides in while the diamond flare bursts
+ * celebrate: welcome line, greeting and subtitle
+ * CSS animation delays in new-year-celebration.css are tuned to these gaps.
+ */
 export const NORMAL_NEW_YEAR_SCHEDULE: Readonly<NewYearStageSchedule> =
   Object.freeze({
     enterMs: 0,
-    sweepMs: 850,
-    rollMs: 1500,
-    celebrateMs: 2950,
-    exitMs: 4550,
-    totalMs: 5200,
+    sweepMs: 1700,
+    rollMs: 2350,
+    celebrateMs: 3000,
+    exitMs: 5800,
+    totalMs: 6350,
   });
 
 export const REDUCED_MOTION_NEW_YEAR_SCHEDULE: Readonly<NewYearStageSchedule> =
@@ -63,13 +72,13 @@ export const REDUCED_MOTION_NEW_YEAR_SCHEDULE: Readonly<NewYearStageSchedule> =
     enterMs: 0,
     sweepMs: 0,
     rollMs: 0,
-    celebrateMs: 450,
-    exitMs: 1850,
-    totalMs: 2200,
+    celebrateMs: 1000,
+    exitMs: 3200,
+    totalMs: 3550,
   });
 
-export const MANUAL_DISMISS_EXIT_MS = 320;
-export const REDUCED_DISMISS_EXIT_MS = 160;
+export const MANUAL_DISMISS_EXIT_MS = 260;
+export const REDUCED_DISMISS_EXIT_MS = 120;
 
 /**
  * Returns true when `date` falls on January 1st in the client's local timezone.
@@ -119,39 +128,6 @@ export function computeYearTransition(newYear: number): YearTransition {
     newYear: safeNewYear,
     digits,
   };
-}
-
-/**
- * Builds the ordered digit strip rendered inside the 3D mechanical odometer reel.
- * Always starts with `oldDigit`, spins forward through realistic intermediate digits,
- * and lands cleanly on `newDigit`.
- */
-export function buildDigitRollSequence(
-  oldDigit: string,
-  newDigit: string,
-  extraCycles = 1,
-): string[] {
-  const start = Number.parseInt(oldDigit, 10);
-  const target = Number.parseInt(newDigit, 10);
-  if (
-    !Number.isInteger(start) ||
-    !Number.isInteger(target) ||
-    start < 0 ||
-    start > 9 ||
-    target < 0 ||
-    target > 9
-  ) {
-    return [oldDigit, newDigit];
-  }
-
-  const cycles = Math.max(0, Math.min(3, Math.trunc(extraCycles)));
-  const forwardDelta = (target - start + 10) % 10;
-  const totalSteps = cycles * 10 + (forwardDelta === 0 ? 10 : forwardDelta);
-  const strip: string[] = [];
-  for (let step = 0; step <= totalSteps; step += 1) {
-    strip.push(String((start + step) % 10));
-  }
-  return strip;
 }
 
 export function isValidPreviewYear(year: unknown): year is number {
@@ -310,9 +286,9 @@ export function getNewYearCopyVi(
   newYear: number,
 ): NewYearCopyVi {
   return {
-    farewellPill: `Tạm biệt ${oldYear}`,
-    dateBadge: `01 · 01 · ${newYear}`,
-    greetingTitle: `Chúc Mừng Năm Mới ${newYear}!`,
+    farewell: `Tạm biệt ${oldYear}`,
+    welcome: `Chào ${newYear}`,
+    greetingTitle: `Chúc Mừng Năm Mới ${newYear}`,
     greetingSubtitle: 'Bùng nổ ván đấu mới cùng Code & Cafe Mini-Games',
     skipLabel: 'Bỏ qua',
     dialogAriaLabel: `Chào đón năm mới ${newYear}`,
@@ -398,7 +374,7 @@ export function createNewYearCelebrationController(
 
   return {
     start() {
-      if (started || finished) return;
+      if (started || dismissing || finished) return;
       started = true;
       persistIfNeeded();
 
