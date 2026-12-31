@@ -34,6 +34,7 @@ import type { GuestProfile, TokenId } from '@/lib/minigame/monopoly/types';
 import {
   type MiniGameHubTab,
   type MiniGameSlug,
+  getVisibleMiniGameCatalog,
   MINIGAME_CATALOG,
 } from '@/lib/minigame/registry';
 import { getRuntimeSsoAccountUrl } from '@/lib/runtime-config';
@@ -150,6 +151,53 @@ export function resolveGunnyMyActor(
     room.hostActorId;
   const player = room.players.find((p) => p.id === actorId) ?? null;
   return { actorId, player };
+}
+
+export function ArcadeMemberGateCard({
+  activeGame,
+  roomCode,
+  onBackToCatalog,
+}: {
+  activeGame: MiniGameSlug;
+  roomCode?: string | null;
+  onBackToCatalog: () => void;
+}) {
+  const loginHref = `/login?redirect=${encodeURIComponent(
+    buildLoginReturnPath(activeGame, roomCode),
+  )}`;
+  return (
+    <section
+      aria-label="Yêu cầu đăng nhập thành viên"
+      className="mx-auto max-w-xl rounded-3xl border border-amber-500/35 bg-[var(--surface-card)] p-6 text-center shadow-sm sm:p-8"
+    >
+      <p className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
+        Khu vực dành riêng cho thành viên
+      </p>
+      <h1 className="mt-2 text-2xl font-black text-[var(--ink-primary)]">
+        Vui lòng đăng nhập để truy cập trò chơi này
+      </h1>
+      <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+        Trò chơi bạn chọn nằm trong danh mục mở rộng dành riêng cho thành viên
+        Code &amp; Cafe. Đăng nhập để tiếp tục vào phòng chơi và đồng bộ thành
+        tích.
+      </p>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <a
+          href={loginHref}
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-amber-500 px-5 text-sm font-black text-slate-950 shadow-sm transition hover:bg-amber-400"
+        >
+          Đăng nhập ngay
+        </a>
+        <button
+          type="button"
+          onClick={onBackToCatalog}
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 text-sm font-bold text-[var(--ink-primary)] transition hover:border-amber-500/50"
+        >
+          Quay lại danh sách game
+        </button>
+      </div>
+    </section>
+  );
 }
 
 export function ArcadeNoticeBanners({
@@ -345,13 +393,12 @@ export function SharedIdentityBar({
             ) : (
               <>
                 <span className="max-w-[200px] truncate text-sm font-black leading-5 text-[var(--ink-primary)] sm:max-w-[240px]">
-                  {guestProfile?.displayName ?? 'Khách Tỷ Phú'}
+                  {guestProfile?.displayName ?? 'Kỳ Thủ Khách'}
                 </span>
                 <span className="hidden text-xs leading-5 text-[var(--ink-secondary)] md:inline">
-                  · Dùng chung mã Khách cho cả {MINIGAME_CATALOG.length}{' '}
-                  mini-game (Tỷ Phú, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD,
-                  Cờ Cá Ngựa HD, Bầu Cua 3D, Vườn Mây, Cờ Vua, Cờ Tướng, Cờ
-                  Domino & Cờ Vây)
+                  · Dùng chung mã Khách cho 5 trò chơi cờ truyền thống (Cờ Vua,
+                  Cờ Tướng, Cờ Domino, Cờ Vây &amp; Cờ Cá Ngựa). Đăng nhập để mở
+                  khóa thêm kho trò chơi thành viên
                 </span>
               </>
             )}
@@ -402,17 +449,20 @@ export function SharedIdentityBar({
 
 export function ArcadeGameSwitcher({
   activeGame,
+  isAuthenticated = true,
   onSwitchGame,
 }: {
   activeGame: MiniGameSlug;
+  isAuthenticated?: boolean;
   onSwitchGame: (slug: MiniGameSlug) => void;
 }) {
+  const visibleCatalog = getVisibleMiniGameCatalog(isAuthenticated);
   return (
     <section
       aria-label="Chọn trò chơi Mini Game"
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
     >
-      {MINIGAME_CATALOG.map((entry) => {
+      {visibleCatalog.map((entry) => {
         const active = activeGame === entry.slug;
         const accentActiveCls =
           entry.accentTone === 'sky'

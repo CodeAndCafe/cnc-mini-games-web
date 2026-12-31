@@ -1,13 +1,14 @@
 'use client';
 
 import { ArrowUpRight, Gamepad2, Sparkles, Trophy } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
   type MiniGameSlug,
+  getVisibleMiniGameCatalog,
+  isAuthRequiredMiniGame,
   MINIGAME_BY_SLUG,
-  MINIGAME_CATALOG,
 } from '@/lib/minigame/registry';
 import {
   type ArcadeLeaderboardFilter,
@@ -47,14 +48,6 @@ export interface ArcadeGlobalLeaderboardProps {
 }
 
 const PAGE_LIMIT = 25;
-
-const GAME_OPTIONS: ReadonlyArray<{
-  id: ArcadeLeaderboardGameFilter;
-  label: string;
-}> = [
-  { id: 'all', label: `Tất cả ${MINIGAME_CATALOG.length} Game` },
-  ...MINIGAME_CATALOG.map((g) => ({ id: g.slug, label: g.titleVi })),
-];
 
 const FILTER_OPTIONS: ReadonlyArray<{
   id: ArcadeLeaderboardFilter;
@@ -106,6 +99,19 @@ export function ArcadeGlobalLeaderboard({
   onOpenGameLeaderboard,
   onBackToGames,
 }: ArcadeGlobalLeaderboardProps) {
+  const visibleCatalog = useMemo(
+    () => getVisibleMiniGameCatalog(isAuthenticated),
+    [isAuthenticated],
+  );
+  const gameOptions = useMemo<
+    ReadonlyArray<{ id: ArcadeLeaderboardGameFilter; label: string }>
+  >(
+    () => [
+      { id: 'all', label: `Tất cả ${visibleCatalog.length} Game` },
+      ...visibleCatalog.map((g) => ({ id: g.slug, label: g.titleVi })),
+    ],
+    [visibleCatalog],
+  );
   const [gameFilter, setGameFilter] =
     useState<ArcadeLeaderboardGameFilter>('all');
   const [filter, setFilter] = useState<ArcadeLeaderboardFilter>('all');
@@ -120,13 +126,31 @@ export function ArcadeGlobalLeaderboard({
     buildEmptyProfileRanks,
   );
 
+  useEffect(() => {
+    if (
+      !isAuthenticated &&
+      gameFilter !== 'all' &&
+      isAuthRequiredMiniGame(gameFilter)
+    ) {
+      setGameFilter('all');
+      setOffset(0);
+    }
+  }, [gameFilter, isAuthenticated]);
+
+  const effectiveGameFilter: ArcadeLeaderboardGameFilter =
+    !isAuthenticated &&
+    gameFilter !== 'all' &&
+    isAuthRequiredMiniGame(gameFilter)
+      ? 'all'
+      : gameFilter;
+
   const loadData = useCallback(async () => {
     setLoading(true);
     const [lbRes, rankRes] = await Promise.all([
       fetchArcadeGlobalLeaderboard({
         filter,
         sort,
-        game: gameFilter,
+        game: effectiveGameFilter,
         search: searchQuery || undefined,
         limit: PAGE_LIMIT,
         offset,
@@ -138,7 +162,7 @@ export function ArcadeGlobalLeaderboard({
     setOffline(lbRes.offline);
     setProfileRanks(rankRes.data);
     setLoading(false);
-  }, [authToken, filter, gameFilter, offset, searchQuery, sort]);
+  }, [authToken, effectiveGameFilter, filter, offset, searchQuery, sort]);
 
   useEffect(() => {
     void loadData();
@@ -180,7 +204,7 @@ export function ArcadeGlobalLeaderboard({
           },
           {
             label: 'Game / Thắng',
-            value: `${entry.gamesPlayedCount}/${MINIGAME_CATALOG.length} · ${entry.totalWins}W`,
+            value: `${entry.gamesPlayedCount}/${visibleCatalog.length} · ${entry.totalWins}W`,
           },
         ],
       }))
@@ -193,7 +217,11 @@ export function ArcadeGlobalLeaderboard({
         board.myEntry.playerId === entry.playerId &&
         board.myEntry.playerType === entry.playerType,
     );
-    const bestSpec = entry.bestGame ? MINIGAME_BY_SLUG[entry.bestGame] : null;
+    const bestSpec =
+      entry.bestGame &&
+      (isAuthenticated || !isAuthRequiredMiniGame(entry.bestGame))
+        ? MINIGAME_BY_SLUG[entry.bestGame]
+        : null;
     const bestBtn = bestSpec ? (
       <button
         type="button"
@@ -258,7 +286,7 @@ export function ArcadeGlobalLeaderboard({
         games: (
           <span className="inline-flex items-center gap-1 font-bold text-[var(--ink-primary)]">
             <Gamepad2 className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-            {entry.gamesPlayedCount}/{MINIGAME_CATALOG.length}
+            {entry.gamesPlayedCount}/{visibleCatalog.length}
           </span>
         ),
         bestGame: bestBtn ?? (
@@ -272,14 +300,14 @@ export function ArcadeGlobalLeaderboard({
     <div className="space-y-5 pb-4">
       <LeaderboardToolbar
         title="Bảng Vàng Tổng Code & Cafe Arcade"
-        subtitle={`Vinh danh cao thủ đa tựa game dựa trên Sức Mạnh Arcade (ELO trung bình + ELO đỉnh + thưởng đa game) trên cả ${MINIGAME_CATALOG.length} Mini-Games`}
+        subtitle={`Vinh danh cao thủ đa tựa game dựa trên Sức Mạnh Arcade (ELO trung bình + ELO đỉnh + thưởng đa game) trên cả ${visibleCatalog.length} Mini-Games`}
         trophyAlt="Bảng Vàng Tổng Code & Cafe"
         accent="amber"
         totalPlayers={board.total || profileRanks.totalArcadePlayers}
         loading={loading}
         onRefresh={() => void loadData()}
-        modeOptions={GAME_OPTIONS}
-        activeMode={gameFilter}
+        modeOptions={gameOptions}
+        activeMode={effectiveGameFilter}
         onModeChange={(id) => {
           setOffset(0);
           setGameFilter(id as ArcadeLeaderboardGameFilter);
@@ -334,7 +362,7 @@ export function ArcadeGlobalLeaderboard({
           },
           {
             label: 'Đã Chơi',
-            value: `${myOverall?.gamesPlayedCount ?? 0}/${MINIGAME_CATALOG.length} game`,
+            value: `${myOverall?.gamesPlayedCount ?? 0}/${visibleCatalog.length} game`,
           },
         ]}
       />
@@ -349,13 +377,13 @@ export function ArcadeGlobalLeaderboard({
             loading={loading}
             offline={offline}
             offlineTitle="Chưa kết nối được máy chủ Bảng Vàng Tổng"
-            offlineHint={`Bạn vẫn có thể chơi ngoại tuyến với Bot AI ở cả ${MINIGAME_CATALOG.length} tựa game. Thành tích online sẽ tự đồng bộ khi có mạng.`}
+            offlineHint={`Bạn vẫn có thể chơi ngoại tuyến với Bot AI ở cả ${visibleCatalog.length} tựa game. Thành tích online sẽ tự đồng bộ khi có mạng.`}
             emptyTitle="Chưa có cao thủ nào ghi danh ở bộ lọc này"
             emptyHint="Hoàn thành một trận đấu ở bất kỳ tựa game nào để lên Bảng Vàng Tổng Code & Cafe ngay!"
             accent="amber"
             ctaLabel={
               onBackToGames
-                ? `Khám Phá ${MINIGAME_CATALOG.length} Trò Chơi`
+                ? `Khám Phá ${visibleCatalog.length} Trò Chơi`
                 : undefined
             }
             onStartQuickPlay={onBackToGames}
@@ -382,13 +410,13 @@ export function ArcadeGlobalLeaderboard({
         )}
       </section>
 
-      {/* Personal 7-Game Breakdown moved below the rankings for immediate above-the-fold leaderboard clarity */}
+      {/* Personal per-game breakdown below the rankings for immediate above-the-fold leaderboard clarity */}
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
             <h3 className="text-sm font-black uppercase tracking-wider text-[var(--ink-primary)]">
-              Hồ Sơ Xếp Hạng {MINIGAME_CATALOG.length} Tựa Game Của Bạn
+              Hồ Sơ Xếp Hạng {visibleCatalog.length} Tựa Game Của Bạn
             </h3>
           </div>
           <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
@@ -397,7 +425,7 @@ export function ArcadeGlobalLeaderboard({
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {MINIGAME_CATALOG.map((entry) => {
+          {visibleCatalog.map((entry) => {
             const gRank = profileRanks.games[entry.slug];
             return (
               <button

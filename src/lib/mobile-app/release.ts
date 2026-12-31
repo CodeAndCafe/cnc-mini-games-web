@@ -72,7 +72,7 @@ export interface IMobileAppSeoMeta {
 export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
   title: 'Tải Ứng Dụng Code & Cafe Mini-Games (Android APK)',
   description:
-    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: trọn bộ 12 tựa game gồm Bộ Cờ Atelier 2027 (Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây), Ai Là Tỷ Phú?, Gunny II HD, UNO HD, Mèo Nổ HD, Đặt Boom HD, Cờ Cá Ngựa HD, Bầu Cua 3D và Vườn Mây với Bot AI ngoại tuyến, phòng Online và ELO.',
+    'Tải bản phát hành Android APK chính thức mới nhất của Code & Cafe Mini-Games: chơi Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây và Cờ Cá Ngựa truyền thống cùng Bot AI ngoại tuyến, phòng Online và Bảng Vàng ELO.',
   keywords: [
     'Code & Cafe Mini-Games',
     'tải Mini-Games APK',
@@ -80,14 +80,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
     'Cờ Tướng APK',
     'Cờ Domino APK',
     'Cờ Vây APK',
-    'Ai Là Tỷ Phú Android',
-    'Gunny II HD APK',
-    'UNO Đại Chiến HD Android',
-    'Mèo Nổ Đại Chiến HD APK',
-    'Đặt Boom Đại Chiến HD APK',
     'Cờ Cá Ngựa HD APK',
-    'Bầu Cua Tôm Cá 3D APK',
-    'Vườn Mây APK',
     'Code & Cafe Android',
     'CNC SSO',
   ],

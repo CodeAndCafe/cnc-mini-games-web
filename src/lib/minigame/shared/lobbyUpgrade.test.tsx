@@ -436,6 +436,7 @@ describe('#311 Unified Lobby, Waiting Room & Live Catalog SSR Rendering', () => 
 
     const html = renderToStaticMarkup(
       React.createElement(ArcadeCatalogHome, {
+        isAuthenticated: true,
         onSelectGame: () => undefined,
         onRejoinRoom: () => undefined,
         lobbySummary: summary,
@@ -448,6 +449,34 @@ describe('#311 Unified Lobby, Waiting Room & Live Catalog SSR Rendering', () => 
     assert.ok(html.includes('Quay Lại Phòng'));
     assert.ok(html.includes('2 phòng chờ · 5 online'));
     assert.ok(html.includes('1 phòng chờ · 2 online'));
+
+    // Guest/unauthenticated view hides restricted myRooms and restricted live counts while keeping public games.
+    summary.games.ludo = { openRooms: 3, activeRooms: 1, playersOnline: 6 };
+    summary.myRooms.push({
+      game: 'ludo',
+      roomId: 'r-ludo',
+      roomCode: 'LD1234',
+      name: 'Bàn Cá Ngựa Công Khai',
+      status: 'waiting',
+      playerCount: 2,
+      maxPlayers: 4,
+      isHost: false,
+      hasPassword: false,
+    });
+    const guestHtml = renderToStaticMarkup(
+      React.createElement(ArcadeCatalogHome, {
+        isAuthenticated: false,
+        onSelectGame: () => undefined,
+        onRejoinRoom: () => undefined,
+        lobbySummary: summary,
+      }),
+    );
+    assert.ok(guestHtml.includes('Phòng Của Bạn Đang Mở (1)'));
+    assert.ok(guestHtml.includes('Bàn Cá Ngựa Công Khai'));
+    assert.ok(guestHtml.includes('#LD1234'));
+    assert.ok(guestHtml.includes('3 phòng chờ · 6 online'));
+    assert.equal(guestHtml.includes('Bàn Cà Phê Chiều'), false);
+    assert.equal(guestHtml.includes('#VN8824'), false);
   });
 
   it('preserves ?game=...&room=... inside loginReturnPath helper used by SharedIdentityBar', () => {

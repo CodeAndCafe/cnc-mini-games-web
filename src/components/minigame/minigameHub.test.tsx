@@ -35,9 +35,11 @@ import {
 } from '@/lib/minigame/ludo/themes';
 import type { LudoRoomSnapshot } from '@/lib/minigame/ludo/types';
 import {
+  AUTH_REQUIRED_MINIGAME_SLUGS,
   buildMiniGameShareUrl,
   MINIGAME_BY_SLUG,
   MINIGAME_CATALOG,
+  PUBLIC_MINIGAME_CATALOG,
   resolveArcadeHomeSearch,
   resolveMiniGameSearch,
 } from '@/lib/minigame/registry';
@@ -57,6 +59,7 @@ import type { UnoRoomSnapshot } from '@/lib/minigame/uno/types';
 
 import { ArcadeCatalogHome } from '@/components/minigame/ArcadeCatalogHome';
 import { ArcadeGameTopBar } from '@/components/minigame/ArcadeGameTopBar';
+import { ArcadeMemberGateCard } from '@/components/minigame/ArcadeHeaderBar';
 import { BauCuaHubView } from '@/components/minigame/baucua/BauCuaHubView';
 import { BauCuaLeaderboardPanel } from '@/components/minigame/baucua/BauCuaLeaderboardPanel';
 import { BauCuaWaitingLobby } from '@/components/minigame/baucua/BauCuaWaitingLobby';
@@ -338,15 +341,16 @@ const OWNED_NON_TEST_FILES = [
   'src/lib/minigame/skygarden/api.ts',
   'src/lib/minigame/skygarden/soundFx.ts',
   'src/lib/minigame/verifier/verifySkyGarden.ts',
-  'src/components/minigame/skygarden/SkyGardenVfxPool.ts',
-  'src/components/minigame/skygarden/SkyGardenCanvasLayers.ts',
-  'src/components/minigame/skygarden/SkyGardenCanvasWorldLayer.ts',
+  'src/components/minigame/skygarden/skyEffects.ts',
+  'src/components/minigame/skygarden/skyScene.ts',
+  'src/components/minigame/skygarden/skyLayout.ts',
+  'src/components/minigame/skygarden/skyStage.ts',
   'src/components/minigame/skygarden/SkyGardenCanvas.tsx',
   'src/components/minigame/skygarden/SkyGardenSprite.tsx',
   'src/components/minigame/skygarden/SkyGardenVisualGuide.tsx',
   'src/components/minigame/skygarden/SkyGardenTopHud.tsx',
-  'src/components/minigame/skygarden/SkyGardenBeanstalkRail.tsx',
-  'src/components/minigame/skygarden/SkyGardenRadialWheel.tsx',
+  'src/components/minigame/skygarden/SkyGardenActionBar.tsx',
+  'src/components/minigame/skygarden/SkyGardenPlotTray.tsx',
   'src/components/minigame/skygarden/SkyGardenGardenSheet.tsx',
   'src/components/minigame/skygarden/SkyGardenCampaignSheet.tsx',
   'src/components/minigame/skygarden/SkyGardenOfflineModal.tsx',
@@ -629,9 +633,65 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
     );
   });
 
-  it('renders ArcadeCatalogHome (12 cards, filters, Play CTA) and ArcadeGameTopBar (Back + Quick Switch) cleanly', () => {
+  it('hides restricted games before login and renders full 12-game ArcadeCatalogHome + ArcadeGameTopBar for authenticated members', () => {
+    const guestCatalogHtml = renderToStaticMarkup(
+      React.createElement(ArcadeCatalogHome, {
+        isAuthenticated: false,
+        onSelectGame: () => undefined,
+      }),
+    );
+
+    assert.ok(guestCatalogHtml.includes('Chọn Trò Chơi Để Bắt Đầu'));
+    assert.ok(
+      guestCatalogHtml.includes(`Khám Phá ${PUBLIC_MINIGAME_CATALOG.length} Game`),
+    );
+    assert.ok(guestCatalogHtml.includes('Bảng Vàng Tổng'));
+    assert.ok(guestCatalogHtml.includes('Kho trò chơi mở rộng dành riêng cho thành viên'));
+    assert.ok(guestCatalogHtml.includes('/login?redirect=%2F'));
+    for (const entry of PUBLIC_MINIGAME_CATALOG) {
+      assert.ok(
+        guestCatalogHtml.includes(entry.titleVi),
+        `Guest catalog missing public game ${entry.titleVi}`,
+      );
+      assert.ok(
+        guestCatalogHtml.includes(entry.heroBanner),
+        `Guest catalog missing public banner ${entry.heroBanner}`,
+      );
+    }
+    for (const entry of MINIGAME_CATALOG) {
+      if (AUTH_REQUIRED_MINIGAME_SLUGS.includes(entry.slug)) {
+        assert.equal(
+          guestCatalogHtml.includes(entry.titleVi),
+          false,
+          `Guest catalog leaked restricted game ${entry.titleVi}`,
+        );
+        assert.equal(
+          guestCatalogHtml.includes(entry.heroBanner),
+          false,
+          `Guest catalog leaked restricted banner ${entry.heroBanner}`,
+        );
+      }
+    }
+
+    const guestGlobalLbHtml = renderToStaticMarkup(
+      React.createElement(ArcadeCatalogHome, {
+        isAuthenticated: false,
+        onSelectGame: () => undefined,
+        initialView: 'leaderboard',
+      }),
+    );
+    assert.ok(guestGlobalLbHtml.includes('Bảng Vàng Tổng Code &amp; Cafe Arcade'));
+    assert.ok(
+      guestGlobalLbHtml.includes(
+        `Hồ Sơ Xếp Hạng ${PUBLIC_MINIGAME_CATALOG.length} Tựa Game Của Bạn`,
+      ),
+    );
+    assert.equal(guestGlobalLbHtml.includes('Bầu Cua'), false);
+    assert.equal(guestGlobalLbHtml.includes('Gunny II'), false);
+
     const catalogHtml = renderToStaticMarkup(
       React.createElement(ArcadeCatalogHome, {
+        isAuthenticated: true,
         onSelectGame: () => undefined,
       }),
     );
@@ -643,6 +703,7 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
 
     const globalLbHtml = renderToStaticMarkup(
       React.createElement(ArcadeCatalogHome, {
+        isAuthenticated: true,
         onSelectGame: () => undefined,
         initialView: 'leaderboard',
       }),
@@ -691,16 +752,27 @@ describe('Multi-Game Arcade Hub Registry, Routing & URL Backward Compatibility',
       'Catalog home must not stack Monopoly lobby forms underneath',
     );
 
-    const topBarHtml = renderToStaticMarkup(
+    const guestTopBarHtml = renderToStaticMarkup(
       React.createElement(ArcadeGameTopBar, {
         activeGame: 'ludo',
+        isAuthenticated: false,
         onBackToCatalog: () => undefined,
         onSwitchGame: () => undefined,
       }),
     );
-    assert.ok(topBarHtml.includes('Danh sách game'));
-    assert.ok(topBarHtml.includes('Cờ Cá Ngựa HD'));
-    assert.ok(topBarHtml.includes('Đổi game'));
+    assert.ok(guestTopBarHtml.includes('Danh sách game'));
+    assert.ok(guestTopBarHtml.includes('Cờ Cá Ngựa HD'));
+    assert.ok(guestTopBarHtml.includes('Đổi game'));
+
+    const memberGateHtml = renderToStaticMarkup(
+      React.createElement(ArcadeMemberGateCard, {
+        activeGame: 'baucua',
+        onBackToCatalog: () => undefined,
+      }),
+    );
+    assert.ok(memberGateHtml.includes('Khu vực dành riêng cho thành viên'));
+    assert.ok(memberGateHtml.includes('Đăng nhập ngay'));
+    assert.equal(memberGateHtml.includes('Bầu Cua'), false);
   });
 });
 
@@ -2228,15 +2300,16 @@ describe('Vietnamese-Only Locale & Code Quality Invariants', () => {
       'src/components/minigame/baucua/BauCuaVictoryModal.tsx',
       'src/components/minigame/baucua/baucua-stage.css',
       'src/components/minigame/skygarden/SkyGardenGameShell.tsx',
-      'src/components/minigame/skygarden/SkyGardenVfxPool.ts',
-      'src/components/minigame/skygarden/SkyGardenCanvasLayers.ts',
-      'src/components/minigame/skygarden/SkyGardenCanvasWorldLayer.ts',
+      'src/components/minigame/skygarden/skyEffects.ts',
+      'src/components/minigame/skygarden/skyScene.ts',
+      'src/components/minigame/skygarden/skyLayout.ts',
+      'src/components/minigame/skygarden/skyStage.ts',
       'src/components/minigame/skygarden/SkyGardenCanvas.tsx',
       'src/components/minigame/skygarden/SkyGardenSprite.tsx',
       'src/components/minigame/skygarden/SkyGardenVisualGuide.tsx',
       'src/components/minigame/skygarden/SkyGardenTopHud.tsx',
-      'src/components/minigame/skygarden/SkyGardenBeanstalkRail.tsx',
-      'src/components/minigame/skygarden/SkyGardenRadialWheel.tsx',
+      'src/components/minigame/skygarden/SkyGardenActionBar.tsx',
+      'src/components/minigame/skygarden/SkyGardenPlotTray.tsx',
       'src/components/minigame/skygarden/SkyGardenGardenSheet.tsx',
       'src/components/minigame/skygarden/SkyGardenCampaignSheet.tsx',
       'src/components/minigame/skygarden/SkyGardenOfflineModal.tsx',

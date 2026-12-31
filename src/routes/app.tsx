@@ -54,7 +54,7 @@ export const Route = createFileRoute('/app')({
       ogUrl: canonicalUrl,
       ogLocale: 'vi_VN',
       image: {
-        url: `${siteUrl}/minigames/monopoly/hero-banner.webp`,
+        url: `${siteUrl}/minigames/chess/hero-banner.webp`,
         width: 1200,
         height: 630,
         alt: `${SITE_NAME} Android APK`,

@@ -9,6 +9,7 @@ import {
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
   type MiniGameSlug,
+  isAuthRequiredMiniGame,
   resolveArcadeHomeSearch,
 } from '@/lib/minigame/registry';
 import type { ArcadeMyRoomItem } from '@/lib/minigame/shared/lobbyApi';
@@ -134,7 +135,7 @@ export function useMiniGamePageRouting({
       setHasClaimableGuest(false);
       setClaimNotice(
         res.mergedGames && res.mergedGames > 0
-          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách (cả 8 mini-game gồm Vườn Mây) vào tài khoản!`
+          ? `Đã gộp thành công ${res.mergedGames} trận đấu Khách vào tài khoản!`
           : 'Đã gộp thành tích Khách vào tài khoản chính thức của bạn!',
       );
       bumpLeaderboard();
@@ -222,10 +223,12 @@ export function useMiniGamePageRouting({
     }
     if (resolved.room && viewerMounted) {
       const targetGame = resolved.selectedGame ?? 'monopoly';
-      const joinKey = `${targetGame}:${resolved.room}`;
-      if (lastJoinedDeepLinkRef.current !== joinKey) {
-        lastJoinedDeepLinkRef.current = joinKey;
-        void joinRoomBySlug(targetGame, resolved.room);
+      if (isAuthenticated || !isAuthRequiredMiniGame(targetGame)) {
+        const joinKey = `${targetGame}:${resolved.room}`;
+        if (lastJoinedDeepLinkRef.current !== joinKey) {
+          lastJoinedDeepLinkRef.current = joinKey;
+          void joinRoomBySlug(targetGame, resolved.room);
+        }
       }
     }
   }, [
@@ -233,6 +236,7 @@ export function useMiniGamePageRouting({
     initialGame,
     initialRoom,
     initialTab,
+    isAuthenticated,
     joinRoomBySlug,
     lastJoinedDeepLinkRef,
     prevRouteKeyRef,
@@ -259,10 +263,12 @@ export function useMiniGamePageRouting({
       window.scrollTo({ top: 0, behavior: 'auto' });
       if (resolved.room) {
         const targetGame = resolved.selectedGame ?? 'monopoly';
-        const joinKey = `${targetGame}:${resolved.room}`;
-        if (lastJoinedDeepLinkRef.current !== joinKey) {
-          lastJoinedDeepLinkRef.current = joinKey;
-          void joinRoomBySlug(targetGame, resolved.room);
+        if (isAuthenticated || !isAuthRequiredMiniGame(targetGame)) {
+          const joinKey = `${targetGame}:${resolved.room}`;
+          if (lastJoinedDeepLinkRef.current !== joinKey) {
+            lastJoinedDeepLinkRef.current = joinKey;
+            void joinRoomBySlug(targetGame, resolved.room);
+          }
         }
       }
     };
@@ -270,6 +276,7 @@ export function useMiniGamePageRouting({
     return () => window.removeEventListener('popstate', onPopState);
   }, [
     closeActiveSessions,
+    isAuthenticated,
     joinRoomBySlug,
     lastJoinedDeepLinkRef,
     onNavigateSearch,

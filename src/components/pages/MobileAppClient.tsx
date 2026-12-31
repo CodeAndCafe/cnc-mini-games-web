@@ -15,12 +15,13 @@ import {
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
-import { MINIGAME_CATALOG } from '@/lib/minigame/registry';
+import { getVisibleMiniGameCatalog } from '@/lib/minigame/registry';
 import {
   type IMobileAppRelease,
   FALLBACK_MOBILE_RELEASE,
   formatApkSize,
 } from '@/lib/mobile-app/release';
+import { useAuthViewer } from '@/hooks/useAuthViewer';
 
 import BrandLogo from '@/components/brand/BrandLogo';
 import MobilePhonePreview, {
@@ -44,8 +45,17 @@ function truncateDigest(digest: string): string {
   return `${digest.slice(0, 14)}...${digest.slice(-12)}`;
 }
 
+const PUBLIC_CHANGELOG_HIGHLIGHTS: readonly string[] = [
+  'Trọn bộ 5 trò chơi cờ truyền thống: Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây và Cờ Cá Ngựa HD với đồ họa sắc nét 60fps.',
+  'Hỗ trợ đấu Bot AI ngoại tuyến, lập phòng Online mã 6 ký tự và đồng bộ Bảng Vàng ELO giữa Web và Android.',
+  'Đăng nhập tài khoản thành viên Code & Cafe SSO để đồng bộ hồ sơ và mở khóa thêm thư viện trò chơi thành viên.',
+];
+
 export default function MobileAppClient({ release }: MobileAppClientProps) {
   const { t } = useTranslation();
+  const viewer = useAuthViewer();
+  const isAuthenticated = viewer.isAuthenticated;
+  const visibleCatalog = getVisibleMiniGameCatalog(isAuthenticated);
   const [previewTab, setPreviewTab] = useState<PreviewTabId>('hub');
   const [mounted, setMounted] = useState(false);
   const [copiedKey, setCopiedKey] = useState<'link' | 'sha256' | null>(null);
@@ -92,10 +102,11 @@ export default function MobileAppClient({ release }: MobileAppClientProps) {
 
   const sizeLabel = formatApkSize(release.sizeBytes);
   const signingLabel = release.signingSchemes.join(' / ');
-  const currentChangelog =
-    release.changelog.vi && release.changelog.vi.length > 0
+  const currentChangelog = isAuthenticated
+    ? release.changelog.vi && release.changelog.vi.length > 0
       ? release.changelog.vi
-      : FALLBACK_MOBILE_RELEASE.changelog.vi;
+      : FALLBACK_MOBILE_RELEASE.changelog.vi
+    : PUBLIC_CHANGELOG_HIGHLIGHTS;
 
   const platformHighlightsRaw = t('mobileApp.platformHighlights', {
     returnObjects: true,
@@ -288,9 +299,9 @@ export default function MobileAppClient({ release }: MobileAppClientProps) {
               {(
                 [
                   { id: 'hub', label: t('mobileApp.previewTabHub') },
-                  { id: 'monopoly', label: t('mobileApp.previewTabMonopoly') },
-                  { id: 'gunny', label: t('mobileApp.previewTabGunny') },
-                  { id: 'cards', label: t('mobileApp.previewTabCards') },
+                  { id: 'chess', label: t('mobileApp.previewTabChess') },
+                  { id: 'xiangqi', label: t('mobileApp.previewTabXiangqi') },
+                  { id: 'boardMix', label: t('mobileApp.previewTabBoardMix') },
                 ] as const
               ).map((tab) => {
                 const active = previewTab === tab.id;
@@ -320,7 +331,10 @@ export default function MobileAppClient({ release }: MobileAppClientProps) {
               />
               <div className="relative flex h-[520px] flex-col overflow-hidden rounded-[30px] border border-white/10 bg-[var(--surface-page)] text-[var(--ink-primary)]">
                 {mounted ? (
-                  <MobilePhonePreview previewTab={previewTab} />
+                  <MobilePhonePreview
+                    previewTab={previewTab}
+                    isAuthenticated={isAuthenticated}
+                  />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[var(--ink-secondary)]">
                     <BrandLogo variant="mark" size="lg" />
@@ -469,7 +483,7 @@ export default function MobileAppClient({ release }: MobileAppClientProps) {
         </div>
 
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {MINIGAME_CATALOG.map((entry) => (
+          {visibleCatalog.map((entry) => (
             <a
               key={entry.slug}
               href={`/?game=${entry.slug}`}

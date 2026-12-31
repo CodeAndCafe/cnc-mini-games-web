@@ -24,6 +24,7 @@ import {
   buildBreadcrumbJsonLd,
   buildMobileAppJsonLd,
 } from '@/lib/seo/jsonld-app';
+import { InitialAuthProvider } from '@/hooks/useAuthViewer';
 
 import MobileAppClient from '@/components/pages/MobileAppClient';
 import { serializeJsonLd } from '@/components/seo/JsonLd';
@@ -434,7 +435,7 @@ describe('Server Hedged Fetch, SWR Cache & ETag 304 Handling', () => {
 });
 
 describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
-  it('renders MobileAppClient SSR markup with APK specs, QR code, SHA-256, 8 games, and install guide', () => {
+  it('renders MobileAppClient SSR markup with APK specs, QR code, SHA-256, public-only games for guests, and all 12 games when signed in', () => {
     const mockRelease: IMobileAppRelease = {
       ...FALLBACK_MOBILE_RELEASE,
       versionName: '1.0.13',
@@ -444,31 +445,58 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
       signerSha256: VALID_SIGNER,
     };
 
-    const html = renderToStaticMarkup(
+    const guestHtml = renderToStaticMarkup(
       React.createElement(MobileAppClient, { release: mockRelease }),
     );
 
-    assert.ok(html.includes('Code &amp; Cafe Mini-Games'));
-    assert.ok(html.includes('Tải APK v1.0.13'));
-    assert.ok(html.includes('8.13 MB'));
-    assert.ok(html.includes('com.codeandcafe.minigames'));
-    assert.ok(html.includes(VALID_SHA));
-    assert.ok(html.includes('/brand/app-apk-qr.svg'));
-    assert.ok(html.includes('Mã QR tải trực tiếp Code &amp; Cafe Mini-Games'));
-    assert.ok(html.includes('cả 8 tựa game'));
-    assert.ok(html.includes('159 tài nguyên'));
-    assert.ok(html.includes(ANDROID_RELEASE_DEFAULT_APK_URL));
-    assert.ok(html.includes(ANDROID_RELEASE_LATEST_APK_URL));
-    assert.ok(html.includes(ANDROID_RELEASE_MANIFEST_URL));
-    assert.ok(html.includes('Ai Là Tỷ Phú?'));
-    assert.ok(html.includes('Gunny II: Huyền Thoại Gà'));
-    assert.ok(html.includes('UNO Đại Chiến HD'));
-    assert.ok(html.includes('Mèo Nổ Đại Chiến HD'));
-    assert.ok(html.includes('Đặt Boom Đại Chiến HD'));
-    assert.ok(html.includes('Cờ Cá Ngựa HD'));
-    assert.ok(html.includes('Bầu Cua Tôm Cá 3D'));
-    assert.ok(html.includes('Vườn Mây'));
-    assert.ok(html.includes('id="install-guide"'));
+    assert.ok(guestHtml.includes('Code &amp; Cafe Mini-Games'));
+    assert.ok(guestHtml.includes('Tải APK v1.0.13'));
+    assert.ok(guestHtml.includes('8.13 MB'));
+    assert.ok(guestHtml.includes('com.codeandcafe.minigames'));
+    assert.ok(guestHtml.includes(VALID_SHA));
+    assert.ok(guestHtml.includes('/brand/app-apk-qr.svg'));
+    assert.ok(
+      guestHtml.includes('Mã QR tải trực tiếp Code &amp; Cafe Mini-Games'),
+    );
+    assert.ok(guestHtml.includes('159 tài nguyên'));
+    assert.ok(guestHtml.includes(ANDROID_RELEASE_DEFAULT_APK_URL));
+    assert.ok(guestHtml.includes(ANDROID_RELEASE_LATEST_APK_URL));
+    assert.ok(guestHtml.includes(ANDROID_RELEASE_MANIFEST_URL));
+    assert.ok(guestHtml.includes('Cờ Vua'));
+    assert.ok(guestHtml.includes('Cờ Tướng'));
+    assert.ok(guestHtml.includes('Cờ Domino'));
+    assert.ok(guestHtml.includes('Cờ Vây'));
+    assert.ok(guestHtml.includes('Cờ Cá Ngựa HD'));
+    assert.equal(guestHtml.includes('Ai Là Tỷ Phú?'), false);
+    assert.equal(guestHtml.includes('Gunny II'), false);
+    assert.equal(guestHtml.includes('UNO Đại Chiến HD'), false);
+    assert.equal(guestHtml.includes('Mèo Nổ Đại Chiến HD'), false);
+    assert.equal(guestHtml.includes('Đặt Boom Đại Chiến HD'), false);
+    assert.equal(guestHtml.includes('Bầu Cua Tôm Cá 3D'), false);
+    assert.equal(guestHtml.includes('Vườn Mây'), false);
+    assert.ok(guestHtml.includes('id="install-guide"'));
+
+    const memberHtml = renderToStaticMarkup(
+      React.createElement(
+        InitialAuthProvider,
+        {
+          value: {
+            isAuthenticated: true,
+            userId: '01950000-0000-7000-8000-000000000001',
+            username: 'member1',
+          },
+        },
+        React.createElement(MobileAppClient, { release: mockRelease }),
+      ),
+    );
+    assert.ok(memberHtml.includes('Ai Là Tỷ Phú?'));
+    assert.ok(memberHtml.includes('Gunny II: Huyền Thoại Gà'));
+    assert.ok(memberHtml.includes('UNO Đại Chiến HD'));
+    assert.ok(memberHtml.includes('Mèo Nổ Đại Chiến HD'));
+    assert.ok(memberHtml.includes('Đặt Boom Đại Chiến HD'));
+    assert.ok(memberHtml.includes('Cờ Cá Ngựa HD'));
+    assert.ok(memberHtml.includes('Bầu Cua Tôm Cá 3D'));
+    assert.ok(memberHtml.includes('Vườn Mây'));
   });
 
   it('builds valid SoftwareApplication & BreadcrumbList JSON-LD and escapes script chars', () => {

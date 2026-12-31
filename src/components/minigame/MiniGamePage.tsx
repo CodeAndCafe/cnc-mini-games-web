@@ -15,6 +15,7 @@ import { getStoredGuestToken } from '@/lib/minigame/monopoly/guestSession';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
   type MiniGameSlug,
+  isAuthRequiredMiniGame,
   resolveArcadeHomeSearch,
 } from '@/lib/minigame/registry';
 import { useArcadeLobbySummary } from '@/lib/minigame/shared/useArcadeLobbySummary';
@@ -35,6 +36,7 @@ import { ArcadeCatalogHome } from '@/components/minigame/ArcadeCatalogHome';
 import { ArcadeGameHubSwitch } from '@/components/minigame/ArcadeGameHubSwitch';
 import { ArcadeGameTopBar } from '@/components/minigame/ArcadeGameTopBar';
 import {
+  ArcadeMemberGateCard,
   ArcadeNoticeBanners,
   SharedIdentityBar,
 } from '@/components/minigame/ArcadeHeaderBar';
@@ -290,6 +292,7 @@ export function MiniGamePage({
 
   const joinRoomBySlug = useCallback(
     async (targetGame: MiniGameSlug, roomCode: string) => {
+      if (!viewer.isAuthenticated && isAuthRequiredMiniGame(targetGame)) return;
       await ensureGuestReady();
       if (targetGame === 'gunny') {
         await handleJoinGunnyOnline(roomCode, gunnyWeapon, gunnyAvatar);
@@ -324,6 +327,7 @@ export function MiniGamePage({
       handleJoinOnlineRoom,
       handleJoinSkyGardenOnlineRoom,
       handleJoinUnoOnline,
+      viewer.isAuthenticated,
     ],
   );
 
@@ -379,13 +383,22 @@ export function MiniGamePage({
     if (normalized.tab) setActiveTab(normalized.tab);
     if (normalized.room) {
       const targetGame = normalized.selectedGame ?? 'monopoly';
-      const joinKey = `${targetGame}:${normalized.room}`;
-      if (lastJoinedDeepLinkRef.current !== joinKey) {
-        lastJoinedDeepLinkRef.current = joinKey;
-        void joinRoomBySlug(targetGame, normalized.room);
+      if (viewer.isAuthenticated || !isAuthRequiredMiniGame(targetGame)) {
+        const joinKey = `${targetGame}:${normalized.room}`;
+        if (lastJoinedDeepLinkRef.current !== joinKey) {
+          lastJoinedDeepLinkRef.current = joinKey;
+          void joinRoomBySlug(targetGame, normalized.room);
+        }
       }
     }
-  }, [initialGame, initialRoom, initialTab, joinRoomBySlug, viewer.mounted]);
+  }, [
+    initialGame,
+    initialRoom,
+    initialTab,
+    joinRoomBySlug,
+    viewer.isAuthenticated,
+    viewer.mounted,
+  ]);
 
   const inAnyWaitingLobby = Boolean(
     gunny.inGunnyWaitingLobby ||
@@ -408,6 +421,39 @@ export function MiniGamePage({
       baucua.inBauCuaArena ||
       skygarden.inSkyGardenArena ||
       board.inBoardArena,
+  );
+
+  const inRestrictedSession = Boolean(
+    inMonopolyArena ||
+      gunny.inGunnyWaitingLobby ||
+      gunny.inGunnyArena ||
+      uno.inUnoWaitingLobby ||
+      uno.inUnoArena ||
+      kittens.inKittensWaitingLobby ||
+      kittens.inKittensArena ||
+      bomber.inBomberWaitingLobby ||
+      bomber.inBomberArena ||
+      baucua.inBauCuaWaitingLobby ||
+      baucua.inBauCuaArena ||
+      skygarden.inSkyGardenWaitingLobby ||
+      skygarden.inSkyGardenArena,
+  );
+
+  useEffect(() => {
+    if (viewer.mounted && !viewer.isAuthenticated && inRestrictedSession) {
+      closeActiveSessions();
+    }
+  }, [
+    closeActiveSessions,
+    inRestrictedSession,
+    viewer.isAuthenticated,
+    viewer.mounted,
+  ]);
+
+  const requiresLoginForSelected = Boolean(
+    selectedGame !== null &&
+      isAuthRequiredMiniGame(selectedGame) &&
+      !viewer.isAuthenticated,
   );
 
   useEffect(() => {
@@ -713,10 +759,17 @@ export function MiniGamePage({
               leaderboardRefreshKey={leaderboardRefreshKey}
               initialView={activeTab === 'leaderboard' ? 'leaderboard' : 'games'}
             />
+          ) : requiresLoginForSelected && selectedGame ? (
+            <ArcadeMemberGateCard
+              activeGame={selectedGame}
+              roomCode={initialRoom}
+              onBackToCatalog={handleBackToCatalog}
+            />
           ) : (
             <div className="space-y-4">
               <ArcadeGameTopBar
                 activeGame={selectedGame}
+                isAuthenticated={viewer.isAuthenticated}
                 onBackToCatalog={handleBackToCatalog}
                 onSwitchGame={handleSelectGame}
               />

@@ -11,25 +11,28 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import {
   type MiniGameSlug,
+  getVisibleMiniGameCatalog,
   MINIGAME_BY_SLUG,
-  MINIGAME_CATALOG,
 } from '@/lib/minigame/registry';
 import { cn } from '@/lib/utils';
 
 export interface ArcadeGameTopBarProps {
   activeGame: MiniGameSlug;
+  isAuthenticated?: boolean;
   onBackToCatalog: () => void;
   onSwitchGame: (slug: MiniGameSlug) => void;
 }
 
 export function ArcadeGameTopBar({
   activeGame,
+  isAuthenticated = true,
   onBackToCatalog,
   onSwitchGame,
 }: ArcadeGameTopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuWrapRef = useRef<HTMLDivElement | null>(null);
   const current = MINIGAME_BY_SLUG[activeGame];
+  const visibleCatalog = getVisibleMiniGameCatalog(isAuthenticated);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -146,7 +149,7 @@ export function ArcadeGameTopBar({
             className="absolute right-0 mt-2 w-72 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 shadow-2xl"
           >
             <div className="space-y-1">
-              {MINIGAME_CATALOG.map((entry) => {
+              {visibleCatalog.map((entry) => {
                 const isCurrent = entry.slug === activeGame;
                 return (
                   <button
@@ -201,7 +204,7 @@ export function ArcadeGameTopBar({
                 className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--surface-elevated)] px-3 text-xs font-extrabold text-[var(--ink-primary)] transition hover:bg-amber-500/15"
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Xem tất cả {MINIGAME_CATALOG.length} game</span>
+                <span>Xem tất cả {visibleCatalog.length} game</span>
               </button>
             </div>
           </div>

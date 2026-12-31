@@ -1,12 +1,11 @@
 'use client';
 
 import {
-  Bomb,
-  Crosshair,
-  Flame,
+  Crown,
   Gamepad2,
   ShieldCheck,
   Sparkles,
+  Swords,
   Trophy,
   User,
   Users,
@@ -14,21 +13,26 @@ import {
 import React from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
-import { MINIGAME_BY_SLUG, MINIGAME_CATALOG } from '@/lib/minigame/registry';
+import {
+  getVisibleMiniGameCatalog,
+  MINIGAME_BY_SLUG,
+} from '@/lib/minigame/registry';
 
 import BrandLogo from '@/components/brand/BrandLogo';
 
-export type PreviewTabId = 'hub' | 'monopoly' | 'gunny' | 'cards';
+export type PreviewTabId = 'hub' | 'chess' | 'xiangqi' | 'boardMix';
 
 export default function MobilePhonePreview({
   previewTab,
+  isAuthenticated = false,
 }: {
   previewTab: PreviewTabId;
+  isAuthenticated?: boolean;
 }) {
   const { t } = useTranslation();
 
-  if (previewTab === 'monopoly') {
-    const entry = MINIGAME_BY_SLUG.monopoly;
+  if (previewTab === 'chess') {
+    const entry = MINIGAME_BY_SLUG.chess;
     return (
       <div className="flex h-full flex-col justify-between bg-gradient-to-b from-emerald-950 via-slate-950 to-slate-950 p-3 text-white">
         <div className="flex items-center justify-between gap-2">
@@ -62,18 +66,18 @@ export default function MobilePhonePreview({
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl border border-white/10 bg-white/5 p-2.5">
               <p className="text-[9.5px] font-bold uppercase tracking-wide text-emerald-300">
-                {t('mobileApp.previewMonopolyMode1Title')}
+                {t('mobileApp.previewChessMode1Title')}
               </p>
               <p className="mt-1 text-[10.5px] leading-snug text-white/80">
-                {t('mobileApp.previewMonopolyMode1Desc')}
+                {t('mobileApp.previewChessMode1Desc')}
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/5 p-2.5">
               <p className="text-[9.5px] font-bold uppercase tracking-wide text-amber-300">
-                {t('mobileApp.previewMonopolyMode2Title')}
+                {t('mobileApp.previewChessMode2Title')}
               </p>
               <p className="mt-1 text-[10.5px] leading-snug text-white/80">
-                {t('mobileApp.previewMonopolyMode2Desc')}
+                {t('mobileApp.previewChessMode2Desc')}
               </p>
             </div>
           </div>
@@ -91,20 +95,20 @@ export default function MobilePhonePreview({
         </div>
 
         <div className="flex items-center justify-between rounded-2xl border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-[11px] font-extrabold text-amber-200">
-          <span>{t('mobileApp.previewMonopolyCta')}</span>
+          <span>{t('mobileApp.previewChessCta')}</span>
           <Trophy className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
         </div>
       </div>
     );
   }
 
-  if (previewTab === 'gunny') {
-    const entry = MINIGAME_BY_SLUG.gunny;
+  if (previewTab === 'xiangqi') {
+    const entry = MINIGAME_BY_SLUG.xiangqi;
     return (
-      <div className="flex h-full flex-col justify-between bg-gradient-to-b from-sky-950 via-indigo-950 to-slate-950 p-3 text-white">
+      <div className="flex h-full flex-col justify-between bg-gradient-to-b from-rose-950 via-slate-950 to-slate-950 p-3 text-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/25 px-2.5 py-1 text-[10px] font-extrabold text-sky-200">
-            <Crosshair className="h-3 w-3" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/25 px-2.5 py-1 text-[10px] font-extrabold text-rose-200">
+            <Swords className="h-3 w-3" aria-hidden="true" />
             <span>{entry.liveBadgeVi}</span>
           </span>
           <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white/85">
@@ -113,7 +117,7 @@ export default function MobilePhonePreview({
         </div>
 
         <div className="my-2.5 flex flex-1 flex-col gap-2.5 overflow-hidden">
-          <div className="relative h-36 overflow-hidden rounded-2xl border border-sky-400/35 bg-slate-900 shadow-lg">
+          <div className="relative h-36 overflow-hidden rounded-2xl border border-rose-400/35 bg-slate-900 shadow-lg">
             <img
               src={entry.heroBanner}
               alt={entry.titleVi}
@@ -124,22 +128,17 @@ export default function MobilePhonePreview({
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent p-2.5">
               <p className="text-xs font-black text-white">{entry.titleVi}</p>
-              <p className="text-[10px] text-sky-200/90">{entry.subtitleVi}</p>
+              <p className="text-[10px] text-rose-200/90">{entry.subtitleVi}</p>
             </div>
           </div>
 
           <div className="rounded-xl border border-white/10 bg-white/5 p-2.5">
-            <div className="flex items-center justify-between text-[10px] font-bold text-sky-200">
-              <span>{t('mobileApp.previewGunnyWindLabel')}</span>
-              <span className="font-mono text-amber-300">
-                {t('mobileApp.previewGunnyAngleLabel')}
-              </span>
-            </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-              <div className="h-full w-[68%] rounded-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-500" />
+            <div className="flex items-center justify-between text-[10px] font-bold text-rose-200">
+              <span>{t('mobileApp.previewXiangqiLabel')}</span>
+              <span className="font-mono text-amber-300">9x10</span>
             </div>
             <p className="mt-2 text-[10.5px] leading-snug text-white/80">
-              {t('mobileApp.previewGunnyDesc')}
+              {t('mobileApp.previewXiangqiDesc')}
             </p>
           </div>
 
@@ -147,7 +146,7 @@ export default function MobilePhonePreview({
             {entry.featureChipsVi.map((chip) => (
               <span
                 key={chip}
-                className="rounded-full border border-sky-400/25 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold text-sky-200"
+                className="rounded-full border border-rose-400/25 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-200"
               >
                 {chip}
               </span>
@@ -155,71 +154,73 @@ export default function MobilePhonePreview({
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-sky-400/30 bg-sky-500/20 px-3 py-2 text-[11px] font-extrabold text-sky-100">
-          <span>{t('mobileApp.previewGunnyCta')}</span>
-          <Crosshair className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+        <div className="flex items-center justify-between rounded-2xl border border-rose-400/30 bg-rose-500/20 px-3 py-2 text-[11px] font-extrabold text-rose-100">
+          <span>{t('mobileApp.previewXiangqiCta')}</span>
+          <Crown className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
         </div>
       </div>
     );
   }
 
-  if (previewTab === 'cards') {
-    const uno = MINIGAME_BY_SLUG.uno;
-    const kittens = MINIGAME_BY_SLUG.kittens;
+  if (previewTab === 'boardMix') {
+    const ludo = MINIGAME_BY_SLUG.ludo;
+    const domino = MINIGAME_BY_SLUG.domino;
     return (
-      <div className="flex h-full flex-col justify-between bg-gradient-to-b from-rose-950 via-slate-950 to-orange-950 p-3 text-white">
+      <div className="flex h-full flex-col justify-between bg-gradient-to-b from-violet-950 via-slate-950 to-sky-950 p-3 text-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/25 px-2.5 py-1 text-[10px] font-extrabold text-rose-200">
-            <Flame className="h-3 w-3" aria-hidden="true" />
-            <span>UNO HD</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/25 px-2.5 py-1 text-[10px] font-extrabold text-violet-200">
+            <Crown className="h-3 w-3" aria-hidden="true" />
+            <span>{ludo.titleVi}</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/25 px-2.5 py-1 text-[10px] font-extrabold text-orange-200">
-            <Bomb className="h-3 w-3" aria-hidden="true" />
-            <span>Mèo Nổ HD</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/25 px-2.5 py-1 text-[10px] font-extrabold text-sky-200">
+            <Sparkles className="h-3 w-3" aria-hidden="true" />
+            <span>{domino.titleVi}</span>
           </span>
         </div>
 
         <div className="my-2.5 flex flex-1 flex-col gap-2.5 overflow-hidden">
-          <div className="relative h-[138px] overflow-hidden rounded-2xl border border-rose-400/35 bg-slate-900 shadow-md">
+          <div className="relative h-[138px] overflow-hidden rounded-2xl border border-violet-400/35 bg-slate-900 shadow-md">
             <img
-              src={uno.heroBanner}
-              alt={uno.titleVi}
+              src={ludo.heroBanner}
+              alt={ludo.titleVi}
               width={480}
               height={260}
               loading="lazy"
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent p-2.5">
-              <p className="text-xs font-black text-white">{uno.titleVi}</p>
-              <p className="text-[10px] text-rose-200/90">{uno.subtitleVi}</p>
+              <p className="text-xs font-black text-white">{ludo.titleVi}</p>
+              <p className="text-[10px] text-violet-200/90">
+                {ludo.subtitleVi}
+              </p>
             </div>
           </div>
 
-          <div className="relative h-[138px] overflow-hidden rounded-2xl border border-orange-400/35 bg-slate-900 shadow-md">
+          <div className="relative h-[138px] overflow-hidden rounded-2xl border border-sky-400/35 bg-slate-900 shadow-md">
             <img
-              src={kittens.heroBanner}
-              alt={kittens.titleVi}
+              src={domino.heroBanner}
+              alt={domino.titleVi}
               width={480}
               height={260}
               loading="lazy"
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent p-2.5">
-              <p className="text-xs font-black text-white">{kittens.titleVi}</p>
-              <p className="text-[10px] text-orange-200/90">
-                {kittens.subtitleVi}
-              </p>
+              <p className="text-xs font-black text-white">{domino.titleVi}</p>
+              <p className="text-[10px] text-sky-200/90">{domino.subtitleVi}</p>
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-bold text-white/90">
-          <span>{t('mobileApp.previewCardsCta')}</span>
+          <span>{t('mobileApp.previewBoardMixCta')}</span>
           <Users className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
         </div>
       </div>
     );
   }
+
+  const hubGames = getVisibleMiniGameCatalog(isAuthenticated);
 
   return (
     <div className="flex h-full flex-col justify-between p-3">
@@ -242,10 +243,9 @@ export default function MobilePhonePreview({
         </p>
 
         <div className="grid flex-1 grid-cols-2 gap-1.5">
-          {MINIGAME_CATALOG.map((entry, idx) => {
+          {hubGames.map((entry, idx) => {
             const spanFull =
-              MINIGAME_CATALOG.length % 2 === 1 &&
-              idx === MINIGAME_CATALOG.length - 1;
+              hubGames.length % 2 === 1 && idx === hubGames.length - 1;
             return (
               <div
                 key={entry.slug}

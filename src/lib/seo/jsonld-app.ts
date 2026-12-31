@@ -62,8 +62,9 @@ export function buildMobileAppJsonLd(
     dateModified: release.releaseDate,
     inLanguage: 'vi-VN',
     description: MOBILE_APP_SEO_META.description,
-    releaseNotes: release.changelog.vi.join(' '),
-    image: `${base}/minigames/monopoly/hero-banner.webp`,
+    releaseNotes:
+      'Cập nhật giao diện, hiệu năng 60fps, đồng bộ phòng Online thời gian thực và Bảng Vàng ELO giữa Web và Android.',
+    image: `${base}/minigames/chess/hero-banner.webp`,
     offers: {
       '@type': 'Offer',
       price: '0',

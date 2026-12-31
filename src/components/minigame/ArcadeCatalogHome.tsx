@@ -4,8 +4,10 @@ import {
   ArrowRight,
   Gamepad2,
   Lock,
+  LogIn,
   Radio,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   Trophy,
   Users,
@@ -17,8 +19,9 @@ import {
   type MiniGameCatalogEntry,
   type MiniGameCategory,
   type MiniGameSlug,
+  getVisibleMiniGameCatalog,
+  isAuthRequiredMiniGame,
   MINIGAME_BY_SLUG,
-  MINIGAME_CATALOG,
 } from '@/lib/minigame/registry';
 import type {
   ArcadeLobbySummary,
@@ -113,23 +116,43 @@ export function ArcadeCatalogHome({
   const [view, setView] = useState<'games' | 'leaderboard'>(initialView);
   const [filter, setFilter] = useState<CatalogFilterId>('all');
 
+  const catalog = useMemo(
+    () => getVisibleMiniGameCatalog(isAuthenticated),
+    [isAuthenticated],
+  );
+
   const counts = useMemo(() => {
     const map: Record<CatalogFilterId, number> = {
-      all: MINIGAME_CATALOG.length,
+      all: catalog.length,
       board: 0,
       card: 0,
       action: 0,
     };
-    for (const entry of MINIGAME_CATALOG) {
+    for (const entry of catalog) {
       map[entry.category] += 1;
     }
     return map;
-  }, []);
+  }, [catalog]);
+
+  const activeFilter: CatalogFilterId =
+    filter === 'all' || counts[filter] > 0 ? filter : 'all';
+
+  const visibleFilters = useMemo(
+    () =>
+      CATALOG_FILTERS.filter((item) => item.id === 'all' || counts[item.id] > 0),
+    [counts],
+  );
 
   const visibleGames = useMemo(() => {
-    if (filter === 'all') return MINIGAME_CATALOG;
-    return MINIGAME_CATALOG.filter((entry) => entry.category === filter);
-  }, [filter]);
+    if (activeFilter === 'all') return catalog;
+    return catalog.filter((entry) => entry.category === activeFilter);
+  }, [activeFilter, catalog]);
+
+  const visibleMyRooms = useMemo(() => {
+    const list = lobbySummary?.myRooms ?? [];
+    if (isAuthenticated) return list;
+    return list.filter((rm) => !isAuthRequiredMiniGame(rm.game));
+  }, [isAuthenticated, lobbySummary?.myRooms]);
 
   return (
     <section
@@ -152,9 +175,9 @@ export function ArcadeCatalogHome({
               Chọn Trò Chơi Để Bắt Đầu
             </h1>
             <p className="max-w-2xl text-sm text-[var(--ink-secondary)]">
-              Trọn bộ {MINIGAME_CATALOG.length} tựa game giải trí kinh điển hỗ
-              trợ đấu Bot AI ngoại tuyến, lập phòng Online thời gian thực và lưu
-              Bảng Vàng ELO chung một tài khoản.
+              Trọn bộ {catalog.length} tựa game giải trí kinh điển hỗ trợ đấu
+              Bot AI ngoại tuyến, lập phòng Online thời gian thực và lưu Bảng
+              Vàng ELO chung một tài khoản.
             </p>
           </div>
 
@@ -164,7 +187,7 @@ export function ArcadeCatalogHome({
                 className="h-3.5 w-3.5 text-amber-500"
                 aria-hidden="true"
               />
-              <span>{MINIGAME_CATALOG.length} Mini-Games</span>
+              <span>{catalog.length} Mini-Games</span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-1.5">
               <Users
@@ -203,7 +226,7 @@ export function ArcadeCatalogHome({
               )}
             >
               <Gamepad2 className="h-4 w-4" aria-hidden="true" />
-              <span>Khám Phá {MINIGAME_CATALOG.length} Game</span>
+              <span>Khám Phá {catalog.length} Game</span>
             </button>
             <button
               type="button"
@@ -222,14 +245,14 @@ export function ArcadeCatalogHome({
             </button>
           </div>
 
-          {view === 'games' ? (
+          {view === 'games' && visibleFilters.length > 2 ? (
             <div
               role="group"
               aria-label="Lọc danh sách trò chơi theo thể loại"
               className="flex flex-wrap items-center gap-2"
             >
-              {CATALOG_FILTERS.map((item) => {
-                const active = filter === item.id;
+              {visibleFilters.map((item) => {
+                const active = activeFilter === item.id;
                 return (
                   <button
                     key={item.id}
@@ -275,19 +298,19 @@ export function ArcadeCatalogHome({
       ) : (
         <div className="space-y-4">
           {/* Compact Quick-Rejoin Banner for User's Active / Waiting Rooms */}
-          {lobbySummary && lobbySummary.myRooms.length > 0 ? (
+          {visibleMyRooms.length > 0 ? (
             <div className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/10 p-3.5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-200">
                   <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-                  Phòng Của Bạn Đang Mở ({lobbySummary.myRooms.length})
+                  Phòng Của Bạn Đang Mở ({visibleMyRooms.length})
                 </span>
                 <span className="text-[11px] font-semibold text-emerald-900/80 dark:text-emerald-200/80">
                   Nhấn để quay lại phòng ngay lập tức
                 </span>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                {lobbySummary.myRooms.map((rm) => {
+                {visibleMyRooms.map((rm) => {
                   const gameMeta = MINIGAME_BY_SLUG[rm.game];
                   const roomTitle = formatRoomDisplayName(rm.name, rm.roomCode);
                   return (
@@ -429,6 +452,33 @@ export function ArcadeCatalogHome({
               );
             })}
           </div>
+
+          {!isAuthenticated ? (
+            <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-amber-500/35 bg-[var(--surface-card)] p-4 shadow-sm sm:flex-row sm:items-center sm:px-5">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-black text-[var(--ink-primary)]">
+                    Kho trò chơi mở rộng dành riêng cho thành viên
+                  </h2>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    Đăng nhập tài khoản Code &amp; Cafe để mở khóa đầy đủ thư
+                    viện trò chơi nội bộ, lập phòng bạn bè và lưu Bảng Vàng ELO
+                    vĩnh viễn.
+                  </p>
+                </div>
+              </div>
+              <a
+                href="/login?redirect=%2F"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-amber-500 px-4 text-xs font-black text-slate-950 shadow-sm transition hover:bg-amber-400"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <span>Đăng nhập thành viên</span>
+              </a>
+            </div>
+          ) : null}
         </div>
       )}
     </section>

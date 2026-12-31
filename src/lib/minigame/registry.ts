@@ -40,6 +40,8 @@ export interface MiniGameCatalogEntry {
   supportsOnline: boolean;
   supportsBossRaid: boolean;
   supportsLeaderboard: boolean;
+  /** True when the game must stay hidden behind login due to copyright or VN legal compliance. */
+  requiresAuth: boolean;
 }
 
 export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
@@ -70,6 +72,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: true,
   },
   {
     slug: 'gunny',
@@ -98,6 +101,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: true,
     supportsLeaderboard: true,
+    requiresAuth: true,
   },
   {
     slug: 'uno',
@@ -126,6 +130,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: true,
   },
   {
     slug: 'kittens',
@@ -154,6 +159,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: true,
   },
   {
     slug: 'bomber',
@@ -182,6 +188,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: true,
     supportsLeaderboard: true,
+    requiresAuth: true,
   },
   {
     slug: 'ludo',
@@ -210,6 +217,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: false,
   },
   {
     slug: 'baucua',
@@ -238,6 +246,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: true,
   },
   {
     slug: 'skygarden',
@@ -266,6 +275,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: true,
   },
   {
     slug: 'chess',
@@ -293,6 +303,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: false,
   },
   {
     slug: 'xiangqi',
@@ -320,6 +331,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: false,
   },
   {
     slug: 'domino',
@@ -347,6 +359,7 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: false,
   },
   {
     slug: 'go',
@@ -374,8 +387,30 @@ export const MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] = [
     supportsOnline: true,
     supportsBossRaid: false,
     supportsLeaderboard: true,
+    requiresAuth: false,
   },
 ] as const;
+
+export const PUBLIC_MINIGAME_CATALOG: readonly MiniGameCatalogEntry[] =
+  MINIGAME_CATALOG.filter((entry) => !entry.requiresAuth);
+
+export const PUBLIC_MINIGAME_SLUGS: readonly MiniGameSlug[] =
+  PUBLIC_MINIGAME_CATALOG.map((entry) => entry.slug);
+
+export const AUTH_REQUIRED_MINIGAME_SLUGS: readonly MiniGameSlug[] =
+  MINIGAME_CATALOG.filter((entry) => entry.requiresAuth).map(
+    (entry) => entry.slug,
+  );
+
+export function isAuthRequiredMiniGame(slug: MiniGameSlug): boolean {
+  return MINIGAME_BY_SLUG[slug].requiresAuth;
+}
+
+export function getVisibleMiniGameCatalog(
+  isAuthenticated: boolean,
+): readonly MiniGameCatalogEntry[] {
+  return isAuthenticated ? MINIGAME_CATALOG : PUBLIC_MINIGAME_CATALOG;
+}
 
 export const MINIGAME_BY_SLUG: Record<MiniGameSlug, MiniGameCatalogEntry> = {
   monopoly: MINIGAME_CATALOG[0],

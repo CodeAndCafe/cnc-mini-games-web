@@ -41,7 +41,7 @@ export const Route = createFileRoute('/mini-game')({
     const includeMonopolyCss = loaderData?.includeMonopolyCss ?? true;
     const title = `Mini Game Arcade | ${SITE_NAME}`;
     const description =
-      'Chơi Ai Là Tỷ Phú?, Gunny II HD, UNO Studio-HD, Mèo Nổ Đại Chiến HD, Đặt Boom Đại Chiến HD, Cờ Cá Ngựa HD, Bầu Cua Tôm Cá 3D & Vườn Mây trực tuyến trên Code & Cafe Mini-Games.';
+      'Chơi Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây và Cờ Cá Ngựa truyền thống trực tuyến trên Code & Cafe Mini-Games cùng Bot AI, phòng Online và Bảng Xếp Hạng ELO.';
 
     return buildSeoHead({
       title,

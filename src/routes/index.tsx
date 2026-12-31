@@ -83,9 +83,9 @@ export const Route = createFileRoute('/')({
       '',
     );
     const includeMonopolyCss = loaderData?.includeMonopolyCss ?? true;
-    const title = `Mini Game Arcade - Cờ Vua, Cờ Tướng, Domino, Cờ Vây, Ai Là Tỷ Phú?, Gunny II, UNO HD, Mèo Nổ HD, Đặt Boom HD, Cờ Cá Ngựa HD, Bầu Cua 3D & Vườn Mây | ${SITE_NAME}`;
+    const title = `Mini Game Arcade - Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây & Cờ Cá Ngựa HD | ${SITE_NAME}`;
     const description =
-      'Trung tâm Mini Game trực tuyến Code & Cafe: 12 tựa game gồm Bộ Cờ Atelier 2027 (Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây), Ai Là Tỷ Phú?, Gunny II HD, UNO HD, Mèo Nổ HD, Đặt Boom HD, Cờ Cá Ngựa HD, Bầu Cua 3D và Vườn Mây cùng Bảng Xếp Hạng ELO.';
+      'Trung tâm trò chơi trí tuệ trực tuyến Code & Cafe: Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây và Cờ Cá Ngựa truyền thống cùng Bot AI, phòng Online và Bảng Xếp Hạng ELO.';
 
     return buildSeoHead({
       title,
@@ -97,7 +97,7 @@ export const Route = createFileRoute('/')({
       ogUrl: `${siteUrl}/`,
       ogLocale: 'vi_VN',
       image: {
-        url: `${siteUrl}/minigames/monopoly/hero-banner.webp`,
+        url: `${siteUrl}/minigames/chess/hero-banner.webp`,
         width: 1200,
         height: 630,
         alt: title,
