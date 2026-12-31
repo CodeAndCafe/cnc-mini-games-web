@@ -10,19 +10,54 @@ import type {
 } from '@/lib/minigame/board/boardTypes';
 
 const HANZI_FACE: Record<string, string> = {
-  rK: '帥', rA: '仕', rE: '相', rH: '傌', rR: '俥', rC: '炮', rP: '兵',
-  bK: '將', bA: '士', bE: '象', bH: '馬', bR: '車', bC: '砲', bP: '卒',
+  rK: '帥',
+  rA: '仕',
+  rE: '相',
+  rH: '傌',
+  rR: '俥',
+  rC: '炮',
+  rP: '兵',
+  bK: '將',
+  bA: '士',
+  bE: '象',
+  bH: '馬',
+  bR: '車',
+  bC: '砲',
+  bP: '卒',
 };
 
 const VIET_FACE: Record<string, string> = {
-  rK: 'Soái', rA: 'Sĩ', rE: 'Tượng', rH: 'Mã', rR: 'Xe', rC: 'Pháo', rP: 'Binh',
-  bK: 'Tướng', bA: 'Sĩ', bE: 'Tịnh', bH: 'Mã', bR: 'Xe', bC: 'Pháo', bP: 'Tốt',
+  rK: 'Soái',
+  rA: 'Sĩ',
+  rE: 'Tượng',
+  rH: 'Mã',
+  rR: 'Xe',
+  rC: 'Pháo',
+  rP: 'Binh',
+  bK: 'Tướng',
+  bA: 'Sĩ',
+  bE: 'Tịnh',
+  bH: 'Mã',
+  bR: 'Xe',
+  bC: 'Pháo',
+  bP: 'Tốt',
 };
 
 const STAR_MARKS: ReadonlyArray<[number, number]> = [
-  [2, 1], [2, 7], [7, 1], [7, 7],
-  [3, 0], [3, 2], [3, 4], [3, 6], [3, 8],
-  [6, 0], [6, 2], [6, 4], [6, 6], [6, 8],
+  [2, 1],
+  [2, 7],
+  [7, 1],
+  [7, 7],
+  [3, 0],
+  [3, 2],
+  [3, 4],
+  [3, 6],
+  [3, 8],
+  [6, 0],
+  [6, 2],
+  [6, 4],
+  [6, 6],
+  [6, 8],
 ];
 
 function drawStarCorner(
@@ -103,7 +138,9 @@ function drawXiangqiDisc(
   ctx.stroke();
 
   // Engraved character
-  const label = useViet ? (VIET_FACE[piece] ?? piece) : (HANZI_FACE[piece] ?? piece);
+  const label = useViet
+    ? (VIET_FACE[piece] ?? piece)
+    : (HANZI_FACE[piece] ?? piece);
   ctx.fillStyle = isRed ? '#b91c1c' : isDarkTheme ? '#f3ece0' : '#111827';
   ctx.font = useViet
     ? `900 ${Math.round(radius * 0.56)}px system-ui, sans-serif`
@@ -115,8 +152,7 @@ function drawXiangqiDisc(
   ctx.restore();
 }
 
-export interface XiangqiBoardCanvasProps
-  extends BoardCanvasProps<XiangqiSnapshot> {
+export interface XiangqiBoardCanvasProps extends BoardCanvasProps<XiangqiSnapshot> {
   useVietLabels?: boolean;
   onToggleVietLabels?: () => void;
 }
@@ -138,6 +174,7 @@ export function XiangqiBoardCanvas({
   );
   const [localVietLabels, setLocalVietLabels] = useState(false);
   const useVietLabels = controlledVietLabels ?? localVietLabels;
+  const dragOriginRef = useRef<{ row: number; col: number } | null>(null);
   const animRef = useRef<{
     key: string;
     fr: number;
@@ -167,14 +204,22 @@ export function XiangqiBoardCanvas({
     return map;
   }, [snapshot.legalMoves]);
 
+  // Primitive move signature prevents 1s clock ticks or SSE heartbeats (which clone
+  // snapshot.lastMove into a new object reference) from clearing the selected piece.
+  const lastMoveKey = snapshot.lastMove
+    ? `${snapshot.moves.length}:${snapshot.lastMove.fromRow},${snapshot.lastMove.fromCol}-${snapshot.lastMove.toRow},${snapshot.lastMove.toCol}`
+    : `${snapshot.moves.length}:none`;
+  const latestLastMoveRef = useRef(snapshot.lastMove);
+  latestLastMoveRef.current = snapshot.lastMove;
+
   useEffect(() => {
     setSelected(null);
-    if (snapshot.lastMove) {
-      const lm = snapshot.lastMove;
-      const key = `${snapshot.moves.length}:${lm.fromRow},${lm.fromCol}-${lm.toRow},${lm.toCol}`;
-      if (animRef.current?.key !== key) {
+    dragOriginRef.current = null;
+    const lm = latestLastMoveRef.current;
+    if (lm) {
+      if (animRef.current?.key !== lastMoveKey) {
         animRef.current = {
-          key,
+          key: lastMoveKey,
           fr: lm.fromRow,
           fc: lm.fromCol,
           tr: lm.toRow,
@@ -183,8 +228,10 @@ export function XiangqiBoardCanvas({
           startMs: performance.now(),
         };
       }
+    } else {
+      animRef.current = null;
     }
-  }, [snapshot.lastMove, snapshot.moves.length, snapshot.turn]);
+  }, [lastMoveKey, snapshot.turn]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -226,7 +273,12 @@ export function XiangqiBoardCanvas({
       boardGrad.addColorStop(0, skin.lightSquare);
       boardGrad.addColorStop(1, skin.darkSquare);
       ctx.fillStyle = boardGrad;
-      ctx.fillRect(padX * 0.45, padY * 0.45, cssW - padX * 0.9, cssH - padY * 0.9);
+      ctx.fillRect(
+        padX * 0.45,
+        padY * 0.45,
+        cssW - padX * 0.9,
+        cssH - padY * 0.9,
+      );
 
       ctx.strokeStyle = skin.frameTrim;
       ctx.lineWidth = 2.2;
@@ -370,7 +422,25 @@ export function XiangqiBoardCanvas({
           if (anim && animT < 1 && anim.tr === r && anim.tc === c) continue;
           const [px, py] = toXY(r, c);
           const isSel = selected?.row === r && selected?.col === c;
-          drawXiangqiDisc(ctx, p, px, py, discR, useVietLabels, isDarkSkin, isSel);
+          if (isSel) {
+            ctx.save();
+            ctx.strokeStyle = skin.accentBrass;
+            ctx.lineWidth = Math.max(2.4, discR * 0.14);
+            ctx.beginPath();
+            ctx.arc(px, py - discR * 0.2, discR * 1.12, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawXiangqiDisc(
+            ctx,
+            p,
+            px,
+            py,
+            discR,
+            useVietLabels,
+            isDarkSkin,
+            isSel,
+          );
         }
       }
 
@@ -396,26 +466,46 @@ export function XiangqiBoardCanvas({
 
     rafId = window.requestAnimationFrame(render);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isFlipped, legalByFrom, selected, skin, snapshot, themeSkin, useVietLabels]);
+  }, [
+    isFlipped,
+    legalByFrom,
+    selected,
+    skin,
+    snapshot,
+    themeSkin,
+    useVietLabels,
+  ]);
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!canInteract) return;
+  const pointerToCell = (
+    e: React.PointerEvent<HTMLCanvasElement>,
+  ): { row: number; col: number } | null => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
     const padX = rect.width * 0.085;
     const padY = rect.height * 0.075;
     const cellX = (rect.width - padX * 2) / 8;
     const cellY = (rect.height - padY * 2) / 9;
     const vc = Math.round((e.clientX - rect.left - padX) / cellX);
     const vr = Math.round((e.clientY - rect.top - padY) / cellY);
-    if (vc < 0 || vc > 8 || vr < 0 || vr > 9) return;
+    if (vc < 0 || vc > 8 || vr < 0 || vr > 9) return null;
+    return {
+      row: isFlipped ? 9 - vr : vr,
+      col: isFlipped ? 8 - vc : vc,
+    };
+  };
 
-    const r = isFlipped ? 9 - vr : vr;
-    const c = isFlipped ? 8 - vc : vc;
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!canInteract) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const cell = pointerToCell(e);
+    if (!cell) return;
+    const { row: r, col: c } = cell;
 
     if (selected) {
-      const candidates = legalByFrom.get(`${selected.row},${selected.col}`) ?? [];
+      const candidates =
+        legalByFrom.get(`${selected.row},${selected.col}`) ?? [];
       const found = candidates.find((m) => m.toRow === r && m.toCol === c);
       if (found) {
         onAction({
@@ -428,14 +518,41 @@ export function XiangqiBoardCanvas({
           },
         });
         setSelected(null);
+        dragOriginRef.current = null;
         return;
       }
     }
 
     if ((legalByFrom.get(`${r},${c}`)?.length ?? 0) > 0) {
       setSelected({ row: r, col: c });
+      dragOriginRef.current = { row: r, col: c };
       onPlaySound?.('ui_click');
     } else {
+      setSelected(null);
+      dragOriginRef.current = null;
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const origin = dragOriginRef.current;
+    dragOriginRef.current = null;
+    if (!canInteract || !origin) return;
+    const cell = pointerToCell(e);
+    if (!cell || (cell.row === origin.row && cell.col === origin.col)) return;
+    const candidates = legalByFrom.get(`${origin.row},${origin.col}`) ?? [];
+    const found = candidates.find(
+      (m) => m.toRow === cell.row && m.toCol === cell.col,
+    );
+    if (found) {
+      onAction({
+        type: 'move',
+        payload: {
+          fromRow: origin.row,
+          fromCol: origin.col,
+          toRow: cell.row,
+          toCol: cell.col,
+        },
+      });
       setSelected(null);
     }
   };
@@ -466,6 +583,7 @@ export function XiangqiBoardCanvas({
         <canvas
           ref={canvasRef}
           onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
           aria-label="Bàn Cờ Tướng Hoàng Gia 2027"
           className="bg-board-canvas bg-board-canvas--xiangqi"
         />

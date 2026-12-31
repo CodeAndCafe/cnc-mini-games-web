@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 
 import { buildBoardSoloRecordPayload } from '@/lib/minigame/board/boardApi';
@@ -19,12 +21,30 @@ import {
 describe('Local FIDE Chess Engine & 3-Tier AI', () => {
   it('detects Scholar Mate checkmate cleanly and records SAN notation', () => {
     const g = createLocalChessGame(600, 5);
-    assert.equal(applyLocalChessAction(g, 0, 'move', { from: 'e2', to: 'e4' }).ok, true);
-    assert.equal(applyLocalChessAction(g, 1, 'move', { from: 'e7', to: 'e5' }).ok, true);
-    assert.equal(applyLocalChessAction(g, 0, 'move', { from: 'd1', to: 'h5' }).ok, true);
-    assert.equal(applyLocalChessAction(g, 1, 'move', { from: 'b8', to: 'c6' }).ok, true);
-    assert.equal(applyLocalChessAction(g, 0, 'move', { from: 'f1', to: 'c4' }).ok, true);
-    assert.equal(applyLocalChessAction(g, 1, 'move', { from: 'g8', to: 'f6' }).ok, true);
+    assert.equal(
+      applyLocalChessAction(g, 0, 'move', { from: 'e2', to: 'e4' }).ok,
+      true,
+    );
+    assert.equal(
+      applyLocalChessAction(g, 1, 'move', { from: 'e7', to: 'e5' }).ok,
+      true,
+    );
+    assert.equal(
+      applyLocalChessAction(g, 0, 'move', { from: 'd1', to: 'h5' }).ok,
+      true,
+    );
+    assert.equal(
+      applyLocalChessAction(g, 1, 'move', { from: 'b8', to: 'c6' }).ok,
+      true,
+    );
+    assert.equal(
+      applyLocalChessAction(g, 0, 'move', { from: 'f1', to: 'c4' }).ok,
+      true,
+    );
+    assert.equal(
+      applyLocalChessAction(g, 1, 'move', { from: 'g8', to: 'f6' }).ok,
+      true,
+    );
     const mate = applyLocalChessAction(g, 0, 'move', { from: 'h5', to: 'f7' });
     assert.equal(mate.ok, true);
     assert.equal(mate.captured, true);
@@ -40,7 +60,10 @@ describe('Local FIDE Chess Engine & 3-Tier AI', () => {
     // Clear path for white O-O
     g.board[7][5] = '';
     g.board[7][6] = '';
-    const castle = applyLocalChessAction(g, 0, 'move', { from: 'e1', to: 'g1' });
+    const castle = applyLocalChessAction(g, 0, 'move', {
+      from: 'e1',
+      to: 'g1',
+    });
     assert.equal(castle.ok, true);
     assert.equal(g.board[7][6], 'wK');
     assert.equal(g.board[7][5], 'wR');
@@ -51,9 +74,15 @@ describe('Local FIDE Chess Engine & 3-Tier AI', () => {
     ep.board[3][4] = 'wP';
     ep.board[6][4] = '';
     ep.turn = 'black';
-    assert.equal(applyLocalChessAction(ep, 1, 'move', { from: 'd7', to: 'd5' }).ok, true);
+    assert.equal(
+      applyLocalChessAction(ep, 1, 'move', { from: 'd7', to: 'd5' }).ok,
+      true,
+    );
     assert.equal(ep.enPassant, 'd6');
-    const takeEp = applyLocalChessAction(ep, 0, 'move', { from: 'e5', to: 'd6' });
+    const takeEp = applyLocalChessAction(ep, 0, 'move', {
+      from: 'e5',
+      to: 'd6',
+    });
     assert.equal(takeEp.ok, true);
     assert.equal(takeEp.captured, true);
     assert.equal(ep.board[3][3], '');
@@ -80,7 +109,10 @@ describe('Local FIDE Chess Engine & 3-Tier AI', () => {
     g.board[0][0] = 'bK';
     g.board[2][0] = 'wK';
     g.board[2][2] = 'wQ';
-    assert.equal(applyLocalChessAction(g, 0, 'move', { from: 'c6', to: 'c7' }).ok, true);
+    assert.equal(
+      applyLocalChessAction(g, 0, 'move', { from: 'c6', to: 'c7' }).ok,
+      true,
+    );
     assert.equal(g.outcome?.reason, 'stalemate');
     assert.equal(g.outcome?.winnerSide, 'draw');
 
@@ -104,9 +136,13 @@ describe('Local Official Xiangqi 10x9 Engine & 3-Tier AI', () => {
 
     // Cannon jump capture with screenPos on opening (rC at 7,1 jumps over bC at 2,1? No: jumps over bH at 0,1! Wait: at start (7,1)->(0,1) jumps over bC at (2,1))
     const cannonShot = snap.legalMoves.find(
-      (m) => m.fromRow === 7 && m.fromCol === 1 && m.toRow === 0 && m.toCol === 1,
+      (m) =>
+        m.fromRow === 7 && m.fromCol === 1 && m.toRow === 0 && m.toCol === 1,
     );
-    assert.ok(cannonShot, 'Red Cannon (7,1) should capture Black Horse (0,1) over Black Cannon (2,1)');
+    assert.ok(
+      cannonShot,
+      'Red Cannon (7,1) should capture Black Horse (0,1) over Black Cannon (2,1)',
+    );
     assert.equal(cannonShot.isCapture, true);
     assert.deepEqual(cannonShot.screenPos, { row: 2, col: 1 });
 
@@ -115,9 +151,14 @@ describe('Local Official Xiangqi 10x9 Engine & 3-Tier AI', () => {
     blocked.board[8][1] = 'rP';
     const bSnap = getXiangqiSnapshot(blocked);
     const illegalHorse = bSnap.legalMoves.find(
-      (m) => m.fromRow === 9 && m.fromCol === 1 && m.toRow === 7 && m.toCol === 2,
+      (m) =>
+        m.fromRow === 9 && m.fromCol === 1 && m.toRow === 7 && m.toCol === 2,
     );
-    assert.equal(illegalHorse, undefined, 'Horse must be blocked by leg piece at (8,1)');
+    assert.equal(
+      illegalHorse,
+      undefined,
+      'Horse must be blocked by leg piece at (8,1)',
+    );
 
     // Flying General ban: moving the only screen piece between kings must be illegal
     const fg = createLocalXiangqiGame(600, 5);
@@ -129,7 +170,11 @@ describe('Local Official Xiangqi 10x9 Engine & 3-Tier AI', () => {
     const fgMoves = getXiangqiSnapshot(fg).legalMoves.filter(
       (m) => m.fromRow === 5 && m.fromCol === 4 && m.toCol !== 4,
     );
-    assert.equal(fgMoves.length, 0, 'Rook cannot leave file 4 when it exposes Flying General');
+    assert.equal(
+      fgMoves.length,
+      0,
+      'Rook cannot leave file 4 when it exposes Flying General',
+    );
   });
 
   it('plays valid Xiangqi AI turns across easy, medium, and hard difficulties', () => {
@@ -182,5 +227,44 @@ describe('Local Official Xiangqi 10x9 Engine & 3-Tier AI', () => {
     assert.equal(lossPayload.outcome, 'loss');
     assert.equal(lossPayload.won, false);
     assert.equal(lossPayload.draw, false);
+  });
+
+  it('guards Xiangqi and Chess selection state against 1s clock-tick lastMove object cloning', () => {
+    const xiangqiSrc = fs.readFileSync(
+      path.resolve(
+        'src/components/minigame/board/xiangqi/XiangqiBoardCanvas.tsx',
+      ),
+      'utf8',
+    );
+    const chessSrc = fs.readFileSync(
+      path.resolve('src/components/minigame/board/chess/ChessBoardCanvas.tsx'),
+      'utf8',
+    );
+
+    for (const [name, src] of [
+      ['XiangqiBoardCanvas', xiangqiSrc],
+      ['ChessBoardCanvas', chessSrc],
+    ] as const) {
+      assert.doesNotMatch(
+        src,
+        /\[\s*snapshot\.lastMove\s*,/,
+        `${name} must not reset selection on snapshot.lastMove object reference changes`,
+      );
+      assert.match(
+        src,
+        /\[lastMoveKey,\s*snapshot\.turn\]/,
+        `${name} must key selection reset on primitive lastMoveKey and snapshot.turn`,
+      );
+      assert.match(
+        src,
+        /onPointerDown=\{handlePointerDown\}/,
+        `${name} must wire onPointerDown`,
+      );
+      assert.match(
+        src,
+        /onPointerUp=\{handlePointerUp\}/,
+        `${name} must wire onPointerUp`,
+      );
+    }
   });
 });

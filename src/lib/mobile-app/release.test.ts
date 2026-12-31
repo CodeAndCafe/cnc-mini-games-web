@@ -78,18 +78,18 @@ afterEach(() => {
 describe('Mobile App Release Manifest Parsing & Utilities', () => {
   it('formats APK sizes and normalizes SHA-256 hex (plain and colon-separated)', () => {
     assert.equal(formatApkSize(3_886_368), '3.71 MB');
-    assert.equal(formatApkSize(8_521_163), '8.13 MB');
+    assert.equal(formatApkSize(8_521_056), '8.13 MB');
     assert.equal(formatApkSize(0), '8.13 MB');
     assert.equal(formatApkSize(Number.NaN), '8.13 MB');
     assert.equal(normalizeSha256Hex(VALID_SHA.toUpperCase()), VALID_SHA);
     assert.equal(normalizeSha256Hex(VALID_SIGNER_COLON), VALID_SIGNER);
     assert.equal(normalizeSha256Hex('not-a-sha'), null);
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.13');
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 14);
-    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 8_521_163);
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.14');
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 15);
+    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 8_521_056);
     assert.equal(
       FALLBACK_MOBILE_RELEASE.sha256,
-      'f4b5c597bca8ab4c1ed1aeca2f405014529922d59fb6c5affa4f8d4ef3f65f2f',
+      'd1043b45b2240390e227a1be5d7ace65a41b38345b72665db780725c5555e305',
     );
     assert.equal(
       FALLBACK_MOBILE_RELEASE.signerSha256,
@@ -483,7 +483,10 @@ describe('MobileAppClient SSR, JSON-LD & Repository Invariants', () => {
 
     const crumbLd = buildBreadcrumbJsonLd([
       { name: 'Trang chủ', url: 'https://mini-games.codeandcafe.com/' },
-      { name: 'Ứng dụng Android', url: 'https://mini-games.codeandcafe.com/app' },
+      {
+        name: 'Ứng dụng Android',
+        url: 'https://mini-games.codeandcafe.com/app',
+      },
     ]);
     assert.equal(crumbLd['@type'], 'BreadcrumbList');
 
