@@ -51,7 +51,7 @@ const ACCENT_STYLES: Record<
     iconBg: 'bg-emerald-600 text-white',
     primaryBtn: 'bg-emerald-600 text-white hover:bg-emerald-500',
     secondaryBtn:
-      'border-emerald-500/45 bg-emerald-500/12 text-emerald-800 hover:bg-emerald-500/20 dark:text-emerald-200',
+      'border-emerald-500/45 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20 dark:text-emerald-200',
     activePill: 'border-emerald-500 bg-emerald-600 text-white',
     badge:
       'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/35',
@@ -61,7 +61,7 @@ const ACCENT_STYLES: Record<
     iconBg: 'bg-sky-600 text-white',
     primaryBtn: 'bg-sky-600 text-white hover:bg-sky-500',
     secondaryBtn:
-      'border-sky-500/45 bg-sky-500/12 text-sky-800 hover:bg-sky-500/20 dark:text-sky-200',
+      'border-sky-500/45 bg-sky-500/10 text-sky-800 hover:bg-sky-500/20 dark:text-sky-200',
     activePill: 'border-sky-500 bg-sky-600 text-white',
     badge: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/35',
   },
@@ -70,7 +70,7 @@ const ACCENT_STYLES: Record<
     iconBg: 'bg-orange-600 text-white',
     primaryBtn: 'bg-orange-600 text-white hover:bg-orange-500',
     secondaryBtn:
-      'border-orange-500/45 bg-orange-500/12 text-orange-800 hover:bg-orange-500/20 dark:text-orange-200',
+      'border-orange-500/45 bg-orange-500/10 text-orange-800 hover:bg-orange-500/20 dark:text-orange-200',
     activePill: 'border-orange-500 bg-orange-600 text-white',
     badge:
       'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/35',
@@ -80,7 +80,7 @@ const ACCENT_STYLES: Record<
     iconBg: 'bg-rose-600 text-white',
     primaryBtn: 'bg-rose-600 text-white hover:bg-rose-500',
     secondaryBtn:
-      'border-rose-500/45 bg-rose-500/12 text-rose-800 hover:bg-rose-500/20 dark:text-rose-200',
+      'border-rose-500/45 bg-rose-500/10 text-rose-800 hover:bg-rose-500/20 dark:text-rose-200',
     activePill: 'border-rose-500 bg-rose-600 text-white',
     badge: 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-500/35',
   },
@@ -89,7 +89,7 @@ const ACCENT_STYLES: Record<
     iconBg: 'bg-violet-600 text-white',
     primaryBtn: 'bg-violet-600 text-white hover:bg-violet-500',
     secondaryBtn:
-      'border-violet-500/45 bg-violet-500/12 text-violet-800 hover:bg-violet-500/20 dark:text-violet-200',
+      'border-violet-500/45 bg-violet-500/10 text-violet-800 hover:bg-violet-500/20 dark:text-violet-200',
     activePill: 'border-violet-500 bg-violet-600 text-white',
     badge:
       'bg-violet-500/15 text-violet-800 dark:text-violet-200 border-violet-500/35',

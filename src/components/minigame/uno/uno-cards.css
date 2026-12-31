@@ -369,6 +369,7 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 900;
+  white-space: nowrap;
 }
 
 .uno-turn-pill--me {
@@ -672,10 +673,10 @@
 
 @keyframes unoDangerRim {
   from {
-    box-shadow: 0 0 24px rgba(239, 68, 68, 0.45);
+    opacity: 0.45;
   }
   to {
-    box-shadow: 0 0 54px rgba(239, 68, 68, 0.85);
+    opacity: 1;
   }
 }
 

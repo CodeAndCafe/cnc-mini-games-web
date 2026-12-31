@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertTriangle, Ban, Bomb, Check, Flame } from 'lucide-react';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
@@ -121,12 +121,22 @@ export function KittensBombTensionGauge({
   );
 }
 
+function useRemainingMs(deadlineMs: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!deadlineMs) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, [deadlineMs]);
+  return Math.max(0, deadlineMs - now);
+}
+
 export function KittensNopeInterruptBar({
   state,
   canPlayNope,
   canPassNope,
   hasPassedNope,
-  nopeRemainingMs,
   busy,
   onPlayNope,
   onPassNope,
@@ -135,12 +145,14 @@ export function KittensNopeInterruptBar({
   canPlayNope: boolean;
   canPassNope: boolean;
   hasPassedNope: boolean;
-  nopeRemainingMs: number;
   busy: boolean;
   onPlayNope: () => void;
   onPassNope: () => void;
 }) {
   const { t } = useTranslation();
+  const deadlineMs =
+    state.phase === 'nope_window' ? (state.pendingAction?.deadlineMs ?? 0) : 0;
+  const nopeRemainingMs = useRemainingMs(deadlineMs);
   if (state.phase !== 'nope_window' || !state.pendingAction) return null;
 
   const nopeWindowMs = state.rules.nopeWindowMs || 4_000;

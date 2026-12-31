@@ -27,6 +27,22 @@
   }
 }
 
+/* Portrait phones & tablets: bowl, then the betting mat, then players and history. */
+@media (max-width: 1023px) and (min-height: 541px) {
+  .bc-bowl-col {
+    display: contents;
+  }
+
+  .bc-mat-col {
+    order: 1;
+    min-width: 0;
+  }
+
+  .bc-side-widgets-wrap {
+    order: 2;
+  }
+}
+
 :root[data-arcade-focus='on'] .bc-arena-root {
   padding: 12px 16px;
 }

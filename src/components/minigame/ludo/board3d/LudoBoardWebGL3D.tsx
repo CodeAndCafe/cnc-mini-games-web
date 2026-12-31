@@ -65,7 +65,7 @@ export const LudoBoardWebGL3D = React.memo(function LudoBoardWebGL3D({
     const cy = Math.max(36, Math.min(sizeRef.current.h - 48, ribbon.screenY));
     el.className = ribbon.comic
       ? 'pointer-events-none absolute left-0 top-0 z-20 rounded-xl border-2 border-amber-300 bg-rose-950/95 px-3.5 py-1 text-xs font-black text-amber-200 shadow-xl'
-      : 'pointer-events-none absolute left-0 top-0 z-20 rounded-xl border border-amber-300/80 bg-slate-950/92 px-3 py-1 text-xs font-black text-amber-100 shadow-lg';
+      : 'pointer-events-none absolute left-0 top-0 z-20 rounded-xl border border-amber-300/80 bg-slate-950/90 px-3 py-1 text-xs font-black text-amber-100 shadow-lg';
     el.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%)`;
     el.style.opacity = ribbon.opacity.toFixed(3);
     if (ribbonTextRef.current) {
@@ -349,7 +349,7 @@ export const LudoBoardWebGL3D = React.memo(function LudoBoardWebGL3D({
             engineRef.current?.rotateQuarterTurn();
             wakeLoopRef.current();
           }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/92 px-2.5 text-xs font-bold text-amber-100 shadow-md transition hover:bg-slate-900"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2.5 text-xs font-bold text-amber-100 shadow-md transition hover:bg-slate-900"
           aria-label="Xoay bàn cờ 90 độ"
           title="Xoay 90°"
         >
@@ -363,7 +363,7 @@ export const LudoBoardWebGL3D = React.memo(function LudoBoardWebGL3D({
             engineRef.current?.resetView();
             wakeLoopRef.current();
           }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/92 px-2.5 text-xs font-bold text-amber-100 shadow-md transition hover:bg-slate-900"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2.5 text-xs font-bold text-amber-100 shadow-md transition hover:bg-slate-900"
           aria-label="Đặt lại góc nhìn 3D mặc định"
           title="Đặt lại góc nhìn"
         >

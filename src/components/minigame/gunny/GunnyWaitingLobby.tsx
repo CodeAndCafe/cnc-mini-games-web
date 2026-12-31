@@ -233,14 +233,14 @@ export function GunnyWaitingLobby({
             team: 1 as GunnyTeam,
             label: 'Đội Xanh (Team 1)',
             members: team1,
-            borderCls: 'border-sky-500/40 bg-sky-500/8',
+            borderCls: 'border-sky-500/40 bg-sky-500/10',
             titleCls: 'text-sky-700 dark:text-sky-300',
           },
           {
             team: 2 as GunnyTeam,
             label: 'Đội Đỏ (Team 2)',
             members: team2,
-            borderCls: 'border-rose-500/40 bg-rose-500/8',
+            borderCls: 'border-rose-500/40 bg-rose-500/10',
             titleCls: 'text-rose-700 dark:text-rose-300',
           },
         ] as const

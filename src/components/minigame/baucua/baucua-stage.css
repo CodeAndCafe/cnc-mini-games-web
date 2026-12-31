@@ -330,19 +330,27 @@
 
 /* Winning Tile Pulse & Chip Stack Micro-Animation */
 .bc-tile-win {
+  position: relative;
+}
+
+.bc-tile-win::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px rgba(253, 224, 71, 1),
+    0 0 30px rgba(251, 146, 60, 0.75);
   animation: bc-tile-glow 1.15s ease-in-out infinite alternate;
 }
 
 @keyframes bc-tile-glow {
   from {
-    box-shadow:
-      0 0 0 2px rgba(250, 204, 21, 0.9),
-      0 0 22px rgba(250, 204, 21, 0.45);
+    opacity: 0.45;
   }
   to {
-    box-shadow:
-      0 0 0 3px rgba(253, 224, 71, 1),
-      0 0 34px rgba(251, 146, 60, 0.78);
+    opacity: 1;
   }
 }
 

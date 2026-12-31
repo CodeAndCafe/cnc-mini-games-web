@@ -211,6 +211,16 @@ export const BauCuaVfxCanvas = forwardRef<BauCuaVfxHandle>(
       let lastTs = performance.now();
 
       const frame = (ts: number) => {
+        // Falling petals alone only need about 30 fps.
+        const idle =
+          chipArcsRef.current.length === 0 &&
+          coinsRef.current.length === 0 &&
+          sparksRef.current.length === 0 &&
+          popupsRef.current.length === 0;
+        if (idle && ts - lastTs < 30) {
+          rafId = window.requestAnimationFrame(frame);
+          return;
+        }
         const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
         lastTs = ts;
         ctx.clearRect(0, 0, width, height);
@@ -304,8 +314,9 @@ export const BauCuaVfxCanvas = forwardRef<BauCuaVfxHandle>(
         for (const s of sparksRef.current) {
           s.life += dt;
           if (s.life >= s.maxLife) continue;
-          s.vx *= 0.96;
-          s.vy = s.vy * 0.96 + 210 * dt;
+          const drag = Math.pow(0.96, dt * 60);
+          s.vx *= drag;
+          s.vy = s.vy * drag + 210 * dt;
           s.x += s.vx * dt;
           s.y += s.vy * dt;
           const alpha = 1 - s.life / s.maxLife;

@@ -231,7 +231,7 @@ export function TitleDeedModal({
             height={160}
             className="h-full w-full object-cover"
           />
-          <div className="from-slate-950/92 absolute inset-0 bg-gradient-to-t via-slate-950/40 to-transparent" />
+          <div className="from-slate-950/90 absolute inset-0 bg-gradient-to-t via-slate-950/40 to-transparent" />
           <div className="absolute bottom-2.5 left-3 right-3 flex flex-wrap items-end justify-between gap-2 text-white">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">

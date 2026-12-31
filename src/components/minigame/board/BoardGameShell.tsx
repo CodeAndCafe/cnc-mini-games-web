@@ -146,6 +146,7 @@ export function BoardGameShell({
   const localDominoRef = useRef<DominoLocalState | null>(null);
   const localGoRef = useRef<GoLocalState | null>(null);
   const [localTick, setLocalTick] = useState(0);
+  const [clockTick, setClockTick] = useState(0);
   const startedAtRef = useRef(Date.now());
   const soloReportedRef = useRef(false);
 
@@ -235,7 +236,8 @@ export function BoardGameShell({
     return s?.outcome ?? null;
   }, [currentSnapshot, isOnline, room?.outcome]);
 
-  // Local 1s chess/xiangqi clock ticker
+  // Local 1s chess/xiangqi clock ticker. A tick only moves the clocks (setClockTick); the
+  // position snapshot and the board repaint wait for a real change (setLocalTick).
   useEffect(() => {
     if (isOnline || !localConfig || localConfig.timeControlSec <= 0 || outcome) {
       return;
@@ -255,8 +257,9 @@ export function BoardGameShell({
             scores: winSeat === 0 ? [1, 0] : [0, 1],
             summaryText: `Hết giờ! ${winSide === 'white' ? 'Quân Trắng' : 'Quân Đen'} chiến thắng.`,
           };
+          setLocalTick((t) => t + 1);
         }
-        setLocalTick((t) => t + 1);
+        setClockTick((t) => t + 1);
       } else if (
         game === 'xiangqi' &&
         localXiangqiRef.current &&
@@ -275,8 +278,9 @@ export function BoardGameShell({
             scores: winSeat === 0 ? [1, 0] : [0, 1],
             summaryText: `Hết giờ! ${winSide === 'red' ? 'Quân Đỏ' : 'Quân Đen'} chiến thắng.`,
           };
+          setLocalTick((t) => t + 1);
         }
-        setLocalTick((t) => t + 1);
+        setClockTick((t) => t + 1);
       } else if (
         game === 'go' &&
         localGoRef.current &&
@@ -287,8 +291,9 @@ export function BoardGameShell({
         if (g.timeLeftMs[g.turn] === 0) {
           const r = applyGoAction(g, { seatIndex: g.turn === 'black' ? 1 : 0, type: 'claim_timeout' });
           localGoRef.current = r.state;
+          setLocalTick((t) => t + 1);
         }
-        setLocalTick((t) => t + 1);
+        setClockTick((t) => t + 1);
       }
     }, 1000);
     return () => window.clearInterval(id);
@@ -592,6 +597,7 @@ export function BoardGameShell({
   const goSnap = game === 'go' ? (currentSnapshot as GoSnapshot | null) : null;
 
   const plaqueSeats = useMemo(() => {
+    void clockTick; // the clocks tick inside the local game refs
     if (isOnline && room) {
       return room.players.map((p) => ({
         seatIndex: p.seatIndex,
@@ -610,14 +616,14 @@ export function BoardGameShell({
           : 'Bot Vừa';
     if (game === 'chess' && chessSnap) {
       return [
-        { seatIndex: 0, name: pName, side: 'Trắng', timeMs: chessSnap.timeLeftMs.white, score: Math.max(0, chessSnap.materialDiff) },
-        { seatIndex: 1, name: diffLabel, side: 'Đen', timeMs: chessSnap.timeLeftMs.black, score: Math.max(0, -chessSnap.materialDiff) },
+        { seatIndex: 0, name: pName, side: 'Trắng', timeMs: (localChessRef.current ?? chessSnap).timeLeftMs.white, score: Math.max(0, chessSnap.materialDiff) },
+        { seatIndex: 1, name: diffLabel, side: 'Đen', timeMs: (localChessRef.current ?? chessSnap).timeLeftMs.black, score: Math.max(0, -chessSnap.materialDiff) },
       ];
     }
     if (game === 'xiangqi' && xqSnap) {
       return [
-        { seatIndex: 0, name: pName, side: 'Đỏ', timeMs: xqSnap.timeLeftMs.red, score: Math.max(0, xqSnap.materialDiff) },
-        { seatIndex: 1, name: diffLabel, side: 'Đen', timeMs: xqSnap.timeLeftMs.black, score: Math.max(0, -xqSnap.materialDiff) },
+        { seatIndex: 0, name: pName, side: 'Đỏ', timeMs: (localXiangqiRef.current ?? xqSnap).timeLeftMs.red, score: Math.max(0, xqSnap.materialDiff) },
+        { seatIndex: 1, name: diffLabel, side: 'Đen', timeMs: (localXiangqiRef.current ?? xqSnap).timeLeftMs.black, score: Math.max(0, -xqSnap.materialDiff) },
       ];
     }
     if (game === 'domino' && dominoSnap) {
@@ -631,15 +637,15 @@ export function BoardGameShell({
     }
     if (game === 'go' && goSnap) {
       return [
-        { seatIndex: 0, name: pName, side: `Đen · Bắt ${goSnap.capturesBlack}`, timeMs: goSnap.timeLeftMs.black, score: 0 },
-        { seatIndex: 1, name: diffLabel, side: `Trắng · Bắt ${goSnap.capturesWhite}`, timeMs: goSnap.timeLeftMs.white, score: 0 },
+        { seatIndex: 0, name: pName, side: `Đen · Bắt ${goSnap.capturesBlack}`, timeMs: (localGoRef.current ?? goSnap).timeLeftMs.black, score: 0 },
+        { seatIndex: 1, name: diffLabel, side: `Trắng · Bắt ${goSnap.capturesWhite}`, timeMs: (localGoRef.current ?? goSnap).timeLeftMs.white, score: 0 },
       ];
     }
     return [
       { seatIndex: 0, name: pName, side: 'Ghế 1', timeMs: 0, score: 0 },
       { seatIndex: 1, name: diffLabel, side: 'Ghế 2', timeMs: 0, score: 0 },
     ];
-  }, [chessSnap, dominoSnap, game, goSnap, isOnline, localConfig, room, xqSnap]);
+  }, [chessSnap, clockTick, dominoSnap, game, goSnap, isOnline, localConfig, room, xqSnap]);
 
   const activeTurnSeat = useMemo(() => {
     if (chessSnap) return chessSnap.turn === 'white' ? 0 : 1;
@@ -690,7 +696,7 @@ export function BoardGameShell({
       {notice ? (
         <div
           role="status"
-          className="rounded-xl border border-rose-500/40 bg-rose-500/12 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300"
+          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300"
         >
           {notice}
         </div>

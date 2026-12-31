@@ -140,6 +140,7 @@ export function createLudoWebGL3DEngine(
   const { diceTex, stairCapTexMap } = createLudo3DStaticTextures(gl);
 
   // Timeline, VFX & camera state
+  let skippedPulse = false;
   const timeline = new LudoAnimationTimeline();
   const fx = new LudoParticleSystem();
   const reducedMotion =
@@ -721,14 +722,14 @@ export function createLudoWebGL3DEngine(
         controller.state.currentPlayerId === controller.myActorId &&
         (controller.state.phase === 'waiting_move' ||
           controller.state.phase === 'waiting_roll');
-      const animating =
-        camMoving ||
-        timeline.isBusy ||
-        fxActive ||
-        fireworksActive ||
-        activeTurnPulse;
+      const moving =
+        camMoving || timeline.isBusy || fxActive || fireworksActive;
+      const animating = moving || activeTurnPulse;
 
-      if (animating || dirty) {
+      // Waiting for the player only pulses a highlight: half the frame rate looks the same
+      // and halves the GPU work (phones were getting warm on an idle board).
+      skippedPulse = !moving && !dirty && activeTurnPulse && !skippedPulse;
+      if ((animating && !skippedPulse) || dirty) {
         renderFrame();
         dirty = false;
       }

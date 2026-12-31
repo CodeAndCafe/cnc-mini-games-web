@@ -24,6 +24,11 @@
     font-size: clamp(6.2px, 1.32cqi, 9.5px);
     font-weight: 800;
   }
+
+  .mg-board-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 
 /* Tablet Landscape (680px..1023px) & Mobile Landscape (<= 540px height):

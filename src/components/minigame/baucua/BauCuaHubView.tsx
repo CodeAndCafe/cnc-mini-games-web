@@ -253,7 +253,7 @@ export function BauCuaHubView({
                   onClick={() => setSelectedMode(m.id)}
                   className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
                     selectedMode === m.id
-                      ? 'border-rose-500 bg-rose-500/12 ring-2 ring-rose-500/30'
+                      ? 'border-rose-500 bg-rose-500/10 ring-2 ring-rose-500/30'
                       : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:border-rose-500/50'
                   }`}
                 >

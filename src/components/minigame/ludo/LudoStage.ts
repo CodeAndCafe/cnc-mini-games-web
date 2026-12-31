@@ -196,12 +196,15 @@ export class LudoStage {
     }
   }
 
+  private skippedIdle = false;
+
   private frame = (nowMs: number): void => {
     this.rafId = null;
     const dtMs = Math.max(1, Math.min(60, nowMs - this.lastTs));
     this.lastTs = nowMs;
 
-    if (this.governor.sample(dtMs)) {
+    const resized = this.governor.sample(dtMs);
+    if (resized) {
       this.updateCanvasSize();
     }
 
@@ -221,6 +224,24 @@ export class LudoStage {
       this.timeline.update(dtSec, this.controller.animSpeed, this.fx);
     }
     this.controller.setAnimatingState(this.timeline.isBusy);
+
+    // Idle board: only soft highlights pulse, so every second frame is enough.
+    const moving =
+      resized ||
+      this.timeline.isBusy ||
+      newEvents.length > 0 ||
+      fireworksActive ||
+      this.fx.particles.length > 0 ||
+      this.fx.shockwaves.length > 0 ||
+      this.fx.ribbons.length > 0 ||
+      this.fx.shakeTime > 0;
+    this.skippedIdle = !moving && !this.skippedIdle;
+    if (this.skippedIdle) {
+      if (this.visible && this.pageVisible) {
+        this.rafId = requestAnimationFrame(this.frame);
+      }
+      return;
+    }
 
     const hud = this.controller.getHud();
     const previewMove = this.controller.getPreviewMove();

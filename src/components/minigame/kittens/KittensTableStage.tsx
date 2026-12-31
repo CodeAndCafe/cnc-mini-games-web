@@ -53,7 +53,6 @@ export interface KittensTableStageProps {
   canPlayNope: boolean;
   canPassNope: boolean;
   hasPassedNope: boolean;
-  nopeRemainingMs: number;
   handSorted: boolean;
   turnRemainingSec: number;
   turnLimitSec: number;
@@ -94,7 +93,6 @@ export function KittensTableStage({
   canPlayNope,
   canPassNope,
   hasPassedNope,
-  nopeRemainingMs,
   handSorted,
   turnRemainingSec,
   turnLimitSec,
@@ -457,7 +455,6 @@ export function KittensTableStage({
           canPlayNope={canPlayNope}
           canPassNope={canPassNope}
           hasPassedNope={hasPassedNope}
-          nopeRemainingMs={nopeRemainingMs}
           busy={busy}
           onPlayNope={onPlayNope}
           onPassNope={onPassNope}

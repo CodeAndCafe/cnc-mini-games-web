@@ -255,7 +255,7 @@ export default function LudoGameShell({
   return (
     <section className="ludo-arena-shell space-y-2.5 p-2.5 text-white sm:p-3.5">
       {/* Compact Top Arena HUD */}
-      <div className="ludo-topbar flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/92 px-3 py-2">
+      <div className="ludo-topbar flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/90 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-xl bg-violet-500 px-2.5 py-1 text-xs font-black text-white">
             <Dices className="h-3.5 w-3.5" aria-hidden="true" />

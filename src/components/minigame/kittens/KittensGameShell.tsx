@@ -308,7 +308,6 @@ export function KittensGameShell({
   const {
     turnLimitSec,
     turnRemainingSec,
-    nopeRemainingMs,
     resetFinishedReport,
   } = useKittensArenaEffects({
     matchState,
@@ -676,7 +675,6 @@ export function KittensGameShell({
           canPlayNope={canPlayNope}
           canPassNope={canPassNope}
           hasPassedNope={hasPassedNope}
-          nopeRemainingMs={nopeRemainingMs}
           handSorted={handSorted}
           turnRemainingSec={turnRemainingSec}
           turnLimitSec={turnLimitSec}

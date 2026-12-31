@@ -62,9 +62,6 @@ export function useKittensArenaEffects({
   const turnLimitSec = matchState.rules.turnTimeoutSec || 20;
   const [turnRemainingSec, setTurnRemainingSec] =
     useState<number>(turnLimitSec);
-  const [nopeRemainingMs, setNopeRemainingMs] = useState<number>(
-    matchState.rules.nopeWindowMs || 4_000,
-  );
 
   const prevCalloutSeqRef = useRef(matchState.lastCallout?.seq ?? 0);
   const prevPhaseRef = useRef(matchState.phase);
@@ -147,7 +144,8 @@ export function useKittensArenaEffects({
     onMatchFinished,
   ]);
 
-  // Smooth Nope countdown & auto-resolution
+  // Resolves the Nope window at its deadline. The countdown itself ticks inside the Nope bar,
+  // so the table does not re-render ten times a second.
   useEffect(() => {
     if (matchState.phase !== 'nope_window' || !matchState.pendingAction) {
       nopeResolveKeyRef.current = null;
@@ -156,18 +154,15 @@ export function useKittensArenaEffects({
     const deadlineMs = matchState.pendingAction.deadlineMs;
     const stackKey = `${matchState.pendingAction.id}_${matchState.pendingAction.nopeCount}`;
 
-    const tick = () => {
-      const rem = Math.max(0, deadlineMs - Date.now());
-      setNopeRemainingMs(rem);
-      if (rem === 0 && nopeResolveKeyRef.current !== stackKey) {
+    const timer = setTimeout(
+      () => {
+        if (nopeResolveKeyRef.current === stackKey) return;
         nopeResolveKeyRef.current = stackKey;
         void dispatchAction({ action: 'resolve_nope' });
-      }
-    };
-
-    tick();
-    const interval = setInterval(tick, 100);
-    return () => clearInterval(interval);
+      },
+      Math.max(0, deadlineMs - Date.now()),
+    );
+    return () => clearTimeout(timer);
   }, [dispatchAction, matchState.pendingAction, matchState.phase]);
 
   // Automatic AI Pacing Loop (Local Offline + Online AI seats)
@@ -369,7 +364,6 @@ export function useKittensArenaEffects({
   return {
     turnLimitSec,
     turnRemainingSec,
-    nopeRemainingMs,
     resetFinishedReport: (nextState?: KittensMatchState) => {
       finishedReportedRef.current = null;
       nopeResolveKeyRef.current = null;

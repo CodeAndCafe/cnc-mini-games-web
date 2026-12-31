@@ -523,7 +523,7 @@ function getEventVisualMeta(ev: GameEvent): EventVisualMeta {
       };
     case 'player_bankrupt':
       return {
-        rowClass: 'border-rose-600/45 bg-rose-600/12',
+        rowClass: 'border-rose-600/45 bg-rose-600/10',
         badgeClass: 'bg-rose-600/20 text-rose-700 dark:text-rose-300',
         tagLabel: 'PHÁ SẢN',
         icon: <AlertOctagon className="h-3 w-3" aria-hidden="true" />,

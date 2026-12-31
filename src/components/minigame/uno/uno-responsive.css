@@ -186,3 +186,10 @@
     display: none;
   }
 }
+
+/* Narrow phones: the turn pill gets its own row so the sort button never covers it. */
+@media (max-width: 480px) {
+  .uno-dock-status {
+    flex: 1 1 100%;
+  }
+}

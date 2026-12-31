@@ -240,7 +240,7 @@ export function WaitingRoomShell({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/45 bg-rose-500/12 px-4 py-2.5 text-xs font-bold text-rose-800 dark:text-rose-200"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/45 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-800 dark:text-rose-200"
         >
           <span className="inline-flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />

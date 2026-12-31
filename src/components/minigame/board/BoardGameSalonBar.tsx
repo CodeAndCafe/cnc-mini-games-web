@@ -125,7 +125,7 @@ export function BoardGameSalonBar({
         <button
           type="button"
           onClick={onExit}
-          className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-500/45 bg-rose-500/12 px-3 text-xs font-black text-rose-600 dark:text-rose-300"
+          className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-500/45 bg-rose-500/10 px-3 text-xs font-black text-rose-600 dark:text-rose-300"
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Rời bàn</span>
