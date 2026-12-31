@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.16-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.17-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.16',
-  versionCode: 17,
+  versionName: '1.0.17',
+  versionCode: 18,
   releaseDate: '2026-12-31',
-  publishedAt: '2026-12-31T09:52:18Z',
-  fileName: 'cnc-mini-games-v1.0.16-release.apk',
+  publishedAt: '2026-12-31T18:41:53Z',
+  fileName: 'cnc-mini-games-v1.0.17-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 10_021_657,
-  sha256: '4aa3dbf755bedf8fa1d6906c23dfc814944da905b8a9d41c021f98b774f63bbb',
+  sizeBytes: 10_408_081,
+  sha256: '6b4b2dcb3b7adbd37fd48d3c8fcc47c20ecd3c61919cc11d3c2a5ff2e84d677b',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,8 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Cập nhật phân quyền đăng nhập thành viên: hiển thị công khai 5 trò chơi cờ truyền thống (Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây, Cờ Cá Ngựa HD) và mở khóa trọn bộ kho trò chơi thành viên cùng bảng xếp hạng đầy đủ sau khi đăng nhập tài khoản Code & Cafe.',
-      'Tối ưu hiệu năng hiển thị trên Android: giảm vẽ lại khung hình khi nhàn rỗi ở Cờ Cá Ngựa HD cùng các bàn cờ chiến thuật, đồng thời tối ưu bố cục màn hình gọn để tiết kiệm pin và mượt mà hơn.',
-      'Nâng cấp cảnh tương tác, bộ điều khiển nhanh và cơ chế đồng bộ dữ liệu thời gian thực cho các chế độ chơi thành viên.',
+      'Làm mới màn chào năm mới: số 0 là nhật thực, có bản sáng và tối riêng, đồng bộ với web.',
+      'Dòng tạm biệt và lời chào hiện lần lượt. Vẫn bỏ qua được bất cứ lúc nào.',
     ],
   },
 };
@@ -88,7 +87,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '9.56 MB';
+    return '9.93 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;
