@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.15-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.16-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.15',
-  versionCode: 16,
+  versionName: '1.0.16',
+  versionCode: 17,
   releaseDate: '2026-12-31',
-  publishedAt: '2026-12-31T06:29:19Z',
-  fileName: 'cnc-mini-games-v1.0.15-release.apk',
+  publishedAt: '2026-12-31T09:52:18Z',
+  fileName: 'cnc-mini-games-v1.0.16-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 9_761_397,
-  sha256: '84c48c56316106ba6e6e110544cc03a7d282846ef85c19dff0a6c344c19a28cc',
+  sizeBytes: 10_021_657,
+  sha256: '4aa3dbf755bedf8fa1d6906c23dfc814944da905b8a9d41c021f98b774f63bbb',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,9 +56,9 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Đại tu toàn diện Vườn Mây (Sky Garden 2.0): giao diện toàn màn hình 7 lớp canvas 60fps phong cách cozy-fantasy với 6 bầu khí quyển (Nắng Mai, Hoàng Hôn, Anh Đào, Bão Sấm, Cực Quang, Ngân Hà) và 9 bộ đồ hoạ WebP mới.',
-      'Thêm tương tác trực tiếp trên đảo mây: vòng chọn chậu Radial Wheel, vuốt thu hoạch/tưới/gieo liên hoàn kèm âm thanh ngũ cung, 8 thú cưng tự di chuyển tương tác, khinh khí cầu cập bến, hào quang cường hoá chậu +1..+10 và hiệu ứng bay Vàng/XP vào HUD.',
-      'Mở rộng chiều sâu chơi lâu dài: 10 tầng mây (80 ô trồng), 18 màn chơi Hành Trình Mây kèm Boss và Lễ hội thời tiết, 36 loài cây, 16 chậu, 8 máy chế tạo & 24 đặc sản, 8 đồ trang trí đảo, 8 vật phẩm hỗ trợ, đột biến Lăng Kính 600%, chuỗi 7 ngày, Sổ Tay 30 bậc và thu hoạch ngoại tuyến.',
+      'Cập nhật phân quyền đăng nhập thành viên: hiển thị công khai 5 trò chơi cờ truyền thống (Cờ Vua, Cờ Tướng, Cờ Domino, Cờ Vây, Cờ Cá Ngựa HD) và mở khóa trọn bộ kho trò chơi thành viên cùng bảng xếp hạng đầy đủ sau khi đăng nhập tài khoản Code & Cafe.',
+      'Tối ưu hiệu năng hiển thị trên Android: giảm vẽ lại khung hình khi nhàn rỗi ở Cờ Cá Ngựa HD cùng các bàn cờ chiến thuật, đồng thời tối ưu bố cục màn hình gọn để tiết kiệm pin và mượt mà hơn.',
+      'Nâng cấp cảnh tương tác, bộ điều khiển nhanh và cơ chế đồng bộ dữ liệu thời gian thực cho các chế độ chơi thành viên.',
     ],
   },
 };
@@ -88,7 +88,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '9.31 MB';
+    return '9.56 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

@@ -79,18 +79,18 @@ afterEach(() => {
 describe('Mobile App Release Manifest Parsing & Utilities', () => {
   it('formats APK sizes and normalizes SHA-256 hex (plain and colon-separated)', () => {
     assert.equal(formatApkSize(3_886_368), '3.71 MB');
-    assert.equal(formatApkSize(9_761_397), '9.31 MB');
-    assert.equal(formatApkSize(0), '9.31 MB');
-    assert.equal(formatApkSize(Number.NaN), '9.31 MB');
+    assert.equal(formatApkSize(10_021_657), '9.56 MB');
+    assert.equal(formatApkSize(0), '9.56 MB');
+    assert.equal(formatApkSize(Number.NaN), '9.56 MB');
     assert.equal(normalizeSha256Hex(VALID_SHA.toUpperCase()), VALID_SHA);
     assert.equal(normalizeSha256Hex(VALID_SIGNER_COLON), VALID_SIGNER);
     assert.equal(normalizeSha256Hex('not-a-sha'), null);
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.15');
-    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 16);
-    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 9_761_397);
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionName, '1.0.16');
+    assert.equal(FALLBACK_MOBILE_RELEASE.versionCode, 17);
+    assert.equal(FALLBACK_MOBILE_RELEASE.sizeBytes, 10_021_657);
     assert.equal(
       FALLBACK_MOBILE_RELEASE.sha256,
-      '84c48c56316106ba6e6e110544cc03a7d282846ef85c19dff0a6c344c19a28cc',
+      '4aa3dbf755bedf8fa1d6906c23dfc814944da905b8a9d41c021f98b774f63bbb',
     );
     assert.equal(
       FALLBACK_MOBILE_RELEASE.signerSha256,
