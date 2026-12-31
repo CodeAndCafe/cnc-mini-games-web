@@ -9,6 +9,7 @@ import {
   addXp,
   advanceGarden,
   bumpQuest,
+  computeFloorBuffs,
   computeProsperityScore,
   createGardenState,
   enforceGardenInvariants,
@@ -167,6 +168,7 @@ export function interactNeighbor(
     addXp(visitor, 10);
     visitor.stats.neighborsHelped += 1;
     bumpQuest(visitor, 'water_plots', 1);
+    bumpQuest(visitor, 'help_or_pest', 1);
     res.success = true;
     res.goldEarned = 25;
     res.starDustEarned = 1;
@@ -182,6 +184,7 @@ export function interactNeighbor(
     addXp(visitor, 15);
     visitor.stats.neighborsHelped += 1;
     visitor.stats.pestsCleared += 1;
+    bumpQuest(visitor, 'help_or_pest', 1);
     res.success = true;
     res.goldEarned = gold;
     res.starDustEarned = 2;
@@ -193,7 +196,9 @@ export function interactNeighbor(
     pl.stealLocked = true;
     const mods = plotModifiers(pl);
     const petDef = activePetBonuses(target).stealDefBps;
-    const totalDef = Math.min(8500, mods.stealDefBps + petDef);
+    const tierIdx = Math.floor(pl.plotIndex / PLOTS_PER_TIER);
+    const floorDef = computeFloorBuffs(target, tierIdx).stealDefBps;
+    const totalDef = Math.min(8500, mods.stealDefBps + petDef + floorDef);
     const salt =
       (Math.imul(payload.plotIndex + 1, 4099) ^
         Math.imul(pl.plantSeq, 131) ^
@@ -492,4 +497,3 @@ export function applySkyGardenRoomAction(
   }
   return res;
 }
-

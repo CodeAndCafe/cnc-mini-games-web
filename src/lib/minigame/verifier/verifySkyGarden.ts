@@ -4,6 +4,7 @@ import {
   MAX_POT_LEVEL,
   NUM_TIERS,
   PROGRESS_MAX,
+  TOTAL_PLOTS,
 } from '@/lib/minigame/skygarden/types';
 import { computeCanonicalResultDigest } from '@/lib/minigame/verifier/digest';
 import {
@@ -28,7 +29,10 @@ function checkGardenInvariants(g: SkyGardenState): boolean {
     g.xp < 0 ||
     g.level < 1 ||
     g.unlockedTiers < 1 ||
-    g.unlockedTiers > NUM_TIERS
+    g.unlockedTiers > NUM_TIERS ||
+    !Array.isArray(g.plots) ||
+    g.plots.length < 48 ||
+    g.plots.length > TOTAL_PLOTS
   ) {
     return false;
   }
@@ -79,7 +83,7 @@ export function verifySkyGardenResult(
     'skygarden.garden_invariants',
     badPlayers.length === 0,
     badPlayers.length === 0
-      ? `Xác thực tài nguyên, chậu (+0..+10) và tầng mây hợp lệ cho ${state.players.length} người chơi.`
+      ? `Xác thực tài nguyên, chậu (+0..+10) và 10 tầng mây hợp lệ cho ${state.players.length} người chơi.`
       : `Dữ liệu vườn bất thường ở: ${badPlayers.join(', ')}.`,
   );
 

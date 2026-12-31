@@ -89,34 +89,34 @@ const SHOWCASE_TREASURES: ReadonlyArray<{
   sprite: SpriteCell;
 }> = [
   {
-    id: 'celestial_bonsai',
-    labelVi: 'Bonsai Thiên Hà',
-    subVi: 'Giống lai hiếm',
-    sprite: PLANT_BY_ID.celestial_bonsai.sprite,
+    id: 'eternal_world_tree',
+    labelVi: 'Mầm Cây Thế Giới',
+    subVi: '12 Giống lai thần thoại',
+    sprite: PLANT_BY_ID.eternal_world_tree.sprite,
   },
   {
-    id: 'celestial_crown',
-    labelVi: 'Chậu Vương Miện',
-    subVi: 'Chậu phép +10',
-    sprite: POT_BY_ID.celestial_crown.sprite,
+    id: 'galaxy_throne',
+    labelVi: 'Chậu Ngai Ngân Hà',
+    subVi: '16 Chậu phép +10',
+    sprite: POT_BY_ID.galaxy_throne.sprite,
   },
   {
-    id: 'cloud_dragon',
-    labelVi: 'Rồng Mây Cấp 3',
-    subVi: 'Linh thú hộ vườn',
-    sprite: PET_BY_ID.cloud_dragon.sprite,
+    id: 'star_phoenix',
+    labelVi: 'Phượng Hoàng Tinh Tú',
+    subVi: '8 Linh thú sống động',
+    sprite: PET_BY_ID.star_phoenix.sprite,
   },
   {
     id: 'airship',
     labelVi: 'Khinh Khí Cầu',
-    subVi: 'Rương lớn 3 kiện',
+    subVi: 'Rương lớn & Thương Nhân',
     sprite: PROP_SPRITES.airship,
   },
   {
-    id: 'celestial_macaron',
-    labelVi: 'Macaron Thiên Hà',
-    subVi: '18 Đặc sản mây',
-    sprite: PRODUCT_BY_ID.celestial_macaron.sprite,
+    id: 'galaxy_crown_mantle',
+    labelVi: 'Áo Choàng Ngân Hà',
+    subVi: '24 Đặc sản 8 xưởng máy',
+    sprite: PRODUCT_BY_ID.galaxy_crown_mantle.sprite,
   },
 ];
 
@@ -192,21 +192,22 @@ export function SkyGardenHubView({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-100">
                 <Cloud className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-                <span>VƯỜN MÂY 60FPS · 6 TẦNG · 48 CHẬU</span>
+                <span>VƯỜN MÂY 2.0 · 10 TẦNG · 80 CHẬU</span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/45 bg-sky-500/25 px-3 py-1 text-xs font-black text-sky-100">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>24 Cây · 8 Giống Lai · 18 Đặc Sản · 4 Linh Thú</span>
+                <span>36 Cây · 12 Giống Lai · 24 Đặc Sản · 18 Màn Hành Trình</span>
               </span>
             </div>
 
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-              Vườn Mây (Sky Garden)
+              Vườn Mây (Sky Garden 2.0)
             </h1>
             <p className="text-sm leading-relaxed text-emerald-100/90">
-              Trồng 24 loài hoa quả trên 6 tầng mây, cường hóa 12 chậu phép
-              +0..+10 & khảm 4 Ngọc, lai tạo 8 giống bí mật, vận hành 6 máy chế
-              biến, phóng Khinh Khí Cầu và đua Lễ Hội Thu Hoạch 12x cùng bạn bè!
+              Trồng 36 loài hoa quả trên 10 tầng mây với 6 bầu trời động, vuốt
+              thu hoạch liên hoàn, cường hóa 16 chậu phép +0..+10, đặt 8 trang
+              trí đảo mây, chinh phục 18 màn Hành Trình, lai 12 giống bí mật và
+              đua Lễ Hội Thu Hoạch 12x cùng bạn bè!
             </p>
           </div>
 

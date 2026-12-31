@@ -29,10 +29,6 @@ export interface SkyGardenGuidedHint {
   tone: 'emerald' | 'sky' | 'rose' | 'violet';
 }
 
-/**
- * Computes a context-aware, actionable guided next step so new and returning
- * players always immediately understand the best thing to do next.
- */
 export function computeSkyGardenNextHint(
   garden: SkyGardenState,
   selectedPlotIndex: number,
@@ -42,7 +38,6 @@ export function computeSkyGardenNextHint(
     garden.unlockedTiers * PLOTS_PER_TIER,
   );
 
-  // 1. Any ripe plot ready to harvest
   for (let i = 0; i < unlockedSlots; i += 1) {
     const pl = garden.plots[i];
     if (pl.plantId && pl.progress >= PROGRESS_MAX) {
@@ -50,7 +45,7 @@ export function computeSkyGardenNextHint(
       return {
         id: `harvest-${i}`,
         sprite: TOOL_SPRITES.tool_harvest,
-        titleVi: `${pName} đã nở rộ ở ô #${i + 1}! Nhấn để thu hoạch nhận nông sản & XP.`,
+        titleVi: `${pName} đã nở rộ ở ô #${i + 1}! Chạm hoặc vuốt để thu hoạch ngay.`,
         ctaLabelVi: `Tới ô #${i + 1}`,
         targetPlotIndex: i,
         targetTab: 'shop',
@@ -59,14 +54,13 @@ export function computeSkyGardenNextHint(
     }
   }
 
-  // 2. Any pest needing clearing
   for (let i = 0; i < unlockedSlots; i += 1) {
     const pl = garden.plots[i];
     if (pl.pest !== 'none') {
       return {
         id: `pest-${i}`,
         sprite: TOOL_SPRITES.tool_pest_net,
-        titleVi: `Có ${pl.pest === 'crow' ? 'quạ' : 'sâu mây'} phá ở ô #${i + 1}! Nhấn để bắt sâu nhận Vàng & Bụi Sao.`,
+        titleVi: `Có ${pl.pest === 'crow' ? 'quạ' : 'sâu mây'} phá ở ô #${i + 1}! Chạm để bắt sâu nhận Vàng & Bụi Sao.`,
         ctaLabelVi: `Bắt sâu #${i + 1}`,
         targetPlotIndex: i,
         targetTab: 'shop',
@@ -75,7 +69,6 @@ export function computeSkyGardenNextHint(
     }
   }
 
-  // 3. Any ready Airship crate
   const deliverableCrate = garden.airship.crates.find((c) => {
     if (c.fulfilled) return false;
     const have =
@@ -95,51 +88,37 @@ export function computeSkyGardenNextHint(
     };
   }
 
-  // 4. Ready hybrid or machine output
   if (garden.hybridBench.readyHybridId) {
     return {
       id: 'collect-hybrid',
       sprite: PROP_SPRITES.hybrid_bench,
-      titleVi: 'Giống lai bí mật đã hoàn thành! Mở tab Lai Tạo để nhận 2 hạt giống mới.',
+      titleVi: 'Giống lai bí mật đã xong! Mở Xưởng -> Lai Tạo để nhận 2 hạt giống mới.',
       ctaLabelVi: 'Nhận Giống Lai',
       targetTab: 'hybrid',
       tone: 'violet',
     };
   }
-  const readyMachine = Object.values(garden.machines).find(
-    (m) => m.owned && Boolean(m.readyOutputId),
-  );
-  if (readyMachine) {
-    return {
-      id: `collect-machine-${readyMachine.machineId}`,
-      sprite: GUIDE_STEP_SPRITES.guide_craft,
-      titleVi: 'Đặc sản tại Xưởng Máy đã chế biến xong! Mở Xưởng để thu hoạch.',
-      ctaLabelVi: 'Nhận Đặc Sản',
-      targetTab: 'machines',
-      tone: 'emerald',
-    };
-  }
 
-  // 5. Empty potted slot ready to plant
   const selectedPlot = garden.plots[selectedPlotIndex];
   if (selectedPlot && selectedPlot.potId && !selectedPlot.plantId) {
     return {
       id: `plant-${selectedPlot.plotIndex}`,
       sprite: GUIDE_STEP_SPRITES.guide_plant,
-      titleVi: `Ô #${selectedPlot.plotIndex + 1} đang trống! Chọn hình hạt giống bên dưới để gieo trồng ngay.`,
+      titleVi: `Ô #${selectedPlot.plotIndex + 1} đang trống! Chạm vào chậu để mở Vòng Chọn Hạt Giống.`,
       ctaLabelVi: 'Chọn Hạt',
       targetPlotIndex: selectedPlot.plotIndex,
       targetTab: 'shop',
       tone: 'emerald',
     };
   }
+
   for (let i = 0; i < unlockedSlots; i += 1) {
     const pl = garden.plots[i];
     if (pl.potId && !pl.plantId) {
       return {
         id: `plant-${i}`,
         sprite: GUIDE_STEP_SPRITES.guide_plant,
-        titleVi: `Ô #${i + 1} đã có chậu! Chọn hạt giống có hình bên dưới để gieo trồng.`,
+        titleVi: `Ô #${i + 1} đã có chậu! Chạm vào chậu để gieo hạt giống.`,
         ctaLabelVi: `Gieo ô #${i + 1}`,
         targetPlotIndex: i,
         targetTab: 'shop',
@@ -148,42 +127,23 @@ export function computeSkyGardenNextHint(
     }
   }
 
-  // 6. Unwatered growing plot
-  for (let i = 0; i < unlockedSlots; i += 1) {
-    const pl = garden.plots[i];
-    if (pl.plantId && !pl.watered && pl.progress < PROGRESS_MAX) {
-      return {
-        id: `water-${i}`,
-        sprite: TOOL_SPRITES.tool_water,
-        titleVi: `Tưới nước cho ô #${i + 1} để tăng +20% tốc độ lớn & cộng XP!`,
-        ctaLabelVi: `Tưới ô #${i + 1}`,
-        targetPlotIndex: i,
-        targetTab: 'shop',
-        tone: 'sky',
-      };
-    }
-  }
-
-  // 7. Inspiration tip
   return {
     id: 'explore-next',
     sprite: GUIDE_STEP_SPRITES.guide_airship,
-    titleVi: 'Cường hóa chậu +1..+10, lai 8 giống bí mật, chế đặc sản hoặc thăm vườn Hàng Xóm!',
+    titleVi: 'Chinh phục 18 màn Hành Trình, lai 12 giống bí mật và mở đủ 10 tầng mây!',
     ctaLabelVi: 'Khám Phá',
     targetTab: 'hybrid',
     tone: 'violet',
   };
 }
 
-export interface SkyGardenGuidedHintBarProps {
-  hint: SkyGardenGuidedHint;
-  onFollowHint: (hint: SkyGardenGuidedHint) => void;
-}
-
 export function SkyGardenGuidedHintBar({
   hint,
   onFollowHint,
-}: SkyGardenGuidedHintBarProps) {
+}: {
+  hint: SkyGardenGuidedHint;
+  onFollowHint: (hint: SkyGardenGuidedHint) => void;
+}) {
   const toneCls =
     hint.tone === 'rose'
       ? 'border-rose-500/45 bg-rose-500/12 text-rose-900 dark:text-rose-100'
@@ -196,8 +156,8 @@ export function SkyGardenGuidedHintBar({
   return (
     <div className={`sg-hint-bar ${toneCls}`}>
       <div className="flex min-w-0 items-center gap-2.5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/40 bg-[var(--surface-card)] shadow-sm">
-          <SkyGardenSprite cell={hint.sprite} size={34} alt={hint.ctaLabelVi} />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/40 bg-[var(--surface-card)] shadow-sm">
+          <SkyGardenSprite cell={hint.sprite} size={30} alt={hint.ctaLabelVi} />
         </span>
         <div className="min-w-0">
           <p className="text-[10px] font-black uppercase tracking-wider opacity-75">
@@ -209,7 +169,7 @@ export function SkyGardenGuidedHintBar({
       <button
         type="button"
         onClick={() => onFollowHint(hint)}
-        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-[11px] font-black text-white shadow-sm hover:bg-emerald-500"
+        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-[11px] font-black text-white shadow-sm hover:bg-emerald-500"
       >
         <span>{hint.ctaLabelVi}</span>
         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

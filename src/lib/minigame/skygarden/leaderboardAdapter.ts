@@ -4,25 +4,14 @@ import {
   normalizeRankTier,
 } from '@/lib/minigame/shared/rankTier';
 import {
-  MACHINE_CATALOG,
-  PET_CATALOG,
-  WEATHER_CATALOG,
-  xpForNextLevel,
-} from '@/lib/minigame/skygarden/catalog';
-import {
   computeProsperityScore,
   createGardenState,
   enforceGardenInvariants,
-} from '@/lib/minigame/skygarden/engine';
+  generateAirshipOrder,
+  hydrateGardenState,
+} from '@/lib/minigame/skygarden/core';
 import {
-  type AirshipCrate,
-  type DailyQuestState,
-  type MachineState,
-  type MutationTier,
   type NeighborSummary,
-  type PestType,
-  type PetState,
-  type PlotState,
   type SkyGardenAIDifficulty,
   type SkyGardenLeaderboardEntry,
   type SkyGardenMatchHistoryItem,
@@ -34,7 +23,6 @@ import {
   type SkyGardenRoomSnapshot,
   type SkyGardenStanding,
   type SkyGardenState,
-  type WeatherID,
   DEFAULT_ELO,
   DEFAULT_MATCH_SEC,
   isValidSkyGardenMode,
@@ -59,39 +47,30 @@ function normalizeMode(raw: unknown, fallback: SkyGardenMode = 'harvest_festival
   return isValidSkyGardenMode(raw) ? raw : fallback;
 }
 
-function normalizeIntMap(raw: unknown): Record<string, number> {
-  const r = asRec(raw);
-  if (!r) return {};
-  const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(r)) {
-    const n = Math.floor(asNum(v, 0));
-    if (n > 0) out[k] = n;
-  }
-  return out;
-}
-
-function normalizeBoolMap(raw: unknown): Record<string, boolean> {
-  const r = asRec(raw);
-  if (!r) return {};
-  const out: Record<string, boolean> = {};
-  for (const [k, v] of Object.entries(r)) {
-    if (v) out[k] = true;
-  }
-  return out;
-}
-
-function normalizeMutation(raw: unknown): MutationTier {
-  return raw === 'golden' || raw === 'crystal' || raw === 'nebula' ? raw : 'none';
-}
-
-function normalizePest(raw: unknown): PestType {
-  return raw === 'bug' || raw === 'crow' ? raw : 'none';
-}
-
 export function normalizeSkyGardenState(raw: unknown): SkyGardenState | null {
   const r = asRec(raw);
   if (!r) return null;
   const unwrapped = asRec(r.garden) ?? r;
+
+  // Use v2 hydration first (handles both v1 48-plot and v2 80-plot payloads cleanly)
+  const hydrated = hydrateGardenState(unwrapped);
+  if (hydrated) {
+    if (hydrated.airship.crates.length === 0) {
+      hydrated.airship = generateAirshipOrder(
+        hydrated.gardenSeed,
+        hydrated.airship.orderSeq || 1,
+        hydrated.unlockedTiers,
+        hydrated.machines,
+      );
+    }
+    enforceGardenInvariants(hydrated);
+    if (hydrated.prosperityScore <= 0) {
+      hydrated.prosperityScore = computeProsperityScore(hydrated);
+    }
+    return hydrated;
+  }
+
+  // Fallback for minimal/partial objects without full plots array
   const ownerId = asStr(unwrapped.ownerId ?? unwrapped.owner_id, 'player');
   const ownerName = asStr(unwrapped.ownerName ?? unwrapped.owner_name, 'Nông Dân Mây');
   const mode = normalizeMode(unwrapped.mode, 'zen_garden');
@@ -101,168 +80,19 @@ export function normalizeSkyGardenState(raw: unknown): SkyGardenState | null {
     Math.floor(Date.now() / 1000),
   );
   const base = createGardenState(ownerId, ownerName, mode, seed, lastTickSec);
-
-  const weatherRec = asRec(unwrapped.weather);
-  const weatherId = asStr(weatherRec?.id, base.weather.id) as WeatherID;
-  const weather = WEATHER_CATALOG[weatherId] ?? base.weather;
-
-  const rawPlots = Array.isArray(unwrapped.plots) ? unwrapped.plots : [];
-  const plots: PlotState[] = Array.from({ length: TOTAL_PLOTS }, (_, idx) => {
-    const p = asRec(rawPlots[idx]);
-    if (!p) return base.plots[idx];
-    return {
-      plotIndex: idx,
-      potId: asStr(p.potId ?? p.pot_id) || undefined,
-      potLevel: asNum(p.potLevel ?? p.pot_level, 0),
-      potPityBps: asNum(p.potPityBps ?? p.pot_pity_bps, 0),
-      gemId: asStr(p.gemId ?? p.gem_id) || undefined,
-      plantId: asStr(p.plantId ?? p.plant_id) || undefined,
-      plantSeq: asNum(p.plantSeq ?? p.plant_seq, 0),
-      progress: asNum(p.progress, 0),
-      progressRem: asNum(p.progressRem ?? p.progress_rem, 0),
-      watered: Boolean(p.watered),
-      mutation: normalizeMutation(p.mutation),
-      pest: normalizePest(p.pest),
-      stealLocked: Boolean(p.stealLocked ?? p.steal_locked),
-      stolenCount: asNum(p.stolenCount ?? p.stolen_count, 0),
-    };
-  });
-
-  const rawMachines = asRec(unwrapped.machines) ?? {};
-  const machines: Record<string, MachineState> = {};
-  for (const mSpec of MACHINE_CATALOG) {
-    const m = asRec(rawMachines[mSpec.id]);
-    machines[mSpec.id] = {
-      machineId: mSpec.id,
-      owned: Boolean(m?.owned),
-      activeRecipeId: asStr(m?.activeRecipeId ?? m?.active_recipe_id) || undefined,
-      remainingSec: asNum(m?.remainingSec ?? m?.remaining_sec, 0),
-      readyOutputId: asStr(m?.readyOutputId ?? m?.ready_output_id) || undefined,
-    };
+  const paddedPlots = Array.isArray(unwrapped.plots)
+    ? Array.from({ length: TOTAL_PLOTS }, (_, idx) => unwrapped.plots && (unwrapped.plots as unknown[])[idx] ? (unwrapped.plots as unknown[])[idx] : base.plots[idx])
+    : base.plots;
+  const fallbackHydrated = hydrateGardenState({ ...unwrapped, plots: paddedPlots });
+  if (!fallbackHydrated) return base;
+  if (fallbackHydrated.airship.crates.length === 0) {
+    fallbackHydrated.airship = base.airship;
   }
-
-  const rawPets = asRec(unwrapped.pets) ?? {};
-  const pets: Record<string, PetState> = {};
-  for (const pSpec of PET_CATALOG) {
-    const ps = asRec(rawPets[pSpec.id]);
-    pets[pSpec.id] = {
-      petId: pSpec.id,
-      unlocked: ps ? Boolean(ps.unlocked) : pSpec.id === 'cloud_puppy',
-      stage: ps ? asNum(ps.stage, 0) : pSpec.id === 'cloud_puppy' ? 1 : 0,
-    };
+  enforceGardenInvariants(fallbackHydrated);
+  if (fallbackHydrated.prosperityScore <= 0) {
+    fallbackHydrated.prosperityScore = computeProsperityScore(fallbackHydrated);
   }
-
-  const hb = asRec(unwrapped.hybridBench ?? unwrapped.hybrid_bench);
-  const airRec = asRec(unwrapped.airship);
-  const rawCrates = Array.isArray(airRec?.crates) ? airRec.crates : [];
-  const crates: AirshipCrate[] =
-    rawCrates.length > 0
-      ? rawCrates.map((item, idx) => {
-          const c = asRec(item) ?? {};
-          return {
-            crateIndex: asNum(c.crateIndex ?? c.crate_index, idx),
-            itemId: asStr(c.itemId ?? c.item_id, 'sunflower'),
-            itemKind: asStr(c.itemKind ?? c.item_kind) === 'product' ? 'product' : 'crop',
-            quantity: Math.max(1, asNum(c.quantity, 1)),
-            rewardGold: asNum(c.rewardGold ?? c.reward_gold, 60),
-            rewardXp: asNum(c.rewardXp ?? c.reward_xp, 20),
-            rewardStarDust: asNum(c.rewardStarDust ?? c.reward_star_dust, 3),
-            fulfilled: Boolean(c.fulfilled),
-          };
-        })
-      : base.airship.crates;
-
-  const rawQuests = Array.isArray(unwrapped.dailyQuests ?? unwrapped.daily_quests)
-    ? ((unwrapped.dailyQuests ?? unwrapped.daily_quests) as unknown[])
-    : [];
-  const dailyQuests: DailyQuestState[] =
-    rawQuests.length > 0
-      ? rawQuests.map((item, idx) => {
-          const q = asRec(item) ?? {};
-          return {
-            id: asStr(q.id, `q-${idx}`),
-            labelVi: asStr(q.labelVi ?? q.label_vi, 'Nhiệm vụ Vườn Mây'),
-            progress: asNum(q.progress, 0),
-            target: Math.max(1, asNum(q.target, 1)),
-            rewardGold: asNum(q.rewardGold ?? q.reward_gold, 100),
-            rewardStarDust: asNum(q.rewardStarDust ?? q.reward_star_dust, 4),
-            rewardGems: asNum(q.rewardGems ?? q.reward_gems, 1),
-            claimed: Boolean(q.claimed),
-          };
-        })
-      : base.dailyQuests;
-
-  const statsRec = asRec(unwrapped.stats) ?? {};
-  const level = Math.max(1, Math.floor(asNum(unwrapped.level, 1)));
-  const state: SkyGardenState = {
-    ...base,
-    timeScale: Math.max(1, Math.floor(asNum(unwrapped.timeScale ?? unwrapped.time_scale, base.timeScale))),
-    actionSeq: asNum(unwrapped.actionSeq ?? unwrapped.action_seq, 0),
-    plantCounter: asNum(unwrapped.plantCounter ?? unwrapped.plant_counter, 2),
-    weather,
-    marketEpoch: asNum(unwrapped.marketEpoch ?? unwrapped.market_epoch, base.marketEpoch),
-    gold: asNum(unwrapped.gold, base.gold),
-    starDust: asNum(unwrapped.starDust ?? unwrapped.star_dust, base.starDust),
-    gems: asNum(unwrapped.gems, base.gems),
-    level,
-    xp: asNum(unwrapped.xp, 0),
-    nextLevelXp: asNum(unwrapped.nextLevelXp ?? unwrapped.next_level_xp, xpForNextLevel(level)),
-    unlockedTiers: Math.max(1, Math.min(6, asNum(unwrapped.unlockedTiers ?? unwrapped.unlocked_tiers, 1))),
-    plots,
-    seeds: normalizeIntMap(unwrapped.seeds),
-    crops: normalizeIntMap(unwrapped.crops),
-    rareCrops: normalizeIntMap(unwrapped.rareCrops ?? unwrapped.rare_crops),
-    sparePots: normalizeIntMap(unwrapped.sparePots ?? unwrapped.spare_pots),
-    gemsBag: normalizeIntMap(unwrapped.gemsBag ?? unwrapped.gems_bag),
-    products: normalizeIntMap(unwrapped.products),
-    machines,
-    hybridBench: {
-      activeHybridId: asStr(hb?.activeHybridId ?? hb?.active_hybrid_id) || undefined,
-      parentA: asStr(hb?.parentA ?? hb?.parent_a) || undefined,
-      parentB: asStr(hb?.parentB ?? hb?.parent_b) || undefined,
-      remainingSec: asNum(hb?.remainingSec ?? hb?.remaining_sec, 0),
-      readyHybridId: asStr(hb?.readyHybridId ?? hb?.ready_hybrid_id) || undefined,
-    },
-    airship: {
-      orderSeq: asNum(airRec?.orderSeq ?? airRec?.order_seq, base.airship.orderSeq),
-      crates,
-      grandRewardGold: asNum(airRec?.grandRewardGold ?? airRec?.grand_reward_gold, base.airship.grandRewardGold),
-      grandRewardStarDust: asNum(airRec?.grandRewardStarDust ?? airRec?.grand_reward_star_dust, base.airship.grandRewardStarDust),
-      grandRewardGems: asNum(airRec?.grandRewardGems ?? airRec?.grand_reward_gems, base.airship.grandRewardGems),
-      grandRewardXp: asNum(airRec?.grandRewardXp ?? airRec?.grand_reward_xp, base.airship.grandRewardXp),
-    },
-    pets,
-    activePetId: asStr(unwrapped.activePetId ?? unwrapped.active_pet_id, 'cloud_puppy'),
-    discoveredPlants: normalizeBoolMap(unwrapped.discoveredPlants ?? unwrapped.discovered_plants),
-    discoveredMutations: normalizeBoolMap(unwrapped.discoveredMutations ?? unwrapped.discovered_mutations),
-    discoveredProducts: normalizeBoolMap(unwrapped.discoveredProducts ?? unwrapped.discovered_products),
-    claimedAlmanacMilestones: normalizeBoolMap(
-      unwrapped.claimedAlmanacMilestones ?? unwrapped.claimed_almanac_milestones,
-    ),
-    dailyDayKey: asNum(unwrapped.dailyDayKey ?? unwrapped.daily_day_key, base.dailyDayKey),
-    dailyQuests,
-    stats: {
-      totalHarvests: asNum(statsRec.totalHarvests ?? statsRec.total_harvests, 0),
-      rareHarvests: asNum(statsRec.rareHarvests ?? statsRec.rare_harvests, 0),
-      hybridsBred: asNum(statsRec.hybridsBred ?? statsRec.hybrids_bred, 0),
-      productsCrafted: asNum(statsRec.productsCrafted ?? statsRec.products_crafted, 0),
-      airshipsLaunched: asNum(statsRec.airshipsLaunched ?? statsRec.airships_launched, 0),
-      pestsCleared: asNum(statsRec.pestsCleared ?? statsRec.pests_cleared, 0),
-      neighborsHelped: asNum(statsRec.neighborsHelped ?? statsRec.neighbors_helped, 0),
-      stealsSucceeded: asNum(statsRec.stealsSucceeded ?? statsRec.steals_succeeded, 0),
-      peakPotLevel: asNum(statsRec.peakPotLevel ?? statsRec.peak_pot_level, 0),
-      totalGoldEarned: asNum(statsRec.totalGoldEarned ?? statsRec.total_gold_earned, 0),
-    },
-    prosperityScore: asNum(unwrapped.prosperityScore ?? unwrapped.prosperity_score, 0),
-    appliedActionIds: Array.isArray(unwrapped.appliedActionIds)
-      ? unwrapped.appliedActionIds.filter((x): x is string => typeof x === 'string')
-      : [],
-  };
-  enforceGardenInvariants(state);
-  if (state.prosperityScore <= 0) {
-    state.prosperityScore = computeProsperityScore(state);
-  }
-  return state;
+  return fallbackHydrated;
 }
 
 export function normalizeSkyGardenRoomGameState(raw: unknown): SkyGardenRoomGameState | null {

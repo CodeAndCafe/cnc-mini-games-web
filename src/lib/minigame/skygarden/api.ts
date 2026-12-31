@@ -42,12 +42,30 @@ export function getSkyGardenRoomLeavePath(roomId: string): string {
 // Persistent Garden & Social API
 export async function fetchPersistentGarden(
   options?: ArcadeApiCallOptions,
-): Promise<{ garden: SkyGardenState | null; offline: boolean; error?: string }> {
+): Promise<{
+  garden: SkyGardenState | null;
+  hotDealItems?: string[];
+  serverNowSec?: number;
+  offline: boolean;
+  error?: string;
+}> {
   const res = await arcadeFetch(`${SKYGARDEN_API_PREFIX}/garden`, { options });
   if (!res.ok) {
     return { garden: null, offline: res.offline, error: res.error };
   }
-  return { garden: normalizeSkyGardenState(res.data), offline: false };
+  const rec =
+    res.data && typeof res.data === 'object'
+      ? (res.data as Record<string, unknown>)
+      : null;
+  return {
+    garden: normalizeSkyGardenState(res.data),
+    hotDealItems: Array.isArray(rec?.hotDealItems)
+      ? rec.hotDealItems.filter((x): x is string => typeof x === 'string')
+      : undefined,
+    serverNowSec:
+      typeof rec?.serverNowSec === 'number' ? rec.serverNowSec : undefined,
+    offline: false,
+  };
 }
 
 export async function postPersistentGardenAction(
@@ -56,6 +74,8 @@ export async function postPersistentGardenAction(
 ): Promise<{
   garden: SkyGardenState | null;
   result: GardenActionResult | null;
+  hotDealItems?: string[];
+  serverNowSec?: number;
   offline: boolean;
   error?: string;
 }> {
@@ -79,6 +99,11 @@ export async function postPersistentGardenAction(
   return {
     garden: normalizeSkyGardenState(rec?.garden ?? res.data),
     result,
+    hotDealItems: Array.isArray(rec?.hotDealItems)
+      ? rec.hotDealItems.filter((x): x is string => typeof x === 'string')
+      : undefined,
+    serverNowSec:
+      typeof rec?.serverNowSec === 'number' ? rec.serverNowSec : undefined,
     offline: false,
   };
 }

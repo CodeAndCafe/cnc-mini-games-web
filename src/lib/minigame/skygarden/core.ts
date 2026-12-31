@@ -13,9 +13,26 @@ import {
   xpForNextLevel,
 } from '@/lib/minigame/skygarden/catalog';
 import {
+  achievementProgress,
+  activeVisitorAt,
+  computeFloorBuffs,
+  computeOfflineSummary,
+  countCompletedDailyQuests,
+  countOwnedDecors,
+  defaultDailyQuestsV2,
+  defaultFloorDecors,
+  emptyPlot,
+  globalAirshipDecorBonus,
+  hashSky32,
+  hydrateGardenState,
+  isMarketHotDeal,
+  marketHotDealIndices,
+  marketHotDealsAt,
+  totalCampaignStars,
+} from '@/lib/minigame/skygarden/hydrate';
+import {
   type AirshipCrate,
   type AirshipOrder,
-  type DailyQuestState,
   type MachineState,
   type PetState,
   type PlantSpec,
@@ -28,6 +45,7 @@ import {
   FESTIVAL_TIME_SCALE,
   isValidSkyGardenMode,
   MARKET_EPOCH_SEC,
+  MARKET_HOT_DEAL_MULT_BPS,
   MARKET_MAX_MULT_BPS,
   MARKET_MIN_MULT_BPS,
   MAX_ACTION_LOG,
@@ -36,6 +54,7 @@ import {
   NUM_TIERS,
   PLOTS_PER_TIER,
   PROGRESS_MAX,
+  SCHEMA_VERSION,
   STARTING_GEMS,
   STARTING_GOLD,
   STARTING_STAR_DUST,
@@ -44,32 +63,58 @@ import {
   WEATHER_CYCLE_SEC,
 } from '@/lib/minigame/skygarden/types';
 
+export {
+  achievementProgress,
+  activeVisitorAt,
+  computeFloorBuffs,
+  computeOfflineSummary,
+  countCompletedDailyQuests,
+  countOwnedDecors,
+  globalAirshipDecorBonus,
+  hydrateGardenState,
+  isMarketHotDeal,
+  marketHotDealIndices,
+  marketHotDealsAt,
+  totalCampaignStars,
+};
+
 const OFFLINE_GARDEN_STORAGE_KEY = 'cnc_mg_skygarden_zen_v1';
 
 /** Bit-exact 32-bit hash identical to Go `skygarden.SkyHash32`. */
 export function skyHash32(seed: number, salt: number): number {
-  let x = ((seed >>> 0) ^ (salt >>> 0)) >>> 0;
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d) >>> 0;
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b) >>> 0;
-  return (x ^ (x >>> 16)) >>> 0;
+  return hashSky32(seed, salt);
 }
 
 export function floorDiv(a: number, b: number): number {
   return Math.floor(a / b);
 }
 
-/** Deterministic weather at unix timestamp `tsSec`, bit-exact with Go `WeatherAt`. */
+/** Deterministic 6-weather cycle at unix timestamp `tsSec`, bit-exact with Go `WeatherAt`. */
 export function weatherAt(gardenSeed: number, tsSec: number): WeatherSpec {
   const epoch = floorDiv(tsSec, WEATHER_CYCLE_SEC);
   const salt = Math.imul(epoch | 0, 0x9e3779b1) >>> 0;
   const roll = skyHash32(gardenSeed, salt) % 100;
-  if (roll < 45) return WEATHER_CATALOG.sunny;
-  if (roll < 75) return WEATHER_CATALOG.rainy;
-  if (roll < 92) return WEATHER_CATALOG.crystal_mist;
-  return WEATHER_CATALOG.meteor_shower;
+  if (roll < 34) return WEATHER_CATALOG.sunny;
+  if (roll < 59) return WEATHER_CATALOG.rainy;
+  if (roll < 74) return WEATHER_CATALOG.sakura_breeze;
+  if (roll < 86) return WEATHER_CATALOG.crystal_mist;
+  if (roll < 94) return WEATHER_CATALOG.meteor_shower;
+  return WEATHER_CATALOG.aurora_storm;
 }
 
-/** Deterministic market multiplier in [7000..15500] bps, bit-exact with Go `MarketPriceMultBps`. */
+export function effectiveWeatherAt(s: SkyGardenState, tsSec: number): WeatherSpec {
+  const buffs = s.activeBuffs;
+  if (
+    buffs?.weatherOverrideId &&
+    tsSec < (buffs.weatherOverrideUntilSec ?? 0) &&
+    WEATHER_CATALOG[buffs.weatherOverrideId]
+  ) {
+    return WEATHER_CATALOG[buffs.weatherOverrideId];
+  }
+  return weatherAt(s.gardenSeed, tsSec);
+}
+
+/** Deterministic market multiplier in [7000..15500] bps or 18000 bps for Hot Deals. */
 export function marketPriceMultBps(
   gardenSeed: number,
   marketEpoch: number,
@@ -77,6 +122,10 @@ export function marketPriceMultBps(
 ): number {
   const itemIdx = MARKET_INDEX_BY_ID[itemId];
   if (itemIdx === undefined) return 10000;
+  const [h1, h2] = marketHotDealIndices(gardenSeed, marketEpoch);
+  if (itemIdx === h1 || itemIdx === h2) {
+    return MARKET_HOT_DEAL_MULT_BPS;
+  }
   const salt = ((Math.imul(marketEpoch | 0, 131) >>> 0) + (itemIdx >>> 0)) >>> 0;
   const h = skyHash32((gardenSeed ^ 0x51a7) >>> 0, salt);
   return (
@@ -110,17 +159,18 @@ export function seedFromString(s: string): number {
   return h === 0 ? 0x5c7a91d3 : h;
 }
 
-function defaultDailyQuests(): DailyQuestState[] {
-  return [
-    { id: 'harvest_crops', labelVi: 'Thu hoạch 6 cây trên mây', progress: 0, target: 6, rewardGold: 220, rewardStarDust: 6, rewardGems: 2, claimed: false },
-    { id: 'water_plots', labelVi: 'Tưới nước 6 lượt', progress: 0, target: 6, rewardGold: 160, rewardStarDust: 5, rewardGems: 1, claimed: false },
-    { id: 'craft_products', labelVi: 'Chế biến 2 đặc sản mây', progress: 0, target: 2, rewardGold: 320, rewardStarDust: 8, rewardGems: 3, claimed: false },
-    { id: 'airship_crates', labelVi: 'Giao 3 kiện Khinh Khí Cầu', progress: 0, target: 3, rewardGold: 450, rewardStarDust: 12, rewardGems: 4, claimed: false },
-  ];
-}
-
 export function activePetBonuses(s: SkyGardenState) {
-  const empty = { speedBps: 0, mutBps: 0, pestDefBps: 0, stealDefBps: 0, pestRewardBps: 0, airshipBonusBps: 0 };
+  const empty = {
+    speedBps: 0,
+    mutBps: 0,
+    pestDefBps: 0,
+    stealDefBps: 0,
+    goldBonusBps: 0,
+    xpBonusBps: 0,
+    autoWaterPlots: 0,
+    pestRewardBps: 0,
+    airshipBonusBps: 0,
+  };
   if (!s.activePetId) return empty;
   const ps = s.pets[s.activePetId];
   const spec = PET_BY_ID[s.activePetId];
@@ -131,6 +181,9 @@ export function activePetBonuses(s: SkyGardenState) {
     mutBps: spec.mutBps[idx],
     pestDefBps: spec.pestDefBps[idx],
     stealDefBps: spec.stealDefBps[idx],
+    goldBonusBps: spec.goldBonusBps ? spec.goldBonusBps[idx] : 0,
+    xpBonusBps: spec.xpBonusBps ? spec.xpBonusBps[idx] : 0,
+    autoWaterPlots: spec.autoWaterPlots ? spec.autoWaterPlots[idx] : 0,
     pestRewardBps: spec.pestRewardBps,
     airshipBonusBps: spec.airshipBonusBps,
   };
@@ -142,12 +195,15 @@ export function plotModifiers(plot: PlotState) {
   let pestDefBps = 0;
   let stealDefBps = 0;
   let goldBonusBps = 0;
+  let xpBonusBps = 0;
   const pot = plot.potId ? POT_BY_ID[plot.potId] : undefined;
   if (pot) {
     speedBps += pot.speedBps;
     mutBps += pot.mutBps;
     pestDefBps += pot.pestDefBps;
     stealDefBps += pot.stealDefBps;
+    goldBonusBps += pot.goldBonusBps ?? 0;
+    xpBonusBps += pot.xpBonusBps ?? 0;
   }
   const lvl = Math.max(0, Math.min(MAX_POT_LEVEL, plot.potLevel));
   speedBps += lvl * 500;
@@ -161,7 +217,7 @@ export function plotModifiers(plot: PlotState) {
     pestDefBps += gem.pestDefBps;
     stealDefBps += gem.stealDefBps;
   }
-  return { speedBps, mutBps, pestDefBps, stealDefBps, goldBonusBps };
+  return { speedBps, mutBps, pestDefBps, stealDefBps, goldBonusBps, xpBonusBps };
 }
 
 export function generateAirshipOrder(
@@ -215,6 +271,7 @@ export function generateAirshipOrder(
   };
 }
 
+/** Bit-exact with Go `ComputeProsperityScore`. */
 export function computeProsperityScore(s: SkyGardenState): number {
   let totalPotLvls = 0;
   for (const pl of s.plots) {
@@ -253,7 +310,8 @@ export function computeProsperityScore(s: SkyGardenState): number {
   return Math.max(0, score);
 }
 
-function sanitizeCountMap(m: Record<string, number>): void {
+function sanitizeCountMap(m?: Record<string, number>): void {
+  if (!m) return;
   for (const key of Object.keys(m)) {
     if (!Number.isFinite(m[key]) || m[key] <= 0) {
       delete m[key];
@@ -264,6 +322,7 @@ function sanitizeCountMap(m: Record<string, number>): void {
 }
 
 export function enforceGardenInvariants(s: SkyGardenState): void {
+  s.schemaVersion = SCHEMA_VERSION;
   s.gold = Math.max(0, Math.floor(s.gold));
   s.starDust = Math.max(0, Math.floor(s.starDust));
   s.gems = Math.max(0, Math.floor(s.gems));
@@ -277,9 +336,14 @@ export function enforceGardenInvariants(s: SkyGardenState): void {
   sanitizeCountMap(s.sparePots);
   sanitizeCountMap(s.gemsBag);
   sanitizeCountMap(s.products);
+  sanitizeCountMap(s.decorsBag);
+  sanitizeCountMap(s.boostersBag);
   for (const pl of s.plots) {
     pl.potLevel = Math.max(0, Math.min(MAX_POT_LEVEL, Math.floor(pl.potLevel)));
     pl.progress = Math.max(0, Math.min(PROGRESS_MAX, Math.floor(pl.progress)));
+  }
+  if (s.activeBuffs && (s.activeBuffs.luckyEnhanceCharges ?? 0) < 0) {
+    s.activeBuffs.luckyEnhanceCharges = 0;
   }
 }
 
@@ -297,19 +361,9 @@ export function createGardenState(
       ? FESTIVAL_TIME_SCALE
       : 1;
 
-  const plots: PlotState[] = Array.from({ length: TOTAL_PLOTS }, (_, idx) => ({
-    plotIndex: idx,
-    potLevel: 0,
-    potPityBps: 0,
-    plantSeq: 0,
-    progress: 0,
-    progressRem: 0,
-    watered: false,
-    mutation: 'none',
-    pest: 'none',
-    stealLocked: false,
-    stolenCount: 0,
-  }));
+  const plots: PlotState[] = Array.from({ length: TOTAL_PLOTS }, (_, idx) =>
+    emptyPlot(idx),
+  );
   for (let i = 0; i < 4; i += 1) plots[i].potId = 'terracotta';
   plots[0].plantId = 'sunflower';
   plots[0].plantSeq = 1;
@@ -330,6 +384,7 @@ export function createGardenState(
   }
 
   const state: SkyGardenState = {
+    schemaVersion: SCHEMA_VERSION,
     ownerId,
     ownerName,
     mode: validMode,
@@ -364,7 +419,7 @@ export function createGardenState(
     discoveredProducts: {},
     claimedAlmanacMilestones: {},
     dailyDayKey: floorDiv(nowSec, 86400),
-    dailyQuests: defaultDailyQuests(),
+    dailyQuests: defaultDailyQuestsV2(),
     stats: {
       totalHarvests: 0,
       rareHarvests: 0,
@@ -379,12 +434,30 @@ export function createGardenState(
     },
     prosperityScore: 0,
     appliedActionIds: [],
+    decorsBag: {},
+    floorDecors: defaultFloorDecors(),
+    boostersBag: {},
+    activeBuffs: {},
+    campaign: {
+      starsByStage: {},
+      bestScoreByStage: {},
+      claimedChapterChests: {},
+    },
+    streak: { day: 0, lastClaimDayKey: 0 },
+    gardenPass: { points: 0, claimedTiers: {} },
+    achievementsClaimed: {},
+    dailyChestsClaimed: {},
+    visitorClaims: {},
   };
   state.prosperityScore = computeProsperityScore(state);
   return state;
 }
 
 export function cloneGardenState(s: SkyGardenState): SkyGardenState {
+  const floorDecors: Record<number, Array<string | null>> = {};
+  for (const [k, arr] of Object.entries(s.floorDecors ?? defaultFloorDecors())) {
+    floorDecors[Number(k)] = [...arr];
+  }
   return {
     ...s,
     weather: { ...s.weather },
@@ -413,21 +486,39 @@ export function cloneGardenState(s: SkyGardenState): SkyGardenState {
     dailyQuests: s.dailyQuests.map((q) => ({ ...q })),
     stats: { ...s.stats },
     appliedActionIds: [...s.appliedActionIds],
+    decorsBag: { ...(s.decorsBag ?? {}) },
+    floorDecors,
+    boostersBag: { ...(s.boostersBag ?? {}) },
+    activeBuffs: { ...(s.activeBuffs ?? {}) },
+    campaign: {
+      starsByStage: { ...(s.campaign?.starsByStage ?? {}) },
+      bestScoreByStage: { ...(s.campaign?.bestScoreByStage ?? {}) },
+      claimedChapterChests: { ...(s.campaign?.claimedChapterChests ?? {}) },
+    },
+    streak: { day: s.streak?.day ?? 0, lastClaimDayKey: s.streak?.lastClaimDayKey ?? 0 },
+    gardenPass: {
+      points: s.gardenPass?.points ?? 0,
+      claimedTiers: { ...(s.gardenPass?.claimedTiers ?? {}) },
+    },
+    achievementsClaimed: { ...(s.achievementsClaimed ?? {}) },
+    dailyChestsClaimed: { ...(s.dailyChestsClaimed ?? {}) },
+    visitorClaims: { ...(s.visitorClaims ?? {}) },
   };
 }
 
-function rollPlotMutation(
+export function rollPlotMutation(
   seed: number,
   pl: PlotState,
   plant: PlantSpec,
   weather: WeatherSpec,
   bonusMutBps: number,
   epoch: number,
+  activePetId: string,
 ): void {
   if (pl.mutation !== 'none') return;
   const totalMut = Math.max(
     0,
-    Math.min(8500, plant.baseMutBps + weather.mutBonusBps + bonusMutBps),
+    Math.min(9500, plant.baseMutBps + weather.mutBonusBps + bonusMutBps + (pl.boostMut ? 3500 : 0)),
   );
   const salt =
     (Math.imul(pl.plotIndex + 1, 1009) ^
@@ -442,10 +533,25 @@ function rollPlotMutation(
   let band = (h >>> 14) % 100;
   if (weather.id === 'crystal_mist' && band < 85) {
     band = Math.min(84, band + 15);
-  } else if (weather.id === 'meteor_shower') {
+  } else if (weather.id === 'meteor_shower' || weather.id === 'aurora_storm') {
     band = Math.min(99, band + 20);
   }
-  pl.mutation = band >= 85 ? 'nebula' : band >= 55 ? 'crystal' : 'golden';
+  const tierIdx = Math.floor(pl.plotIndex / PLOTS_PER_TIER);
+  const prismEligible =
+    tierIdx >= 7 ||
+    weather.id === 'aurora_storm' ||
+    Boolean(pl.boostMut) ||
+    activePetId === 'star_phoenix';
+
+  if (prismEligible && band >= 92) {
+    pl.mutation = 'prism';
+  } else if (band >= 85) {
+    pl.mutation = 'nebula';
+  } else if (band >= 55) {
+    pl.mutation = 'crystal';
+  } else {
+    pl.mutation = 'golden';
+  }
 }
 
 /** Pure-integer weather-boundary catchup, bit-exact with Go `AdvanceGarden`. */
@@ -458,6 +564,10 @@ export function advanceGarden(
   if (s.timeScale <= 0) s.timeScale = 1;
 
   const petBonus = activePetBonuses(s);
+  const tierBuffs = Array.from({ length: NUM_TIERS }, (_, t) =>
+    computeFloorBuffs(s, t),
+  );
+
   let cur = Math.floor(fromSec);
   while (cur < toSec) {
     const epoch = floorDiv(cur, WEATHER_CYCLE_SEC);
@@ -468,9 +578,19 @@ export function advanceGarden(
       stepEnd = nextBoundary;
       crossedBoundary = true;
     }
+    if (s.activeBuffs?.weatherOverrideId) {
+      const ovEnd = s.activeBuffs.weatherOverrideUntilSec ?? 0;
+      if (ovEnd > cur && ovEnd < stepEnd) {
+        stepEnd = ovEnd;
+        crossedBoundary = false;
+      }
+    }
+
     const dt = stepEnd - cur;
     const dtEff = dt * s.timeScale;
-    const weather = weatherAt(s.gardenSeed, cur);
+    const weather = effectiveWeatherAt(s, cur);
+    const pestWarded = stepEnd <= (s.activeBuffs?.pestWardUntilSec ?? 0);
+    const isStormOrRain = weather.id === 'rainy' || weather.id === 'aurora_storm';
 
     const unlockedSlots = Math.min(s.plots.length, s.unlockedTiers * PLOTS_PER_TIER);
     for (let i = 0; i < unlockedSlots; i += 1) {
@@ -479,12 +599,22 @@ export function advanceGarden(
       const plant = PLANT_BY_ID[pl.plantId];
       if (!plant || plant.growthSec <= 0) continue;
 
-      if (weather.autoWater && pl.progress < PROGRESS_MAX) {
+      const tierIdx = Math.min(NUM_TIERS - 1, Math.floor(i / PLOTS_PER_TIER));
+      const fBuff = tierBuffs[tierIdx];
+
+      if (
+        pl.progress < PROGRESS_MAX &&
+        (weather.autoWater ||
+          (isStormOrRain && (fBuff.autoWaterOnStorm || pl.potId === 'thunder_gold')))
+      ) {
         pl.watered = true;
       }
+
       if (pl.progress < PROGRESS_MAX) {
         const mods = plotModifiers(pl);
-        const waterBonus = pl.watered ? WATERED_SPEED_BPS : 0;
+        const waterBonus = pl.watered
+          ? WATERED_SPEED_BPS + fBuff.waterBonusBps
+          : 0;
         const pestPenalty =
           pl.pest === 'bug'
             ? BUG_PENALTY_BPS
@@ -493,7 +623,12 @@ export function advanceGarden(
               : 0;
         const effSpeed = Math.max(
           MIN_EFF_SPEED_BPS,
-          weather.speedBps + mods.speedBps + petBonus.speedBps + waterBonus - pestPenalty,
+          weather.speedBps +
+            mods.speedBps +
+            petBonus.speedBps +
+            fBuff.speedBps +
+            waterBonus -
+            pestPenalty,
         );
         const num = pl.progressRem + dtEff * effSpeed;
         const delta = Math.floor(num / plant.growthSec);
@@ -508,8 +643,9 @@ export function advanceGarden(
               pl,
               plant,
               weather,
-              mods.mutBps + petBonus.mutBps,
+              mods.mutBps + petBonus.mutBps + fBuff.mutBps,
               epoch,
+              s.activePetId,
             );
           } else {
             pl.progress = nextProg;
@@ -519,15 +655,17 @@ export function advanceGarden(
 
       if (
         crossedBoundary &&
+        !pestWarded &&
         pl.pest === 'none' &&
         pl.progress >= 2000 &&
         pl.progress < 9500
       ) {
         const mods = plotModifiers(pl);
         const basePest = Math.floor((1400 * weather.pestBps) / 10000);
+        const totalPestDef = mods.pestDefBps + petBonus.pestDefBps + fBuff.pestDefBps;
         const chance = Math.max(
           0,
-          Math.min(5000, basePest - Math.floor((mods.pestDefBps + petBonus.pestDefBps) / 2)),
+          Math.min(5000, basePest - Math.floor(totalPestDef / 2)),
         );
         if (chance > 0) {
           const salt =
@@ -539,6 +677,18 @@ export function advanceGarden(
           if (h % 10000 < chance) {
             pl.pest = (h >>> 16) % 100 < 65 ? 'bug' : 'crow';
           }
+        }
+      }
+    }
+
+    // Sakura Bunny deterministic auto-water strictly on crossed 180s boundary.
+    if (crossedBoundary && petBonus.autoWaterPlots > 0) {
+      let rem = petBonus.autoWaterPlots;
+      for (let i = 0; i < unlockedSlots && rem > 0; i += 1) {
+        const pl = s.plots[i];
+        if (pl.plantId && !pl.watered && pl.progress < PROGRESS_MAX) {
+          pl.watered = true;
+          rem -= 1;
         }
       }
     }
@@ -566,14 +716,31 @@ export function advanceGarden(
     cur = stepEnd;
   }
 
+  if (s.activeBuffs) {
+    if (
+      s.activeBuffs.weatherOverrideId &&
+      toSec >= (s.activeBuffs.weatherOverrideUntilSec ?? 0)
+    ) {
+      s.activeBuffs.weatherOverrideId = undefined;
+      s.activeBuffs.weatherOverrideUntilSec = undefined;
+    }
+    if (
+      (s.activeBuffs.pestWardUntilSec ?? 0) > 0 &&
+      toSec >= (s.activeBuffs.pestWardUntilSec ?? 0)
+    ) {
+      s.activeBuffs.pestWardUntilSec = undefined;
+    }
+  }
+
   s.lastTickSec = toSec;
-  s.weather = weatherAt(s.gardenSeed, toSec);
+  s.weather = effectiveWeatherAt(s, toSec);
   s.marketEpoch = floorDiv(toSec, MARKET_EPOCH_SEC);
 
   const dayKey = floorDiv(toSec, 86400);
   if (dayKey > s.dailyDayKey) {
     s.dailyDayKey = dayKey;
-    s.dailyQuests = defaultDailyQuests();
+    s.dailyQuests = defaultDailyQuestsV2();
+    s.dailyChestsClaimed = {};
   }
 
   enforceGardenInvariants(s);
@@ -593,6 +760,14 @@ export function addXp(s: SkyGardenState, delta: number): void {
     need = xpForNextLevel(s.level);
   }
   s.nextLevelXp = need;
+}
+
+export function addMasteryPoints(s: SkyGardenState, delta: number): void {
+  if (delta <= 0) return;
+  if (!s.gardenPass) {
+    s.gardenPass = { points: 0, claimedTiers: {} };
+  }
+  s.gardenPass.points += Math.floor(delta);
 }
 
 export function bumpQuest(s: SkyGardenState, id: string, delta: number): void {
@@ -619,7 +794,6 @@ export function getUnlockedPlot(s: SkyGardenState, plotIndex?: number): PlotStat
   return s.plots[plotIndex] ?? null;
 }
 
-
 export function loadOfflineGardenState(
   ownerId: string,
   ownerName: string,
@@ -629,11 +803,11 @@ export function loadOfflineGardenState(
     try {
       const raw = window.localStorage.getItem(OFFLINE_GARDEN_STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as SkyGardenState;
-        if (parsed && Array.isArray(parsed.plots) && parsed.plots.length === TOTAL_PLOTS) {
-          parsed.ownerName = ownerName || parsed.ownerName;
-          advanceGarden(parsed, parsed.lastTickSec || nowSec, nowSec);
-          return parsed;
+        const hydrated = hydrateGardenState(JSON.parse(raw));
+        if (hydrated) {
+          hydrated.ownerName = ownerName || hydrated.ownerName;
+          advanceGarden(hydrated, hydrated.lastTickSec || nowSec, nowSec);
+          return hydrated;
         }
       }
     } catch {
@@ -651,4 +825,3 @@ export function saveOfflineGardenState(state: SkyGardenState): void {
     // Ignore quota errors
   }
 }
-

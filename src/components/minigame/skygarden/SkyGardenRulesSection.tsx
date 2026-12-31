@@ -33,11 +33,11 @@ import { SkyGardenFourStepGuide } from '@/components/minigame/skygarden/SkyGarde
 
 const SHOWCASE_POTS = [
   POT_CATALOG[0],
-  POT_CATALOG[2],
   POT_CATALOG[5],
-  POT_CATALOG[7],
   POT_CATALOG[9],
-  POT_CATALOG[11],
+  POT_CATALOG[12],
+  POT_CATALOG[14],
+  POT_CATALOG[15],
 ];
 
 export function SkyGardenRulesSection() {
@@ -54,16 +54,16 @@ export function SkyGardenRulesSection() {
         <div className="relative z-10 space-y-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-200">
             <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
-            CẨM NANG VƯỜN MÂY · 6 TẦNG · 24 LOÀI CÂY · 18 ĐẶC SẢN
+            CẨM NANG VƯỜN MÂY · 10 TẦNG · 36 LOÀI CÂY · 24 ĐẶC SẢN · 18 MÀN HÀNH TRÌNH
           </span>
           <h2 className="text-xl font-black tracking-tight sm:text-2xl">
-            Luật Chơi & Hệ Thống Vườn Mây (Sky Garden)
+            Luật Chơi & Hệ Thống Vườn Mây 2.0 (Sky Garden)
           </h2>
           <p className="max-w-3xl text-xs leading-relaxed text-emerald-100/90 sm:text-sm">
-            Xây dựng khu vườn thần tiên trên 6 tầng mây với 48 ô chậu, canh thời
-            tiết săn đột biến Hoàng Kim / Pha Lê / Tinh Vân, lai tạo 8 giống bí
-            mật, chế biến 18 đặc sản, giao Khinh Khí Cầu và tranh tài Lễ Hội Thu
-            Hoạch 12x cùng bạn bè!
+            Xây dựng khu vườn thần tiên trên 10 tầng mây với 80 ô chậu, canh 6
+            thời tiết động săn đột biến Hoàng Kim / Pha Lê / Tinh Vân / Lăng
+            Kính 600%, lai tạo 12 giống bí mật, chế biến 24 đặc sản, đặt 8 trang
+            trí tầng mây, chinh phục 18 màn Hành Trình và tranh tài Lễ Hội 12x!
           </p>
         </div>
       </section>
@@ -101,7 +101,7 @@ export function SkyGardenRulesSection() {
         <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-emerald-700 dark:text-emerald-300">
             <Sprout className="h-4 w-4" aria-hidden="true" />
-            1. 6 Tầng Mây (48 Ô) & 4 Thời Tiết Động
+            1. 10 Tầng Mây (80 Ô) & 6 Thời Tiết Động
           </h3>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {TIER_CATALOG.map((t) => {
@@ -151,7 +151,7 @@ export function SkyGardenRulesSection() {
         <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-sky-700 dark:text-sky-300">
             <Gem className="h-4 w-4" aria-hidden="true" />
-            2. 12 Chậu Phép (+0..+10) & 4 Ngọc Nguyên Tố
+            2. 16 Chậu Phép (+0..+10) & 4 Ngọc Nguyên Tố
           </h3>
           <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
             Mỗi cấp cường hóa chậu (+1 đến +10) tăng <strong>+5% tốc độ lớn</strong>,{' '}
@@ -196,7 +196,7 @@ export function SkyGardenRulesSection() {
         <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-violet-700 dark:text-violet-300">
             <FlaskConical className="h-4 w-4" aria-hidden="true" />
-            3. Bàn Lai Tạo 8 Giống Bí Mật
+            3. Bàn Lai Tạo 12 Giống Bí Mật
           </h3>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {HYBRID_PLANTS.map((h) => {
@@ -227,7 +227,7 @@ export function SkyGardenRulesSection() {
         <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-emerald-700 dark:text-emerald-300">
             <Factory className="h-4 w-4" aria-hidden="true" />
-            4. 6 Máy Chế Biến (18 Đặc Sản), Khinh Khí Cầu & Chợ Mây
+            4. 8 Máy Chế Biến (24 Đặc Sản), Khinh Khí Cầu & Chợ 180%
           </h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {MACHINE_CATALOG.map((m) => (
@@ -258,7 +258,7 @@ export function SkyGardenRulesSection() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-[var(--ink-primary)]">
             <Heart className="h-4 w-4 text-rose-500" aria-hidden="true" />
-            5. 4 Linh Thú Tiến Hóa & Ghé Thăm Hàng Xóm
+            5. 8 Linh Thú Sống Động & Ghé Thăm Hàng Xóm
           </h3>
           <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 dark:text-sky-300">
             <Users className="h-3.5 w-3.5" aria-hidden="true" />

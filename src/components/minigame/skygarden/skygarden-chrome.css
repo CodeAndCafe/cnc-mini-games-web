@@ -1,0 +1,332 @@
+/* Sky Garden 2.0 Tactile Chrome: Beanstalk Rail, Radial Wheel, 3D Buttons & Popovers
+ * Guardrails: zero GPU blur filters, zero legacy amber hex, zero em/en-dashes.
+ */
+
+.sg-weather-popover {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0.6rem;
+  z-index: 40;
+  width: min(320px, calc(100vw - 1.5rem));
+  border-radius: 1.25rem;
+  border: 2px solid var(--sg-sheet-border);
+  background: var(--sg-sheet-bg);
+  color: var(--sg-sheet-ink);
+  box-shadow: 0 16px 38px rgba(4, 12, 28, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  padding: 0.75rem;
+}
+
+.sg-beanstalk-rail {
+  position: absolute;
+  right: max(0.5rem, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.26rem;
+  padding: 0.35rem 0.24rem;
+  border-radius: 9999px;
+  border: 1.5px solid var(--sg-hud-pill-rim);
+  background: var(--sg-hud-pill-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 22px rgba(4, 12, 28, 0.35);
+  transition: right 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sg-beanstalk-rail[data-sheet-open='true'] {
+  right: calc(408px + 0.6rem);
+}
+
+.sg-floor-node {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 38, 64, 0.85);
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #dbeafe;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sg-floor-node:hover:not(:disabled) {
+  transform: scale(1.1);
+  border-color: var(--sg-gold-accent);
+}
+
+.sg-floor-node[data-active='true'] {
+  border-color: var(--sg-gold-accent);
+  background: linear-gradient(180deg, var(--sg-cta-primary-top) 0%, var(--sg-cta-primary-bot) 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 0 var(--sg-cta-primary-bevel), 0 0 12px var(--sg-aura-glow);
+}
+
+.sg-floor-node[data-locked='true'] {
+  opacity: 0.45;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.sg-floor-unlock-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-height: 36px;
+  border-radius: 9999px;
+  border: 2px solid #fef08a;
+  background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+  color: #422006;
+  font-size: 0.58rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #a16207, 0 0 14px rgba(250, 204, 21, 0.6);
+  transition: transform 0.12s ease;
+}
+
+.sg-floor-unlock-btn:hover {
+  transform: scale(1.08);
+}
+
+.sg-floor-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  border: 1.5px solid #0f172a;
+}
+
+/* Supercell Chunky 3D Bevel Buttons */
+.sg-btn-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 38px;
+  border-radius: 0.9rem;
+  border: 1.5px solid rgba(15, 23, 42, 0.45);
+  background: linear-gradient(180deg, var(--sg-cta-primary-top) 0%, var(--sg-cta-primary-bot) 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.38), 0 4px 0 var(--sg-cta-primary-bevel);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 1px 0 rgba(15, 23, 42, 0.55);
+  cursor: pointer;
+  transition: transform 0.09s ease, box-shadow 0.09s ease, filter 0.12s ease;
+}
+
+.sg-btn-3d:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.sg-btn-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 0 var(--sg-cta-primary-bevel);
+}
+
+.sg-btn-3d:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sg-btn-3d--emerald {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.38), 0 4px 0 #14532d;
+}
+
+.sg-btn-3d--sky {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #075985;
+}
+
+.sg-btn-3d--violet {
+  background: linear-gradient(180deg, #a855f7 0%, #7c3aed 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.36), 0 4px 0 #4c1d95;
+}
+
+.sg-btn-3d--rose {
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.36), 0 4px 0 #881337;
+}
+
+.sg-btn-3d--gold {
+  background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #a16207;
+  color: #422006;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.sg-btn-3d--parchment {
+  background: var(--sg-sheet-elevated);
+  border-color: var(--sg-sheet-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 var(--sg-sheet-border);
+  color: var(--sg-sheet-ink);
+  text-shadow: none;
+}
+
+.sg-card {
+  border-radius: 1rem;
+  border: 1.5px solid var(--sg-sheet-border);
+  background: var(--sg-sheet-card);
+  color: var(--sg-sheet-ink);
+}
+
+.sg-card-inner {
+  border-radius: 0.85rem;
+  border: 1px solid var(--sg-sheet-border);
+  background: var(--sg-sheet-elevated);
+  color: var(--sg-sheet-ink);
+}
+
+.sg-muted {
+  color: var(--sg-sheet-muted);
+}
+
+.sg-hint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  border-radius: 1rem;
+  border-width: 1px;
+  border-style: solid;
+  padding: 0.45rem 0.7rem;
+}
+
+/* Contextual Hay Day-Style Radial Pot Wheel */
+@keyframes sgRadialPop {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.sg-radial-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+}
+
+.sg-radial-anchor {
+  position: absolute;
+  z-index: 26;
+  pointer-events: none;
+}
+
+.sg-radial-hub {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 2px solid #fef08a;
+  background: rgba(15, 34, 58, 0.9);
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
+}
+
+.sg-radial-btn {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.78);
+  background: linear-gradient(180deg, rgba(22, 50, 84, 0.94) 0%, rgba(12, 28, 52, 0.96) 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.42), 0 4px 0 rgba(4, 12, 28, 0.7), 0 8px 18px rgba(2, 6, 23, 0.45);
+  color: #ffffff;
+  cursor: pointer;
+  animation: sgRadialPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sg-radial-btn:hover:not(:disabled) {
+  border-color: #fde047;
+  filter: brightness(1.1);
+}
+
+.sg-radial-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sg-radial-label {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: rgba(10, 22, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 1px 6px;
+  font-size: 0.58rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.sg-radial-detail-card {
+  position: absolute;
+  z-index: 28;
+  pointer-events: auto;
+  width: 224px;
+  border-radius: 1rem;
+  border: 2px solid var(--sg-sheet-border);
+  background: var(--sg-sheet-bg);
+  color: var(--sg-sheet-ink);
+  box-shadow: 0 14px 30px rgba(4, 12, 28, 0.45);
+  padding: 0.6rem;
+  font-size: 0.7rem;
+}
+
+.sg-sprite {
+  display: inline-block;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+  vertical-align: middle;
+}
+
+.sg-sprite--dimmed {
+  opacity: 0.45;
+  filter: saturate(0.45);
+}
+
+.sg-sprite--silhouette {
+  opacity: 0.72;
+  filter: brightness(0.18) contrast(1.25);
+}
+
+@media (max-width: 900px) {
+  .sg-beanstalk-rail[data-sheet-open='true'] {
+    right: max(0.5rem, env(safe-area-inset-right));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .sg-beanstalk-rail[data-sheet-open='true'] {
+    right: calc(348px + 0.5rem);
+  }
+}
