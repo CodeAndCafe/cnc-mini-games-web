@@ -1,18 +1,22 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
 import React from 'react';
 
 import {
+  CAMPAIGN_PROP_SPRITES,
   GUIDE_STEP_SPRITES,
   GUIDE_STEPS_VI,
-  PLANT_BY_ID,
+  POT_BY_ID,
   PROP_SPRITES,
+  TIER_CATALOG,
   TOOL_SPRITES,
 } from '@/lib/minigame/skygarden/catalog';
+import { totalCampaignStars } from '@/lib/minigame/skygarden/engine';
 import {
+  type GardenActionPayload,
   type SkyGardenState,
   type SpriteCell,
+  NUM_TIERS,
   PLOTS_PER_TIER,
   PROGRESS_MAX,
 } from '@/lib/minigame/skygarden/types';
@@ -24,116 +28,117 @@ export interface SkyGardenGuidedHint {
   sprite: SpriteCell;
   titleVi: string;
   ctaLabelVi: string;
-  targetPlotIndex?: number;
-  targetTab?: 'shop' | 'hybrid' | 'machines' | 'airship' | 'social' | 'almanac';
-  tone: 'emerald' | 'sky' | 'rose' | 'violet';
+  /** Done at once when the button is pressed. */
+  action?: GardenActionPayload;
+  targetTier?: number;
+  targetTab?: 'garden' | 'campaign' | 'workshop' | 'hybrid' | 'airship' | 'community';
+  targetSubTab?: 'seeds' | 'pots';
 }
 
+/** Picks the single most useful thing to do next, other tiers included. */
 export function computeSkyGardenNextHint(
   garden: SkyGardenState,
-  selectedPlotIndex: number,
+  activeTier: number,
 ): SkyGardenGuidedHint {
-  const unlockedSlots = Math.min(
-    garden.plots.length,
-    garden.unlockedTiers * PLOTS_PER_TIER,
+  const others = Array.from({ length: garden.unlockedTiers }, (_, t) => t).filter((t) => t !== activeTier);
+  const plotsOn = (tier: number) => garden.plots.slice(tier * PLOTS_PER_TIER, (tier + 1) * PLOTS_PER_TIER);
+
+  const busyTier = others.find((t) =>
+    plotsOn(t).some((p) => p.plantId && (p.pest !== 'none' || p.progress >= PROGRESS_MAX)),
   );
-
-  for (let i = 0; i < unlockedSlots; i += 1) {
-    const pl = garden.plots[i];
-    if (pl.plantId && pl.progress >= PROGRESS_MAX) {
-      const pName = PLANT_BY_ID[pl.plantId]?.nameVi ?? 'Cây';
-      return {
-        id: `harvest-${i}`,
-        sprite: TOOL_SPRITES.tool_harvest,
-        titleVi: `${pName} đã nở rộ ở ô #${i + 1}! Chạm hoặc vuốt để thu hoạch ngay.`,
-        ctaLabelVi: `Tới ô #${i + 1}`,
-        targetPlotIndex: i,
-        targetTab: 'shop',
-        tone: 'emerald',
-      };
-    }
-  }
-
-  for (let i = 0; i < unlockedSlots; i += 1) {
-    const pl = garden.plots[i];
-    if (pl.pest !== 'none') {
-      return {
-        id: `pest-${i}`,
-        sprite: TOOL_SPRITES.tool_pest_net,
-        titleVi: `Có ${pl.pest === 'crow' ? 'quạ' : 'sâu mây'} phá ở ô #${i + 1}! Chạm để bắt sâu nhận Vàng & Bụi Sao.`,
-        ctaLabelVi: `Bắt sâu #${i + 1}`,
-        targetPlotIndex: i,
-        targetTab: 'shop',
-        tone: 'rose',
-      };
-    }
-  }
-
-  const deliverableCrate = garden.airship.crates.find((c) => {
-    if (c.fulfilled) return false;
-    const have =
-      c.itemKind === 'product'
-        ? (garden.products[c.itemId] ?? 0)
-        : (garden.crops[c.itemId] ?? 0);
-    return have >= c.quantity;
-  });
-  if (deliverableCrate) {
+  if (busyTier !== undefined) {
+    const pest = plotsOn(busyTier).some((p) => p.pest !== 'none');
     return {
-      id: `airship-${deliverableCrate.crateIndex}`,
+      id: `tier-${busyTier}`,
+      sprite: pest ? TOOL_SPRITES.tool_pest_net : TOOL_SPRITES.tool_harvest,
+      titleVi: pest ? `Tầng ${busyTier + 1} đang bị sâu phá` : `Tầng ${busyTier + 1} có cây chín`,
+      ctaLabelVi: 'Tới đó',
+      targetTier: busyTier,
+    };
+  }
+
+  const crate = garden.airship.crates.find((c) => {
+    if (c.fulfilled) return false;
+    const have = c.itemKind === 'product' ? garden.products[c.itemId] : garden.crops[c.itemId];
+    return (have ?? 0) >= c.quantity;
+  });
+  if (crate) {
+    return {
+      id: 'airship',
       sprite: PROP_SPRITES.airship,
-      titleVi: `Đủ hàng giao Kiện #${deliverableCrate.crateIndex + 1} lên Khinh Khí Cầu nhận Rương Lớn!`,
-      ctaLabelVi: 'Mở Khí Cầu',
-      targetTab: 'airship',
-      tone: 'sky',
+      titleVi: 'Đủ hàng cho một kiện trên khí cầu',
+      ctaLabelVi: 'Giao ngay',
+      action: { type: 'fulfill_airship', crateIndex: crate.crateIndex },
+    };
+  }
+
+  const quest = garden.dailyQuests.find((q) => !q.claimed && q.progress >= q.target);
+  if (quest) {
+    return {
+      id: `quest-${quest.id}`,
+      sprite: GUIDE_STEP_SPRITES.guide_care,
+      titleVi: 'Nhiệm vụ hôm nay đã xong',
+      ctaLabelVi: 'Nhận quà',
+      action: { type: 'claim_quest', questId: quest.id },
     };
   }
 
   if (garden.hybridBench.readyHybridId) {
     return {
-      id: 'collect-hybrid',
+      id: 'hybrid',
       sprite: PROP_SPRITES.hybrid_bench,
-      titleVi: 'Giống lai bí mật đã xong! Mở Xưởng -> Lai Tạo để nhận 2 hạt giống mới.',
-      ctaLabelVi: 'Nhận Giống Lai',
-      targetTab: 'hybrid',
-      tone: 'violet',
+      titleVi: 'Giống lai mới đã nảy mầm',
+      ctaLabelVi: 'Nhận giống',
+      action: { type: 'collect_hybrid' },
     };
   }
 
-  const selectedPlot = garden.plots[selectedPlotIndex];
-  if (selectedPlot && selectedPlot.potId && !selectedPlot.plantId) {
+  const machine = Object.entries(garden.machines).find(([, m]) => m.owned && m.readyOutputId);
+  if (machine) {
     return {
-      id: `plant-${selectedPlot.plotIndex}`,
-      sprite: GUIDE_STEP_SPRITES.guide_plant,
-      titleVi: `Ô #${selectedPlot.plotIndex + 1} đang trống! Chạm vào chậu để mở Vòng Chọn Hạt Giống.`,
-      ctaLabelVi: 'Chọn Hạt',
-      targetPlotIndex: selectedPlot.plotIndex,
-      targetTab: 'shop',
-      tone: 'emerald',
+      id: `machine-${machine[0]}`,
+      sprite: PROP_SPRITES.hybrid_bench,
+      titleVi: 'Xưởng đã làm xong một món',
+      ctaLabelVi: 'Lấy hàng',
+      action: { type: 'collect_craft', machineId: machine[0] },
     };
   }
 
-  for (let i = 0; i < unlockedSlots; i += 1) {
-    const pl = garden.plots[i];
-    if (pl.potId && !pl.plantId) {
+  const next = garden.unlockedTiers < NUM_TIERS ? TIER_CATALOG[garden.unlockedTiers] : null;
+  if (next) {
+    const stars = totalCampaignStars(garden);
+    const free = garden.level >= next.unlockLevel || (next.unlockStars > 0 && stars >= next.unlockStars);
+    if (free) {
       return {
-        id: `plant-${i}`,
-        sprite: GUIDE_STEP_SPRITES.guide_plant,
-        titleVi: `Ô #${i + 1} đã có chậu! Chạm vào chậu để gieo hạt giống.`,
-        ctaLabelVi: `Gieo ô #${i + 1}`,
-        targetPlotIndex: i,
-        targetTab: 'shop',
-        tone: 'emerald',
+        id: `unlock-${next.index}`,
+        sprite: CAMPAIGN_PROP_SPRITES.beanstalk_node,
+        titleVi: `Mở miễn phí tầng ${next.index + 1}: ${next.nameVi}`,
+        ctaLabelVi: 'Mở tầng',
+        action: { type: 'unlock_tier', tierIndex: next.index },
+        targetTier: next.index,
       };
     }
   }
 
+  const bare = plotsOn(activeTier).find((p) => !p.potId);
+  if (bare && (garden.gold >= POT_BY_ID.terracotta.cost || (garden.sparePots.terracotta ?? 0) > 0)) {
+    return {
+      id: `pot-${bare.plotIndex}`,
+      sprite: POT_BY_ID.terracotta.sprite,
+      titleVi: 'Đặt thêm chậu để trồng nhiều hơn',
+      ctaLabelVi: 'Đặt chậu',
+      action: { type: 'place_pot', plotIndex: bare.plotIndex, potId: 'terracotta' },
+    };
+  }
+
   return {
-    id: 'explore-next',
-    sprite: GUIDE_STEP_SPRITES.guide_airship,
-    titleVi: 'Chinh phục 18 màn Hành Trình, lai 12 giống bí mật và mở đủ 10 tầng mây!',
-    ctaLabelVi: 'Khám Phá',
-    targetTab: 'hybrid',
-    tone: 'violet',
+    id: 'journey',
+    sprite: CAMPAIGN_PROP_SPRITES.campaign_flag,
+    titleVi: next
+      ? `Lên cấp ${next.unlockLevel} để mở ${next.nameVi} (đang cấp ${garden.level})`
+      : 'Thử một ải Hành Trình trong lúc chờ cây lớn',
+    ctaLabelVi: 'Hành trình',
+    targetTab: 'campaign',
   };
 }
 
@@ -144,35 +149,16 @@ export function SkyGardenGuidedHintBar({
   hint: SkyGardenGuidedHint;
   onFollowHint: (hint: SkyGardenGuidedHint) => void;
 }) {
-  const toneCls =
-    hint.tone === 'rose'
-      ? 'border-rose-500/45 bg-rose-500/12 text-rose-900 dark:text-rose-100'
-      : hint.tone === 'sky'
-        ? 'border-sky-500/45 bg-sky-500/12 text-sky-900 dark:text-sky-100'
-        : hint.tone === 'violet'
-          ? 'border-violet-500/45 bg-violet-500/12 text-violet-900 dark:text-violet-100'
-          : 'border-emerald-500/45 bg-emerald-500/12 text-emerald-900 dark:text-emerald-100';
-
   return (
-    <div className={`sg-hint-bar ${toneCls}`}>
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/40 bg-[var(--surface-card)] shadow-sm">
-          <SkyGardenSprite cell={hint.sprite} size={30} alt={hint.ctaLabelVi} />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[10px] font-black uppercase tracking-wider opacity-75">
-            Gợi ý bước tiếp theo
-          </p>
-          <p className="truncate text-xs font-extrabold">{hint.titleVi}</p>
-        </div>
-      </div>
+    <div className="sg-objective-ribbon sg-top-strip sg-hint-strip">
+      <SkyGardenSprite cell={hint.sprite} size={26} />
+      <span className="min-w-0 flex-1 leading-tight">{hint.titleVi}</span>
       <button
         type="button"
         onClick={() => onFollowHint(hint)}
-        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-[11px] font-black text-white shadow-sm hover:bg-emerald-500"
+        className="sg-btn-3d sg-btn-3d--emerald min-h-[32px] shrink-0 px-3 py-1"
       >
-        <span>{hint.ctaLabelVi}</span>
-        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        {hint.ctaLabelVi}
       </button>
     </div>
   );

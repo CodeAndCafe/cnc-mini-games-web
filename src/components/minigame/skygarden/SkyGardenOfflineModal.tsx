@@ -61,7 +61,7 @@ export function SkyGardenOfflineModal({
         aria-modal="true"
         aria-labelledby="sg-offline-title"
         tabIndex={-1}
-        className="w-full max-w-md overflow-hidden rounded-3xl border-2 border-[#d5bc92] bg-[#fdf6e7] text-[#3b2615] shadow-2xl"
+        className="max-h-[calc(100dvh-32px)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border-2 border-[#d5bc92] bg-[#fdf6e7] text-[#3b2615] shadow-2xl"
       >
         <div className="relative bg-gradient-to-br from-[#0e4f7a] via-[#1b7499] to-[#15803d] p-5 text-white">
           <button
@@ -102,9 +102,9 @@ export function SkyGardenOfflineModal({
               </p>
             </div>
             <div className="rounded-2xl border border-[#d5bc92] bg-[#f3e6cc] p-3 text-center">
-              <p className="inline-flex items-center gap-1 text-xl font-black text-yellow-700">
+              <p className="inline-flex flex-wrap items-center justify-center gap-1 text-base font-black text-yellow-700">
                 <SkyGardenSprite cell={UI_ICON_SPRITES.icon_gold} size={18} />~
-                {summary.estimatedGoldValue.toLocaleString('vi-VN')}V
+                {summary.estimatedGoldValue.toLocaleString('vi-VN')} vàng
               </p>
               <p className="text-[11px] font-bold text-[#7a5c3e]">
                 Ước tính giá trị hoa
@@ -161,6 +161,8 @@ export function SkyGardenOfflineModal({
 export interface SkyGardenCampaignVictoryModalProps {
   open: boolean;
   run: CampaignRunState | null;
+  /** Best stars before this run: rewards are only given once. */
+  previousStars: number;
   busy: boolean;
   onClaimAndExit: () => void;
   onReplay: () => void;
@@ -173,6 +175,7 @@ export interface SkyGardenCampaignVictoryModalProps {
 export function SkyGardenCampaignVictoryModal({
   open,
   run,
+  previousStars,
   busy,
   onClaimAndExit,
   onReplay,
@@ -185,6 +188,18 @@ export function SkyGardenCampaignVictoryModal({
 
   const stars = run.earnedStars;
   const passed = stars >= 1;
+  const rewards = [
+    previousStars === 0
+      ? `+${run.stage.firstClearGold} vàng, +${run.stage.firstClearDust} bụi sao${
+          run.stage.firstClearGems > 0 ? `, +${run.stage.firstClearGems} ngọc` : ''
+        }`
+      : '',
+    stars === 3 && previousStars < 3 ? run.stage.masteryRewardLabelVi : '',
+  ].filter(Boolean);
+  const rewardText =
+    rewards.length > 0
+      ? `Phần thưởng: ${rewards.join(' · ')}`
+      : 'Đã nhận thưởng ải này trước đó, lần này chỉ nhận kinh nghiệm.';
   const nextStage =
     passed && run.stage.index < CAMPAIGN_STAGES.length
       ? CAMPAIGN_STAGES[run.stage.index]
@@ -198,7 +213,7 @@ export function SkyGardenCampaignVictoryModal({
         aria-modal="true"
         aria-labelledby="sg-campaign-victory-title"
         tabIndex={-1}
-        className="w-full max-w-md overflow-hidden rounded-3xl border-2 border-yellow-400/70 bg-[#fdf6e7] text-[#3b2615] shadow-2xl"
+        className="max-h-[calc(100dvh-32px)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border-2 border-yellow-400/70 bg-[#fdf6e7] text-[#3b2615] shadow-2xl"
       >
         <div className="bg-gradient-to-br from-[#1b4965] via-[#2b5876] to-[#15803d] p-5 text-center text-white">
           <span className="rounded-full bg-white/15 px-3 py-0.5 font-mono text-[11px] font-black">
@@ -244,9 +259,7 @@ export function SkyGardenCampaignVictoryModal({
             </p>
             {passed ? (
               <p className="mt-1.5 text-[11px] font-black text-emerald-700">
-                Thưởng qua ải: +{run.stage.firstClearGold}V · +{run.stage.firstClearDust}B
-                {run.stage.firstClearGems > 0 ? ` · +${run.stage.firstClearGems}N` : ''}
-                {stars === 3 ? ` · Thưởng 3★: ${run.stage.masteryRewardLabelVi}` : ''}
+                {rewardText}
               </p>
             ) : null}
           </div>
@@ -267,7 +280,7 @@ export function SkyGardenCampaignVictoryModal({
               onClick={onClaimAndExit}
               className="sg-btn-3d sg-btn-3d--sky px-3.5 py-2 text-xs"
             >
-              <span>{passed ? 'Nhận & Về Vườn' : 'Về Vườn'}</span>
+              <span>Về Vườn</span>
             </button>
             {nextStage ? (
               <button

@@ -77,6 +77,7 @@ export async function postPersistentGardenAction(
   hotDealItems?: string[];
   serverNowSec?: number;
   offline: boolean;
+  status: number;
   error?: string;
 }> {
   const res = await arcadeFetch(`${SKYGARDEN_API_PREFIX}/garden/action`, {
@@ -86,7 +87,7 @@ export async function postPersistentGardenAction(
     timeoutMs: 6000,
   });
   if (!res.ok) {
-    return { garden: null, result: null, offline: res.offline, error: res.error };
+    return { garden: null, result: null, offline: res.offline, status: res.status, error: res.error };
   }
   const rec =
     res.data && typeof res.data === 'object'
@@ -105,6 +106,7 @@ export async function postPersistentGardenAction(
     serverNowSec:
       typeof rec?.serverNowSec === 'number' ? rec.serverNowSec : undefined,
     offline: false,
+    status: res.status,
   };
 }
 
@@ -303,6 +305,7 @@ export async function submitSkyGardenRoomAction(
   options?: ArcadeApiCallOptions,
 ): Promise<{
   room: SkyGardenRoomSnapshot | null;
+  result: GardenActionResult | null;
   offline: boolean;
   status: number;
   error?: string;
@@ -312,9 +315,13 @@ export async function submitSkyGardenRoomAction(
     { method: 'POST', body: action, options, timeoutMs: 5000 },
   );
   if (!res.ok) {
-    return { room: null, offline: res.offline, status: res.status, error: res.error };
+    return { room: null, result: null, offline: res.offline, status: res.status, error: res.error };
   }
-  return { room: normalizeSkyGardenRoomSnapshot(res.data), offline: false, status: res.status };
+  const rec =
+    res.data && typeof res.data === 'object' ? (res.data as Record<string, unknown>) : null;
+  const result =
+    rec?.result && typeof rec.result === 'object' ? (rec.result as GardenActionResult) : null;
+  return { room: normalizeSkyGardenRoomSnapshot(res.data), result, offline: false, status: res.status };
 }
 
 export async function leaveSkyGardenRoom(

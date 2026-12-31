@@ -266,7 +266,7 @@ export function SkyGardenHubView({
               }`}
             >
               <Sprout className="h-4 w-4" aria-hidden="true" />
-              <span>Chăm Vườn & Solo 12x vs Bot AI</span>
+              <span>Chơi một mình</span>
             </button>
             <button
               type="button"
@@ -278,14 +278,14 @@ export function SkyGardenHubView({
               }`}
             >
               <Users className="h-4 w-4" aria-hidden="true" />
-              <span>Phòng Online Bạn Bè (2-4 Người)</span>
+              <span>Chơi với bạn bè</span>
             </button>
           </div>
 
           {/* 3 Illustrated Game Mode Cards */}
           <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
             <h2 className="text-sm font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-              1. Chọn Chế Độ Vườn Mây
+              Chọn chế độ
             </h2>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {SKYGARDEN_MODE_LIST.map((m) => (
@@ -295,7 +295,7 @@ export function SkyGardenHubView({
                   onClick={() => setSelectedMode(m.id)}
                   className={`flex items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
                     selectedMode === m.id
-                      ? 'border-emerald-500 bg-emerald-500/12 ring-2 ring-emerald-500/30'
+                      ? 'border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/30'
                       : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:border-emerald-500/50'
                   }`}
                 >
@@ -323,41 +323,6 @@ export function SkyGardenHubView({
             </div>
           </section>
 
-          {/* Visual Inspiration Showcase + 4-Step Guide */}
-          <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">
-                Khám Phá Kho Báu & Cách Chơi Trong 4 Bước
-              </h2>
-              <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
-                Toàn bộ hoa, chậu, linh thú & đặc sản đều có hình minh họa trực quan
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              {SHOWCASE_TREASURES.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col items-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-center shadow-sm"
-                >
-                  <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/25 bg-[var(--surface-card)] shadow-sm">
-                    <SkyGardenSprite
-                      cell={item.sprite}
-                      size={56}
-                      alt={item.labelVi}
-                    />
-                  </span>
-                  <p className="mt-2 text-xs font-black text-[var(--ink-primary)]">
-                    {item.labelVi}
-                  </p>
-                  <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                    {item.subVi}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <SkyGardenFourStepGuide />
-          </section>
-
           {modeTab === 'solo' ? (
             <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -365,7 +330,7 @@ export function SkyGardenHubView({
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-[var(--ink-secondary)]">
-                        Số vườn (2-4P):
+                        Số người chơi:
                       </span>
                       {SOLO_PLAYER_COUNTS.map((cnt) => (
                         <button
@@ -378,13 +343,13 @@ export function SkyGardenHubView({
                               : 'border border-[var(--border-subtle)] bg-[var(--surface-elevated)]'
                           }`}
                         >
-                          {cnt}P
+                          {cnt}
                         </button>
                       ))}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-[var(--ink-secondary)]">
-                        Độ khó Bot:
+                        Độ khó của máy:
                       </span>
                       {DIFFICULTIES.map((d) => (
                         <button
@@ -404,8 +369,7 @@ export function SkyGardenHubView({
                   </div>
                 ) : (
                   <p className="text-xs font-semibold text-[var(--ink-secondary)]">
-                    Vườn Mây Bất Tận tự đồng bộ mây & lưu ngoại tuyến, cây vẫn
-                    lớn ngay cả khi bạn đóng tab!
+                    Vườn được lưu tự động. Cây vẫn lớn khi bạn thoát game.
                   </p>
                 )}
 
@@ -424,8 +388,8 @@ export function SkyGardenHubView({
                   <Play className="h-4 w-4" aria-hidden="true" />
                   <span>
                     {selectedMode === 'zen_garden'
-                      ? 'Mở Vườn Mây Của Tôi'
-                      : 'Vào Đấu Trường 12x Ngay'}
+                      ? 'Vào vườn của tôi'
+                      : 'Bắt đầu trận'}
                   </span>
                 </button>
               </div>
@@ -467,6 +431,41 @@ export function SkyGardenHubView({
               onQuickJoin={onQuickJoinOnline}
             />
           )}
+
+          {/* Visual Inspiration Showcase + 4-Step Guide */}
+          <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-black uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                Khám Phá Kho Báu & Cách Chơi Trong 4 Bước
+              </h2>
+              <span className="text-[11px] font-bold text-[var(--ink-secondary)]">
+                Toàn bộ hoa, chậu, linh thú & đặc sản đều có hình minh họa trực quan
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+              {SHOWCASE_TREASURES.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col items-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-center shadow-sm"
+                >
+                  <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/25 bg-[var(--surface-card)] shadow-sm">
+                    <SkyGardenSprite
+                      cell={item.sprite}
+                      size={56}
+                      alt={item.labelVi}
+                    />
+                  </span>
+                  <p className="mt-2 text-xs font-black text-[var(--ink-primary)]">
+                    {item.labelVi}
+                  </p>
+                  <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    {item.subVi}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <SkyGardenFourStepGuide />
+          </section>
         </div>
       )}
     </div>

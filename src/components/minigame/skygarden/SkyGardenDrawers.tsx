@@ -65,6 +65,8 @@ export type SkyGardenDrawerTab =
   | 'almanac';
 
 export interface SkyGardenDrawersProps {
+  /** Tier switcher and one-press jobs, shown right above the dock. */
+  actionBar?: React.ReactNode;
   activeTab: SkyGardenDrawerTab | null;
   onTabChange: (tab: SkyGardenDrawerTab | null) => void;
   gardenSubTab?: GardenShopSubTab;
@@ -104,11 +106,11 @@ const PILLARS: ReadonlyArray<{
   titleVi: string;
   sprite: SpriteCell;
 }> = [
-  { id: 'garden', label: 'Vườn', titleVi: 'Vườn & Kho Vật Phẩm', sprite: GUIDE_STEP_SPRITES.guide_plant },
-  { id: 'campaign', label: 'Hành Trình', titleVi: 'Hành Trình 18 Màn & Vé Vườn', sprite: CAMPAIGN_PROP_SPRITES.campaign_flag },
-  { id: 'workshop', label: 'Xưởng', titleVi: '8 Xưởng Máy & 12 Giống Lai', sprite: MACHINE_BY_ID.juice_press.sprite },
-  { id: 'airship', label: 'Khí Cầu', titleVi: 'Khinh Khí Cầu, Chợ 180% & Thương Nhân', sprite: PROP_SPRITES.airship },
-  { id: 'community', label: 'Cộng Đồng', titleVi: '8 Linh Thú, Hàng Xóm & 24 Thành Tựu', sprite: PET_BY_ID.cloud_puppy.sprite },
+  { id: 'garden', label: 'Vườn', titleVi: 'Cửa hàng & kho', sprite: GUIDE_STEP_SPRITES.guide_plant },
+  { id: 'campaign', label: 'Hành Trình', titleVi: 'Hành trình', sprite: CAMPAIGN_PROP_SPRITES.campaign_flag },
+  { id: 'workshop', label: 'Xưởng', titleVi: 'Xưởng & lai giống', sprite: MACHINE_BY_ID.juice_press.sprite },
+  { id: 'airship', label: 'Khí Cầu', titleVi: 'Khí cầu & chợ', sprite: PROP_SPRITES.airship },
+  { id: 'community', label: 'Cộng Đồng', titleVi: 'Linh thú & hàng xóm', sprite: PET_BY_ID.cloud_puppy.sprite },
 ];
 
 function resolvePillar(tab: SkyGardenDrawerTab | null): SkyGardenPillarTab | null {
@@ -120,6 +122,7 @@ function resolvePillar(tab: SkyGardenDrawerTab | null): SkyGardenPillarTab | nul
 }
 
 export function SkyGardenDrawers({
+  actionBar,
   activeTab,
   onTabChange,
   gardenSubTab,
@@ -333,7 +336,8 @@ export function SkyGardenDrawers({
       ) : null}
 
       {/* 5-Button Floating Bottom Tactile Dock */}
-      <div className="sg-bottom-dock-wrap" data-sheet-open={Boolean(activePillar)}>
+      <div className="sg-bottom-dock-wrap sg-bottom-stack" data-sheet-open={Boolean(activePillar)}>
+        {actionBar}
         <nav className="sg-bottom-dock" aria-label="Thanh công cụ Vườn Mây">
           {PILLARS.map((pillar) => {
             const active = activePillar === pillar.id;
@@ -347,7 +351,7 @@ export function SkyGardenDrawers({
                 onClick={() => onTabChange(active ? null : pillar.id)}
                 className="sg-dock-pillar"
               >
-                <SkyGardenSprite cell={pillar.sprite} size={24} alt={pillar.label} />
+                <SkyGardenSprite cell={pillar.sprite} size={26} />
                 <span className="truncate">{pillar.label}</span>
                 {pipCount > 0 ? (
                   <span className="sg-dock-pip">{pipCount > 9 ? '9+' : pipCount}</span>

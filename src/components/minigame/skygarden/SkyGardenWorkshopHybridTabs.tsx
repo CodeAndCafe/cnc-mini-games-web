@@ -208,7 +208,7 @@ export function SkyGardenHybridTab({
             </div>
             <span className="text-sm font-black">=</span>
             <div className="flex flex-col items-center">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-500/50 bg-violet-500/12">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-500/50 bg-violet-500/10">
                 {matchedHybrid ? (
                   <SkyGardenSprite
                     cell={matchedHybrid.sprite}

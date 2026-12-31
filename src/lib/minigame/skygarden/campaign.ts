@@ -193,9 +193,10 @@ function injectBossPestWave(run: CampaignRunState, waveNum: number): void {
   const limit = Math.min(g.plots.length, g.unlockedTiers * PLOTS_PER_TIER);
   let spawned = 0;
   const targetCount = run.stage.chapter >= 5 ? 3 : 2;
+  // Walk every plot from a seeded start, so a wave always lands when anything is growing.
+  const start = skyHash32((g.gardenSeed ^ 0x55a1) >>> 0, waveNum * 31) % limit;
   for (let offset = 0; offset < limit && spawned < targetCount; offset += 1) {
-    const idx =
-      (skyHash32(g.gardenSeed ^ 0x55a1, waveNum * 31 + offset) % limit);
+    const idx = (start + offset * 3) % limit;
     const pl = g.plots[idx];
     if (pl && pl.plantId && pl.pest === 'none') {
       pl.pest = waveNum % 2 === 0 ? 'crow' : 'bug';

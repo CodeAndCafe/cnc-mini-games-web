@@ -97,6 +97,8 @@ export const SKYGARDEN_ASSETS = {
   boostersWeather: '/minigames/skygarden/boosters-weather-sheet.webp',
   workshopExp: '/minigames/skygarden/workshop-exp-sheet.webp',
   campaignProps: '/minigames/skygarden/campaign-props-sheet.webp',
+  sceneProps: '/minigames/skygarden/scene-props.webp',
+  shelf: '/minigames/skygarden/shelf.webp',
 } as const;
 
 export const SKYGARDEN_SHEET_URLS: Record<SkyGardenSpriteSheetKey, string> = {

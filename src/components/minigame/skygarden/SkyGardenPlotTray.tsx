@@ -27,14 +27,13 @@ import {
   PROGRESS_MAX,
 } from '@/lib/minigame/skygarden/types';
 
-import type { PlotTapAnchor } from '@/components/minigame/skygarden/SkyGardenCanvas';
 import {
   SkyGardenPlotBadge,
   SkyGardenSprite,
 } from '@/components/minigame/skygarden/SkyGardenSprite';
 
-export interface SkyGardenRadialWheelProps {
-  anchor: PlotTapAnchor;
+export interface SkyGardenPlotTrayProps {
+  plotIndex: number;
   garden: SkyGardenState;
   selectedSeedId: string;
   busy: boolean;
@@ -44,7 +43,7 @@ export interface SkyGardenRadialWheelProps {
   onClose: () => void;
 }
 
-interface RadialOption {
+interface TrayOption {
   id: string;
   label: string;
   sub?: string;
@@ -54,12 +53,9 @@ interface RadialOption {
   onClick: () => void;
 }
 
-/**
- * Hay Day-style Contextual Radial Pot Wheel popping 52px glossy medallions around
- * tapped empty/growing plots, auto-clamped inside the living sky canvas.
- */
-export function SkyGardenRadialWheel({
-  anchor,
+/** Everything that can be done with one plot, as a readable row of cards above the dock. */
+export function SkyGardenPlotTray({
+  plotIndex,
   garden,
   selectedSeedId,
   busy,
@@ -67,9 +63,9 @@ export function SkyGardenRadialWheel({
   onAction,
   onOpenShopSubTab,
   onClose,
-}: SkyGardenRadialWheelProps) {
+}: SkyGardenPlotTrayProps) {
   const [subMenu, setSubMenu] = useState<'main' | 'boosters' | 'gems' | 'details'>('main');
-  const plot = garden.plots[anchor.plotIndex];
+  const plot = garden.plots[plotIndex];
   const potSpec = plot?.potId ? POT_BY_ID[plot.potId] : undefined;
   const plantSpec = plot?.plantId ? PLANT_BY_ID[plot.plantId] : undefined;
 
@@ -87,8 +83,7 @@ export function SkyGardenRadialWheel({
         if (ownA > 0 && ownB === 0) return -1;
         if (ownB > 0 && ownA === 0) return 1;
         return b.baseSell - a.baseSell;
-      })
-      .slice(0, 4);
+      });
   }, [garden.discoveredPlants, garden.seeds, garden.unlockedTiers, selectedSeedId]);
 
   const quickPots = useMemo(() => {
@@ -99,20 +94,12 @@ export function SkyGardenRadialWheel({
         if (spA > 0 && spB === 0) return -1;
         if (spB > 0 && spA === 0) return 1;
         return a.cost - b.cost;
-      })
-      .slice(0, 4);
+      });
   }, [garden.sparePots]);
 
   if (!plot) return null;
 
-  const radius = anchor.canvasW < 450 ? 62 : 72;
-  const padX = radius + 44;
-  const padTop = radius + 68;
-  const padBot = radius + 82;
-  const cx = Math.max(padX, Math.min(Math.max(padX, anchor.canvasW - padX), anchor.x));
-  const cy = Math.max(padTop, Math.min(Math.max(padTop, anchor.canvasH - padBot), anchor.y));
-
-  const options: RadialOption[] = [];
+  const options: TrayOption[] = [];
 
   if (subMenu === 'boosters') {
     for (const bid of ['quick_dew', 'golden_fertilizer', 'mutation_serum'] as const) {
@@ -120,8 +107,8 @@ export function SkyGardenRadialWheel({
       const stock = garden.boostersBag?.[bid] ?? 0;
       options.push({
         id: bid,
-        label: b.nameVi.split(' ').slice(0, 2).join(' '),
-        sub: stock > 0 ? `x${stock}` : `${b.costGold}V`,
+        label: b.nameVi,
+        sub: stock > 0 ? `Có ${stock}` : `${b.costGold.toLocaleString('vi-VN')} vàng`,
         sprite: b.sprite,
         disabled: busy,
         onClick: () => {
@@ -142,7 +129,7 @@ export function SkyGardenRadialWheel({
       options.push({
         id: gem.id,
         label: gem.nameVi.replace('Ngọc ', ''),
-        sub: bag > 0 ? `x${bag}` : `${gem.costGold}V`,
+        sub: bag > 0 ? `Có ${bag}` : `${gem.costGold.toLocaleString('vi-VN')} vàng`,
         sprite: gem.sprite,
         disabled: busy || plot.gemId === gem.id,
         onClick: () => {
@@ -151,14 +138,20 @@ export function SkyGardenRadialWheel({
         },
       });
     }
+    options.push({
+      id: 'back',
+      label: 'Quay lại',
+      icon: <X className="h-4 w-4" aria-hidden="true" />,
+      onClick: () => setSubMenu('main'),
+    });
   } else if (!plot.potId) {
     // Empty Pedestal -> Quick-Place Pots + Pot Warehouse
     for (const pot of quickPots) {
       const sp = garden.sparePots[pot.id] ?? 0;
       options.push({
         id: pot.id,
-        label: pot.nameVi.replace('Chậu ', '').slice(0, 11),
-        sub: sp > 0 ? `x${sp}` : `${pot.cost}V`,
+        label: pot.nameVi.replace('Chậu ', ''),
+        sub: sp > 0 ? `Có ${sp}` : `${pot.cost.toLocaleString('vi-VN')} vàng`,
         sprite: pot.sprite,
         disabled: busy || (sp <= 0 && garden.gold < pot.cost),
         onClick: () => {
@@ -169,7 +162,7 @@ export function SkyGardenRadialWheel({
     }
     options.push({
       id: 'more-pots',
-      label: 'Kho Chậu',
+      label: 'Tất cả chậu',
       sprite: POT_BY_ID.celestial_crown.sprite,
       onClick: () => {
         onOpenShopSubTab('pots');
@@ -182,8 +175,8 @@ export function SkyGardenRadialWheel({
       const own = garden.seeds[seed.id] ?? 0;
       options.push({
         id: seed.id,
-        label: seed.nameVi.split(' ').slice(0, 2).join(' '),
-        sub: own > 0 ? `x${own}` : `${seed.seedCost}V`,
+        label: seed.nameVi,
+        sub: own > 0 ? `Có ${own}` : `${seed.seedCost.toLocaleString('vi-VN')} vàng`,
         sprite: seed.sprite,
         disabled: busy || (own <= 0 && garden.gold < seed.seedCost),
         onClick: () => {
@@ -198,8 +191,8 @@ export function SkyGardenRadialWheel({
       const pct = Math.round(enhanceSuccessBps(plot.potLevel, plot.potPityBps) / 100);
       options.push({
         id: 'enhance',
-        label: `Cường +${plot.potLevel + 1}`,
-        sub: `${pct}%`,
+        label: `Nâng chậu +${plot.potLevel + 1}`,
+        sub: `${goldCost.toLocaleString('vi-VN')} vàng, ${pct}%`,
         sprite: TOOL_SPRITES.tool_enhance,
         disabled: busy || garden.gold < goldCost || garden.starDust < dustCost,
         onClick: () => {
@@ -210,7 +203,7 @@ export function SkyGardenRadialWheel({
     }
     options.push({
       id: 'more-seeds',
-      label: 'Kho Hạt',
+      label: 'Tất cả hạt',
       sprite: GUIDE_STEP_SPRITES.guide_plant,
       onClick: () => {
         onOpenShopSubTab('seeds');
@@ -234,7 +227,7 @@ export function SkyGardenRadialWheel({
     if (plot.progress < PROGRESS_MAX) {
       options.push({
         id: 'boosters',
-        label: 'Bón / Thuốc',
+        label: 'Bón phân',
         sprite: BOOSTER_BY_ID.quick_dew.sprite,
         onClick: () => setSubMenu('boosters'),
       });
@@ -248,8 +241,8 @@ export function SkyGardenRadialWheel({
       );
       options.push({
         id: 'enhance',
-        label: `Nâng +${plot.potLevel + 1}`,
-        sub: `${pct}%`,
+        label: `Nâng chậu +${plot.potLevel + 1}`,
+        sub: `${goldCost.toLocaleString('vi-VN')} vàng, ${pct}%`,
         sprite: TOOL_SPRITES.tool_enhance,
         disabled: busy || garden.gold < goldCost || garden.starDust < dustCost,
         onClick: () => {
@@ -260,13 +253,13 @@ export function SkyGardenRadialWheel({
     }
     options.push({
       id: 'gems',
-      label: 'Khảm Ngọc',
+      label: 'Gắn ngọc',
       sprite: GEM_BY_ID.gem_crystal.sprite,
       onClick: () => setSubMenu('gems'),
     });
     options.push({
       id: 'details',
-      label: 'Chi Tiết',
+      label: 'Chi tiết',
       icon: <Info className="h-5 w-5 text-sky-300" aria-hidden="true" />,
       onClick: () => setSubMenu('details'),
     });
@@ -282,118 +275,70 @@ export function SkyGardenRadialWheel({
       )
     : 0;
 
+  const title = !plot.potId
+    ? 'Chọn chậu'
+    : !plantSpec
+      ? 'Chọn hạt để gieo'
+      : `${plantSpec.nameVi}${plot.progress >= PROGRESS_MAX ? ' đã chín' : `, chín sau khoảng ${remSec >= 90 ? `${Math.ceil(remSec / 60)} phút` : `${remSec} giây`}`}`;
+
   return (
-    <>
-      <div
-        className="sg-radial-backdrop"
-        onPointerDown={onClose}
-        aria-hidden="true"
-      />
-      <div className="sg-radial-anchor" style={{ left: cx, top: cy }}>
-        {subMenu === 'details' ? (
-          <div
-            className="sg-radial-detail-card"
-            style={{ transform: 'translate(-50%, -55%)' }}
-            role="dialog"
-            aria-label={`Chi tiết ô #${plot.plotIndex + 1}`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <SkyGardenPlotBadge plot={plot} size={46} />
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-black">
-                    Ô #{plot.plotIndex + 1} · {potSpec?.nameVi ?? 'Trống'}
-                  </p>
-                  <p className="sg-muted text-[10px] font-bold">
-                    {plantSpec
-                      ? `${plantSpec.nameVi} (${Math.floor(plot.progress / 100)}%)`
-                      : 'Sẵn sàng gieo hạt'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg p-1 opacity-75 hover:opacity-100"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="mt-2 space-y-1 text-[10px] font-bold">
-              {plantSpec ? (
-                <p>
-                  Còn khoảng: <span className="font-mono font-black">~{remSec}s</span> · Đột biến:{' '}
-                  <span className="text-violet-600 dark:text-violet-300">
-                    {((plantSpec.baseMutBps + mods.mutBps + fBuff.mutBps) / 100).toFixed(1)}%
-                  </span>
-                </p>
-              ) : null}
-              <p>
-                Tốc chậu/tầng:{' '}
-                <span className="text-emerald-600 dark:text-emerald-300">
-                  +{Math.round((mods.speedBps + fBuff.speedBps) / 100)}%
-                </span>{' '}
-                · Bảo hiểm cường hóa: +{Math.round(plot.potPityBps / 100)}%
-              </p>
-              {plot.mutation !== 'none' ? (
-                <p className="inline-flex items-center gap-1 text-pink-600 dark:text-pink-300">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  Đột biến: {mutationLabelVi(plot.mutation)}
-                </p>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={() => setSubMenu('main')}
-              className="sg-btn-3d sg-btn-3d--parchment mt-2 w-full min-h-[30px] py-1 text-[10px]"
-            >
-              Quay lại vòng thao tác
-            </button>
-          </div>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Đóng vòng thao tác"
-              className="sg-radial-hub"
-            >
-              #{plot.plotIndex + 1}
-            </button>
-            {options.map((opt, idx) => {
-              const angle = -Math.PI / 2 + (Math.PI * 2 * idx) / options.length;
-              const ox = Math.cos(angle) * radius;
-              const oy = Math.sin(angle) * radius;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={opt.disabled}
-                  onClick={opt.onClick}
-                  style={{
-                    left: ox,
-                    top: oy,
-                    animationDelay: `${idx * 38}ms`,
-                  }}
-                  className="sg-radial-btn"
-                >
-                  {opt.sprite ? (
-                    <SkyGardenSprite cell={opt.sprite} size={32} alt={opt.label} />
-                  ) : (
-                    opt.icon
-                  )}
-                  {opt.sub ? (
-                    <span className="absolute -right-1 -top-1 rounded-full border border-slate-900 bg-yellow-300 px-1 font-mono text-[8.5px] font-black leading-tight text-slate-950">
-                      {opt.sub}
-                    </span>
-                  ) : null}
-                  <span className="sg-radial-label">{opt.label}</span>
-                </button>
-              );
-            })}
-          </>
-        )}
+    <div className="sg-tray" role="dialog" aria-label={`${title}, ô ${(plotIndex % PLOTS_PER_TIER) + 1}`}>
+      <div className="sg-tray-head">
+        <SkyGardenPlotBadge plot={plot} size={30} />
+        <p className="min-w-0 flex-1 truncate">{title}</p>
+        <button type="button" onClick={onClose} aria-label="Đóng" className="sg-tray-close">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
-    </>
+      {subMenu === 'details' ? (
+        <div className="space-y-1 px-3 pb-3 text-xs font-bold">
+          <p>
+            {potSpec?.nameVi ?? 'Chưa có chậu'}
+            {plot.potLevel > 0 ? ` +${plot.potLevel}` : ''}. Chậu và tầng giúp lớn nhanh hơn{' '}
+            {Math.round((mods.speedBps + fBuff.speedBps) / 100)}%.
+          </p>
+          {plantSpec ? (
+            <p>
+              Cơ hội đột biến {((plantSpec.baseMutBps + mods.mutBps + fBuff.mutBps) / 100).toFixed(1)}%. Bán được{' '}
+              {plantSpec.baseSell.toLocaleString('vi-VN')} vàng mỗi cây.
+            </p>
+          ) : null}
+          {plot.potPityBps > 0 ? (
+            <p>Lần nâng chậu tới được cộng thêm {Math.round(plot.potPityBps / 100)}% cơ hội.</p>
+          ) : null}
+          {plot.mutation !== 'none' ? (
+            <p className="inline-flex items-center gap-1 text-pink-600 dark:text-pink-300">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              Đột biến {mutationLabelVi(plot.mutation)}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setSubMenu('main')}
+            className="sg-btn-3d sg-btn-3d--parchment mt-1 w-full"
+          >
+            Quay lại
+          </button>
+        </div>
+      ) : (
+        <div className="sg-tray-row">
+          {options.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={opt.disabled}
+              onClick={opt.onClick}
+              className="sg-tray-card"
+            >
+              <span className="flex h-9 items-center">
+                {opt.sprite ? <SkyGardenSprite cell={opt.sprite} size={36} /> : opt.icon}
+              </span>
+              <span className="sg-tray-name">{opt.label}</span>
+              {opt.sub ? <span className="sg-tray-sub">{opt.sub}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

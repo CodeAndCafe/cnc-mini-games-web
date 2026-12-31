@@ -33,6 +33,7 @@ import {
 import {
   type AirshipCrate,
   type AirshipOrder,
+  type GardenActionPayload,
   type MachineState,
   type PetState,
   type PlantSpec,
@@ -220,6 +221,17 @@ export function plotModifiers(plot: PlotState) {
   return { speedBps, mutBps, pestDefBps, stealDefBps, goldBonusBps, xpBonusBps };
 }
 
+/**
+ * Whether everything a product needs can be planted from shop seeds on the unlocked tiers.
+ * Hybrids need the breeding bench first, so an airship never asks for goods made of them.
+ */
+function canGrowIngredients(ingredients: Record<string, number>, maxTier: number): boolean {
+  return Object.keys(ingredients).every((id) => {
+    const p = PLANT_BY_ID[id];
+    return Boolean(p) && !p.isHybrid && p.tier <= maxTier;
+  });
+}
+
 export function generateAirshipOrder(
   seed: number,
   orderSeq: number,
@@ -234,7 +246,7 @@ export function generateAirshipOrder(
     }
   }
   for (const pr of PRODUCT_CATALOG) {
-    if (machines[pr.machineId]?.owned) {
+    if (machines[pr.machineId]?.owned && canGrowIngredients(pr.ingredients, maxTier)) {
       pool.push({ id: pr.id, kind: 'product', baseSell: pr.baseSell });
     }
   }
@@ -794,33 +806,67 @@ export function getUnlockedPlot(s: SkyGardenState, plotIndex?: number): PlotStat
   return s.plots[plotIndex] ?? null;
 }
 
+function gardenStorageKey(ownerId: string): string {
+  return `${OFFLINE_GARDEN_STORAGE_KEY}:${ownerId || 'local-human'}`;
+}
+
+/** The copy saved on this device exactly as it was left, so the caller can show what grew since. */
+export function readSavedGarden(ownerId: string, ownerName: string): SkyGardenState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const own = window.localStorage.getItem(gardenStorageKey(ownerId));
+    // Older versions kept one garden for every account on the device.
+    const raw = own ?? window.localStorage.getItem(OFFLINE_GARDEN_STORAGE_KEY);
+    if (!raw) return null;
+    const saved = hydrateGardenState(JSON.parse(raw));
+    if (!saved) return null;
+    if (!own && saved.ownerId !== ownerId && saved.ownerId !== 'local-human') return null;
+    saved.ownerName = ownerName || saved.ownerName;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
 export function loadOfflineGardenState(
   ownerId: string,
   ownerName: string,
   nowSec = Math.floor(Date.now() / 1000),
 ): SkyGardenState {
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = window.localStorage.getItem(OFFLINE_GARDEN_STORAGE_KEY);
-      if (raw) {
-        const hydrated = hydrateGardenState(JSON.parse(raw));
-        if (hydrated) {
-          hydrated.ownerName = ownerName || hydrated.ownerName;
-          advanceGarden(hydrated, hydrated.lastTickSec || nowSec, nowSec);
-          return hydrated;
-        }
-      }
-    } catch {
-      // Ignore corrupt storage
-    }
-  }
-  return createGardenState(ownerId, ownerName, 'zen_garden', 0, nowSec);
+  const saved = readSavedGarden(ownerId, ownerName);
+  if (!saved) return createGardenState(ownerId, ownerName, 'zen_garden', 0, nowSec);
+  advanceGarden(saved, saved.lastTickSec || nowSec, nowSec);
+  return saved;
 }
 
-export function saveOfflineGardenState(state: SkyGardenState): void {
+export function saveOfflineGardenState(state: SkyGardenState, ownerId = state.ownerId): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(OFFLINE_GARDEN_STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(gardenStorageKey(ownerId), JSON.stringify(state));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function loadGardenQueue(ownerId: string): GardenActionPayload[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(`${gardenStorageKey(ownerId)}:queue`);
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list)
+      ? list.filter((a): a is GardenActionPayload => Boolean(a && typeof a.type === 'string'))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveGardenQueue(ownerId: string, queue: GardenActionPayload[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const key = `${gardenStorageKey(ownerId)}:queue`;
+    if (queue.length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(queue));
   } catch {
     // Ignore quota errors
   }

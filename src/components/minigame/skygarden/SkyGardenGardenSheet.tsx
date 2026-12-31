@@ -1,7 +1,7 @@
 'use client';
 
 import { Lock, Sparkles } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import {
   BOOSTER_BY_ID,
@@ -63,6 +63,7 @@ export function SkyGardenGardenSheet({
   busy,
   onAction,
 }: SkyGardenGardenSheetProps) {
+  const [potToConfirm, setPotToConfirm] = useState<string | null>(null);
   const plot = garden.plots[selectedPlotIndex] ?? garden.plots[0];
   const plotPlant = plot?.plantId ? PLANT_BY_ID[plot.plantId] : undefined;
   const plotPot = plot?.potId ? POT_BY_ID[plot.potId] : undefined;
@@ -314,6 +315,12 @@ export function SkyGardenGardenSheet({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {POT_CATALOG.map((pot) => {
             const spare = garden.sparePots[pot.id] ?? 0;
+            const inUse = plot.potId === pot.id;
+            const losses = plot.potId
+              ? [plot.potLevel > 0 ? `cấp +${plot.potLevel}` : '', plot.gemId ? 'ngọc đã gắn' : ''].filter(Boolean)
+              : [];
+            const confirmKey = `${plot.plotIndex}:${pot.id}`;
+            const asking = potToConfirm === confirmKey;
             return (
               <div key={pot.id} className="sg-card-inner flex flex-col justify-between p-2">
                 <div className="flex items-center gap-2">
@@ -340,13 +347,22 @@ export function SkyGardenGardenSheet({
                 </div>
                 <button
                   type="button"
-                  disabled={busy || Boolean(plot.plantId)}
-                  onClick={() =>
-                    onAction({ type: 'place_pot', plotIndex: plot.plotIndex, potId: pot.id })
-                  }
-                  className="sg-btn-3d sg-btn-3d--sky mt-2 min-h-[30px] w-full py-1 text-[10px]"
+                  disabled={busy || Boolean(plot.plantId) || inUse}
+                  onClick={() => {
+                    if (losses.length > 0 && !asking) {
+                      setPotToConfirm(confirmKey);
+                      return;
+                    }
+                    setPotToConfirm(null);
+                    onAction({ type: 'place_pot', plotIndex: plot.plotIndex, potId: pot.id });
+                  }}
+                  className={`sg-btn-3d ${asking ? 'sg-btn-3d--rose' : 'sg-btn-3d--sky'} mt-2 min-h-[30px] w-full py-1 text-[10px]`}
                 >
-                  {spare > 0
+                  {inUse
+                    ? 'Đang dùng ở ô này'
+                    : asking
+                    ? `Mất ${losses.join(' và ')}. Vẫn thay?`
+                    : spare > 0
                     ? `Đặt lên ô #${plot.plotIndex + 1}`
                     : `Mua & Đặt (${pot.cost.toLocaleString('vi-VN')}V)`}
                 </button>

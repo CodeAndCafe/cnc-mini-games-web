@@ -1,7 +1,25 @@
-import type { SkyGardenState, SpriteCell } from '@/lib/minigame/skygarden/types';
-import { PLOTS_PER_TIER, PROGRESS_MAX } from '@/lib/minigame/skygarden/types';
+/**
+ * Pooled Sky Garden effects: particles, flying coins, popups, rings and the watering can.
+ *
+ * Shared byte for byte by the web client and the Android web shell, like skyScene.ts.
+ */
+
+import type { SceneCell } from './skyLayout';
 
 export type HudTargetKey = 'gold' | 'dust' | 'gem' | 'level';
+
+export type BurstKind =
+  | 'harvest'
+  | 'water'
+  | 'pest'
+  | 'enhance'
+  | 'enhance_fail'
+  | 'airship'
+  | 'rare'
+  | 'prism'
+  | 'plant'
+  | 'decor'
+  | 'booster';
 
 export interface HudTargetRectMap {
   gold?: { x: number; y: number };
@@ -40,7 +58,7 @@ export interface PooledTrailOrb {
   color: string;
   rimColor: string;
   radius: number;
-  sprite?: SpriteCell;
+  sprite?: SceneCell;
 }
 
 export interface PooledPopup {
@@ -76,94 +94,25 @@ export interface WaterPourFx {
   maxLife: number;
 }
 
-export interface WeatherParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  phase: number;
-  colorIdx: number;
-}
-
-export interface AmbientCritter {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  phase: number;
-  kind: 'butterfly' | 'bee' | 'firefly';
-  hue: string;
-}
-
 export interface SwipeTrailPoint {
   x: number;
   y: number;
   life: number;
 }
 
-export interface PetAiState {
-  x: number;
-  y: number;
-  startX: number;
-  startY: number;
-  ctrlX: number;
-  ctrlY: number;
-  targetX: number;
-  targetY: number;
-  t: number;
-  dur: number;
-  pauseSec: number;
-  facing: 1 | -1;
-  mood: 'patrol' | 'ripe' | 'pest' | 'happy';
-  heartLife: number;
-  barkLife: number;
-}
-
-export interface AirshipAnimState {
-  launching: boolean;
-  launchTime: number;
-  steamAccum: number;
-  propAngle: number;
-}
-
-export const PLOT_LAYOUT_NORM: ReadonlyArray<{ x: number; y: number; scale: number }> = [
-  { x: 0.26, y: 0.565, scale: 0.94 },
-  { x: 0.42, y: 0.555, scale: 0.96 },
-  { x: 0.58, y: 0.555, scale: 0.96 },
-  { x: 0.74, y: 0.565, scale: 0.94 },
-  { x: 0.28, y: 0.652, scale: 1.04 },
-  { x: 0.43, y: 0.666, scale: 1.06 },
-  { x: 0.57, y: 0.666, scale: 1.06 },
-  { x: 0.72, y: 0.652, scale: 1.04 },
-];
-
-export const DECOR_PAD_NORM: ReadonlyArray<{ x: number; y: number }> = [
-  { x: 0.3, y: 0.495 },
-  { x: 0.5, y: 0.482 },
-  { x: 0.7, y: 0.495 },
-];
-
 const MAX_PARTICLES = 220;
 const MAX_TRAILS = 48;
 const MAX_POPUPS = 24;
 const MAX_RINGS = 16;
 const MAX_WATER_POURS = 10;
-const MAX_WEATHER = 44;
-const MAX_CRITTERS = 7;
 
-export class SkyGardenVfxPool {
+export class SkyEffects {
   public readonly particles: PooledParticle[];
   public readonly trails: PooledTrailOrb[];
   public readonly popups: PooledPopup[];
   public readonly rings: PooledRing[];
   public readonly waterPours: WaterPourFx[];
-  public readonly weather: WeatherParticle[];
-  public readonly critters: AmbientCritter[];
   public readonly swipePoints: SwipeTrailPoint[] = [];
-  public readonly pet: PetAiState;
-  public readonly airship: AirshipAnimState;
-
   private particleCursor = 0;
   private trailCursor = 0;
   private popupCursor = 0;
@@ -231,48 +180,6 @@ export class SkyGardenVfxPool {
       life: 0,
       maxLife: 0.55,
     }));
-    this.weather = Array.from({ length: MAX_WEATHER }, (_, i) => ({
-      x: ((i + 0.5) * 0.7548776662) % 1,
-      y: ((i + 0.5) * 0.5698402909) % 1,
-      vx: 0.03 + (i % 5) * 0.008,
-      vy: 0.14 + (i % 7) * 0.025,
-      size: 2.2 + (i % 4) * 1.1,
-      phase: i * 0.9,
-      colorIdx: i % 4,
-    }));
-    const butterflyColors = ['#f9a8d4', '#fde047', '#7dd3fc', '#c4b5fd'];
-    this.critters = Array.from({ length: MAX_CRITTERS }, (_, i) => ({
-      x: 0.2 + (i / MAX_CRITTERS) * 0.6,
-      y: 0.45 + (i % 3) * 0.12,
-      vx: (i % 2 === 0 ? 1 : -1) * (0.04 + (i % 3) * 0.015),
-      vy: 0,
-      phase: i * 1.35,
-      kind: i % 3 === 0 ? 'bee' : i % 2 === 0 ? 'butterfly' : 'firefly',
-      hue: butterflyColors[i % butterflyColors.length],
-    }));
-    this.pet = {
-      x: 0.5,
-      y: 0.725,
-      startX: 0.5,
-      startY: 0.725,
-      ctrlX: 0.5,
-      ctrlY: 0.71,
-      targetX: 0.58,
-      targetY: 0.72,
-      t: 0,
-      dur: 2.4,
-      pauseSec: 0.3,
-      facing: 1,
-      mood: 'patrol',
-      heartLife: 0,
-      barkLife: 0,
-    };
-    this.airship = {
-      launching: false,
-      launchTime: 0,
-      steamAccum: 0,
-      propAngle: 0,
-    };
   }
 
   public spawnParticle(cfg: Omit<PooledParticle, 'active' | 'life'>): void {
@@ -391,7 +298,7 @@ export class SkyGardenVfxPool {
     count: number,
     targets: HudTargetRectMap,
     fallbackW: number,
-    sprite?: SpriteCell,
+    sprite?: SceneCell,
   ): void {
     const dest =
       targets[targetKey] ??
@@ -434,24 +341,13 @@ export class SkyGardenVfxPool {
   }
 
   public spawnBurst(
-    kind:
-      | 'harvest'
-      | 'water'
-      | 'pest'
-      | 'enhance'
-      | 'enhance_fail'
-      | 'airship'
-      | 'rare'
-      | 'prism'
-      | 'plant'
-      | 'decor'
-      | 'booster',
+    kind: BurstKind,
     x: number,
     y: number,
     targets: HudTargetRectMap,
     cssW: number,
     label?: string,
-    cropSprite?: SpriteCell,
+    cropSprite?: SceneCell,
   ): void {
     if (kind === 'water') {
       this.spawnWaterPour(x, y);
@@ -492,8 +388,6 @@ export class SkyGardenVfxPool {
       return;
     }
     if (kind === 'airship') {
-      this.airship.launching = true;
-      this.airship.launchTime = 0;
       const confetti = ['#fde047', '#34d399', '#38bdf8', '#fb7185', '#c084fc'];
       for (let i = 0; i < 34; i += 1) {
         const a = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
@@ -573,11 +467,6 @@ export class SkyGardenVfxPool {
     }
   }
 
-  public petTapped(): void {
-    this.pet.mood = 'happy';
-    this.pet.heartLife = 1.45;
-  }
-
   public addSwipePoint(x: number, y: number): void {
     this.swipePoints.push({ x, y, life: 0.32 });
     if (this.swipePoints.length > 26) this.swipePoints.shift();
@@ -585,22 +474,8 @@ export class SkyGardenVfxPool {
 
   public step(
     dt: number,
-    garden: SkyGardenState,
-    activeTier: number,
-    reducedMotion: boolean,
     onHudArrive?: (key: HudTargetKey) => void,
   ): void {
-    if (!reducedMotion) {
-      this.airship.propAngle = (this.airship.propAngle + dt * 15) % (Math.PI * 2);
-      if (this.airship.launching) {
-        this.airship.launchTime += dt;
-        if (this.airship.launchTime >= 2.2) {
-          this.airship.launching = false;
-          this.airship.launchTime = 0;
-        }
-      }
-    }
-
     // Step particles
     for (const p of this.particles) {
       if (!p.active) continue;
@@ -656,93 +531,114 @@ export class SkyGardenVfxPool {
       this.swipePoints[i].life -= dt;
       if (this.swipePoints[i].life <= 0) this.swipePoints.splice(i, 1);
     }
-
-    // Step Pet Bezier Roaming AI
-    const pet = this.pet;
-    if (pet.heartLife > 0) pet.heartLife = Math.max(0, pet.heartLife - dt);
-    if (pet.barkLife > 0) pet.barkLife = Math.max(0, pet.barkLife - dt);
-    if (!reducedMotion) {
-      if (pet.pauseSec > 0) {
-        pet.pauseSec -= dt;
-        if (pet.pauseSec <= 0) {
-          this.pickNextPetWaypoint(garden, activeTier);
-        }
-      } else {
-        pet.t += dt / pet.dur;
-        if (pet.t >= 1) {
-          pet.x = pet.targetX;
-          pet.y = pet.targetY;
-          pet.t = 1;
-          pet.pauseSec = pet.mood === 'pest' ? 0.5 : 0.9 + Math.random() * 1.1;
-          if (pet.mood === 'pest') pet.barkLife = 0.95;
-        } else {
-          const u = pet.t;
-          const inv = 1 - u;
-          const nextX =
-            inv * inv * pet.startX + 2 * inv * u * pet.ctrlX + u * u * pet.targetX;
-          const nextY =
-            inv * inv * pet.startY + 2 * inv * u * pet.ctrlY + u * u * pet.targetY;
-          if (Math.abs(nextX - pet.x) > 0.0005) {
-            pet.facing = nextX >= pet.x ? 1 : -1;
-          }
-          pet.x = nextX;
-          pet.y = nextY;
-        }
-      }
-    }
-
-    // Step ambient critters
-    if (!reducedMotion) {
-      for (const c of this.critters) {
-        c.phase += dt * 4.5;
-        c.x += c.vx * dt;
-        c.y += Math.sin(c.phase * 0.6) * 0.015 * dt;
-        if (c.x < 0.14) {
-          c.x = 0.14;
-          c.vx = Math.abs(c.vx);
-        } else if (c.x > 0.86) {
-          c.x = 0.86;
-          c.vx = -Math.abs(c.vx);
-        }
-        c.y = Math.max(0.32, Math.min(0.84, c.y));
-      }
-    }
   }
 
-  private pickNextPetWaypoint(garden: SkyGardenState, activeTier: number): void {
-    const pet = this.pet;
-    const base = activeTier * PLOTS_PER_TIER;
-    let pestSlot = -1;
-    let ripeSlot = -1;
-    for (let s = 0; s < PLOTS_PER_TIER; s += 1) {
-      const pl = garden.plots[base + s];
-      if (!pl) continue;
-      if (pl.pest !== 'none' && pestSlot < 0) pestSlot = s;
-      if (pl.plantId && pl.progress >= PROGRESS_MAX && ripeSlot < 0) ripeSlot = s;
+  public get busy(): boolean {
+    return (
+      this.swipePoints.length > 0 ||
+      this.particles.some((p) => p.active) ||
+      this.trails.some((t) => t.active) ||
+      this.popups.some((p) => p.active) ||
+      this.rings.some((r) => r.active)
+    );
+  }
+
+  public draw(
+    ctx: CanvasRenderingContext2D,
+    sprite: (cell: SceneCell, x: number, y: number, size: number) => void,
+    wateringCan: SceneCell | null,
+  ): void {
+    for (const r of this.rings) {
+      if (!r.active) continue;
+      const p = r.life / r.maxLife;
+      const rad = r.r0 + (r.r1 - r.r0) * (1 - (1 - p) * (1 - p));
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = r.lineWidth;
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, rad, rad * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
-    pet.startX = pet.x;
-    pet.startY = pet.y;
-    if (pestSlot >= 0) {
-      const pt = PLOT_LAYOUT_NORM[pestSlot];
-      pet.targetX = pt.x + (pet.x < pt.x ? -0.05 : 0.05);
-      pet.targetY = Math.min(0.74, pt.y + 0.05);
-      pet.mood = 'pest';
-      pet.dur = 0.9;
-    } else if (ripeSlot >= 0 && Math.random() < 0.55) {
-      const pt = PLOT_LAYOUT_NORM[ripeSlot];
-      pet.targetX = pt.x + (Math.random() - 0.5) * 0.07;
-      pet.targetY = Math.min(0.74, pt.y + 0.05);
-      pet.mood = 'ripe';
-      pet.dur = 1.3;
-    } else {
-      pet.targetX = 0.26 + Math.random() * 0.48;
-      pet.targetY = 0.705 + Math.random() * 0.035;
-      pet.mood = 'patrol';
-      pet.dur = 1.9 + Math.random() * 1.1;
+    for (const wp of this.waterPours) {
+      if (!wp.active || !wateringCan) continue;
+      const p = wp.life / wp.maxLife;
+      ctx.save();
+      ctx.globalAlpha = p > 0.8 ? (1 - p) * 5 : 1;
+      ctx.translate(wp.x + 18, wp.y - 40);
+      ctx.rotate(-0.45 - Math.sin(p * Math.PI) * 0.35);
+      sprite(wateringCan, 0, 0, 48);
+      ctx.restore();
     }
-    pet.ctrlX = (pet.startX + pet.targetX) * 0.5 + (Math.random() - 0.5) * 0.1;
-    pet.ctrlY = Math.min(pet.startY, pet.targetY) - 0.04 - Math.random() * 0.04;
-    pet.t = 0;
+
+    for (const p of this.particles) {
+      if (!p.active) continue;
+      ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      if (p.shape === 'confetti' || p.shape === 'petal') {
+        ctx.ellipse(p.x, p.y, p.size * 1.25, p.size * 0.65, p.rot, 0, Math.PI * 2);
+      } else if (p.shape === 'star') {
+        for (let i = 0; i < 8; i += 1) {
+          const a = p.rot + (i * Math.PI) / 4;
+          const r = i % 2 === 0 ? p.size * 1.4 : p.size * 0.6;
+          ctx.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+        }
+        ctx.closePath();
+      } else {
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    for (const orb of this.trails) {
+      if (!orb.active || orb.t < 0) continue;
+      const u = Math.min(1, orb.t);
+      const inv = 1 - u;
+      const ox = inv * inv * orb.sx + 2 * inv * u * orb.cx + u * u * orb.tx;
+      const oy = inv * inv * orb.sy + 2 * inv * u * orb.cy + u * u * orb.ty;
+      if (orb.sprite) {
+        sprite(orb.sprite, ox, oy, 34 * (1 - u * 0.35));
+        continue;
+      }
+      ctx.fillStyle = orb.color;
+      ctx.strokeStyle = orb.rimColor;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(ox, oy, orb.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (this.swipePoints.length >= 2) {
+      ctx.lineCap = 'round';
+      for (let i = 1; i < this.swipePoints.length; i += 1) {
+        const a = this.swipePoints[i - 1];
+        const b = this.swipePoints[i];
+        const alpha = Math.max(0, Math.min(1, b.life / 0.32));
+        ctx.strokeStyle = `rgba(253, 224, 71, ${alpha * 0.85})`;
+        ctx.lineWidth = 4 + alpha * 6;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
+
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    for (const pop of this.popups) {
+      if (!pop.active) continue;
+      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, pop.life - 0.55) / (pop.maxLife - 0.55));
+      ctx.font = `900 ${Math.round(15 * pop.scale)}px Nunito, system-ui, sans-serif`;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = pop.stroke;
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.globalAlpha = 1;
   }
 }

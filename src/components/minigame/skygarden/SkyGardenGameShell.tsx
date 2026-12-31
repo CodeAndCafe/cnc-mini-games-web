@@ -1,15 +1,13 @@
 'use client';
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import '@/styles/minigame-skygarden.css';
 import '@/components/minigame/skygarden/skygarden-chrome.css';
 
-import { TIER_CATALOG } from '@/lib/minigame/skygarden/catalog';
 import {
   activeVisitorAt,
   createCampaignStageRun,
-  totalCampaignStars,
 } from '@/lib/minigame/skygarden/engine';
 import {
   isSkyGardenSfxMuted,
@@ -21,20 +19,19 @@ import {
   type SkyGardenLocalLaunchConfig,
   type SkyGardenRoomGameState,
   type SkyGardenRoomSnapshot,
-  NUM_TIERS,
   PLOTS_PER_TIER,
   PROGRESS_MAX,
 } from '@/lib/minigame/skygarden/types';
 import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
 
 import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';
+import type { HudTargetKey, HudTargetRectMap } from '@/components/minigame/skygarden/skyEffects';
+import { SkyGardenActionBar } from '@/components/minigame/skygarden/SkyGardenActionBar';
 import type { AirshipSubTab } from '@/components/minigame/skygarden/SkyGardenAirshipMarketTab';
-import { SkyGardenBeanstalkRail } from '@/components/minigame/skygarden/SkyGardenBeanstalkRail';
 import {
   type PlotTapAnchor,
   SkyGardenCanvas,
 } from '@/components/minigame/skygarden/SkyGardenCanvas';
-import { resolveActiveSkyTheme } from '@/components/minigame/skygarden/SkyGardenCanvasLayers';
 import {
   type GardenShopSubTab,
   type SkyGardenDrawerTab,
@@ -44,13 +41,14 @@ import {
   SkyGardenCampaignVictoryModal,
   SkyGardenOfflineModal,
 } from '@/components/minigame/skygarden/SkyGardenOfflineModal';
-import { SkyGardenRadialWheel } from '@/components/minigame/skygarden/SkyGardenRadialWheel';
+import { SkyGardenPlotTray } from '@/components/minigame/skygarden/SkyGardenPlotTray';
 import { SkyGardenTopHud } from '@/components/minigame/skygarden/SkyGardenTopHud';
-import type {
-  HudTargetKey,
-  HudTargetRectMap,
-} from '@/components/minigame/skygarden/SkyGardenVfxPool';
 import { SkyGardenVictoryModal } from '@/components/minigame/skygarden/SkyGardenVictoryModal';
+import {
+  type SkyGardenGuidedHint,
+  computeSkyGardenNextHint,
+} from '@/components/minigame/skygarden/SkyGardenVisualGuide';
+import { resolveActiveSkyTheme } from '@/components/minigame/skygarden/skyModel';
 import { useSkyGardenArenaController } from '@/components/minigame/skygarden/useSkyGardenArenaController';
 
 export interface SkyGardenGameShellProps {
@@ -104,7 +102,7 @@ export function SkyGardenGameShell({
   const [drawerTab, setDrawerTab] = useState<SkyGardenDrawerTab | null>(null);
   const [gardenSubTab, setGardenSubTab] = useState<GardenShopSubTab>('seeds');
   const [airshipSubTab, setAirshipSubTab] = useState<AirshipSubTab>('airship');
-  const [radialAnchor, setRadialAnchor] = useState<PlotTapAnchor | null>(null);
+  const [trayPlot, setTrayPlot] = useState<number | null>(null);
   const [muted, setMuted] = useState(() => isSkyGardenSfxMuted());
   const [showGuide, setShowGuide] = useState(false);
   const [hudBounces, setHudBounces] = useState<Record<HudTargetKey, number>>({
@@ -160,51 +158,109 @@ export function SkyGardenGameShell({
     [ctrl.myGarden.gardenSeed, ctrl.nowSec],
   );
 
-  const canUnlockNextTier = useMemo(() => {
-    if (ctrl.visitingNeighbor || ctrl.myGarden.unlockedTiers >= NUM_TIERS) return false;
-    const spec = TIER_CATALOG[ctrl.myGarden.unlockedTiers];
-    if (!spec) return false;
-    const free =
-      ctrl.myGarden.level >= spec.unlockLevel ||
-      (spec.unlockStars > 0 && totalCampaignStars(ctrl.myGarden) >= spec.unlockStars);
-    return free || ctrl.myGarden.gold >= spec.unlockGold;
-  }, [ctrl.myGarden, ctrl.visitingNeighbor]);
+  // The scene keeps clear of whatever the interface really covers on this screen.
+  const [insets, setInsets] = useState({ top: 96, bottom: 126 });
+  useEffect(() => {
+    const stage = stageViewportRef.current;
+    if (!stage) return;
+    const measure = () => {
+      const area = stage.getBoundingClientRect();
+      const bottomOf = (sel: string) => {
+        const el = stage.querySelector(sel);
+        return el ? el.getBoundingClientRect().bottom - area.top : 0;
+      };
+      const tools = stage.querySelector('.sg-bottom-stack');
+      const top = Math.round(Math.max(48, bottomOf('.sg-hud-bar'), bottomOf('.sg-top-strip')) + 4);
+      const bottom = Math.round((tools ? area.bottom - tools.getBoundingClientRect().top : 120) + 4);
+      setInsets((prev) => (prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(stage);
+    stage.querySelectorAll('.sg-hud-layer, .sg-bottom-stack').forEach((el) => watch.observe(el));
+    return () => watch.disconnect();
+  }, []);
+
+  const selectTier = useCallback((tier: number) => {
+    playSkyGardenSfx('ui_click');
+    setTrayPlot(null);
+    setActiveTier(tier);
+    setSelectedPlotIndex(tier * PLOTS_PER_TIER);
+  }, []);
+
+  const nextHint = useMemo(
+    () =>
+      ctrl.visitingNeighbor || ctrl.campaignRun || ctrl.roomGame
+        ? undefined
+        : computeSkyGardenNextHint(ctrl.myGarden, activeTier),
+    [activeTier, ctrl.campaignRun, ctrl.myGarden, ctrl.roomGame, ctrl.visitingNeighbor],
+  );
 
   const handlePlotTap = useCallback(
     (anchor: PlotTapAnchor) => {
       setSelectedPlotIndex(anchor.plotIndex);
       if (ctrl.visitingNeighbor) {
-        setRadialAnchor(null);
+        setTrayPlot(null);
         setDrawerTab('community');
         return;
       }
       const pl = ctrl.myGarden.plots[anchor.plotIndex];
       if (!pl) return;
       if (pl.pest !== 'none') {
-        setRadialAnchor(null);
-        void ctrl.handleAction({ type: 'clear_pest', plotIndex: anchor.plotIndex });
+        setTrayPlot(null);
+        ctrl.handleAction({ type: 'clear_pest', plotIndex: anchor.plotIndex });
         return;
       }
       if (pl.plantId && pl.progress >= PROGRESS_MAX) {
-        setRadialAnchor(null);
-        void ctrl.handleAction({ type: 'harvest', plotIndex: anchor.plotIndex });
+        setTrayPlot(null);
+        ctrl.handleAction({ type: 'harvest', plotIndex: anchor.plotIndex });
+        return;
+      }
+      if (pl.plantId && !pl.watered) {
+        setTrayPlot(null);
+        ctrl.handleAction({ type: 'water', plotIndex: anchor.plotIndex });
         return;
       }
       playSkyGardenSfx('radial_pop');
-      setRadialAnchor(anchor);
+      setTrayPlot(anchor.plotIndex);
     },
     [ctrl],
   );
 
+  const handlePlotHold = useCallback(
+    (anchor: PlotTapAnchor) => {
+      if (ctrl.visitingNeighbor) return;
+      setSelectedPlotIndex(anchor.plotIndex);
+      playSkyGardenSfx('radial_pop');
+      setTrayPlot(anchor.plotIndex);
+    },
+    [ctrl.visitingNeighbor],
+  );
+
+  const handleFollowHint = useCallback(
+    (hint: SkyGardenGuidedHint) => {
+      setTrayPlot(null);
+      if (hint.action) {
+        ctrl.handleAction(hint.action);
+        return;
+      }
+      if (hint.targetTier !== undefined) selectTier(hint.targetTier);
+      if (hint.targetTab) setDrawerTab(hint.targetTab);
+      if (hint.targetSubTab) setGardenSubTab(hint.targetSubTab);
+    },
+    [ctrl, selectTier],
+  );
+
   const handleSwipeBatch = useCallback(
     (swipeMode: 'harvest' | 'water' | 'plant', plotIndices: number[]) => {
-      setRadialAnchor(null);
+      setTrayPlot(null);
       if (swipeMode === 'harvest') {
-        void ctrl.handleAction({ type: 'batch_harvest', plotIndices });
+        ctrl.handleAction({ type: 'batch_harvest', plotIndices });
       } else if (swipeMode === 'water') {
-        void ctrl.handleAction({ type: 'batch_water', plotIndices });
+        ctrl.handleAction({ type: 'batch_water', plotIndices });
       } else {
-        void ctrl.handleAction({
+        ctrl.handleAction({
           type: 'batch_plant',
           plotIndices,
           plantId: selectedSeedId,
@@ -220,7 +276,7 @@ export function SkyGardenGameShell({
       if (!run) return;
       playSkyGardenSfx('stage_star');
       ctrl.setVisitingNeighbor(null);
-      setRadialAnchor(null);
+      setTrayPlot(null);
       setDrawerTab(null);
       setActiveTier(0);
       setSelectedPlotIndex(0);
@@ -240,6 +296,8 @@ export function SkyGardenGameShell({
     <section
       className="sg-shell"
       data-sky-theme={activeSkyTheme}
+      data-tray={trayPlot !== null}
+      style={{ '--sg-tools-h': `${insets.bottom}px` } as React.CSSProperties}
       aria-label="Đấu trường Vườn Mây 2.0"
     >
       <div ref={stageViewportRef} className="sg-stage-viewport">
@@ -247,15 +305,19 @@ export function SkyGardenGameShell({
           garden={canvasGarden}
           activeTier={activeTier}
           selectedPlotIndex={selectedPlotIndex}
-          visitingName={ctrl.visitingNeighbor?.ownerName ?? null}
-          visitorName={visitorInfo.visitor.nameVi}
-          canUnlockNextTier={canUnlockNextTier}
-          hasObjectiveRibbon={Boolean(ctrl.campaignRun || ctrl.roomGame)}
-          mobileSheetOpen={Boolean(drawerTab)}
+          visitorName={ctrl.visitingNeighbor ? null : visitorInfo.visitor.nameVi}
+          canSwipe={!ctrl.visitingNeighbor}
+          sheetOpen={Boolean(drawerTab) || (trayPlot !== null && trayPlot % PLOTS_PER_TIER >= PLOTS_PER_TIER / 2)}
+          insets={insets}
           burstSignal={ctrl.burst}
           getHudTargets={getHudTargets}
           onHudOrbArrive={handleHudOrbArrive}
           onPlotTap={handlePlotTap}
+          onPlotHold={handlePlotHold}
+          onTierSwipe={(dir) => {
+            const next = activeTier + dir;
+            if (next >= 0 && next < canvasGarden.unlockedTiers) selectTier(next);
+          }}
           onSwipeBatch={handleSwipeBatch}
           onDecorPadClick={(slot) => {
             if (ctrl.visitingNeighbor) return;
@@ -264,26 +326,20 @@ export function SkyGardenGameShell({
             setDrawerTab('garden');
           }}
           onAirshipClick={() => {
-            setRadialAnchor(null);
+            setTrayPlot(null);
             setAirshipSubTab('airship');
             setDrawerTab('airship');
           }}
           onVisitorClick={() => {
             playSkyGardenSfx('visitor_bell');
-            setRadialAnchor(null);
+            setTrayPlot(null);
             setAirshipSubTab('visitor');
             setDrawerTab('airship');
-          }}
-          onUnlockBlossomClick={() => {
-            void ctrl.handleAction({
-              type: 'unlock_tier',
-              tierIndex: ctrl.myGarden.unlockedTiers,
-            });
           }}
           onPetClick={() => {
             ctrl.showToast('Linh thú hộ vườn vui vẻ vẫy chào bạn!', 'ok');
           }}
-          onSkyClick={() => setRadialAnchor(null)}
+          onSkyClick={() => setTrayPlot(null)}
         />
 
         <SkyGardenTopHud
@@ -326,47 +382,55 @@ export function SkyGardenGameShell({
             ctrl.handleExitClick();
           }}
           onOpenPetTab={() => setDrawerTab('community')}
-          onAction={(payload) => void ctrl.handleAction(payload)}
+          onAction={(payload) => ctrl.handleAction(payload)}
+          nextHint={nextHint}
+          onFollowHint={handleFollowHint}
+          visitingName={ctrl.visitingNeighbor?.ownerName ?? null}
+          onLeaveVisit={() => {
+            ctrl.setVisitingNeighbor(null);
+            setDrawerTab(null);
+          }}
           fullscreenButton={<ArenaFullscreenButton />}
         />
 
-        <SkyGardenBeanstalkRail
-          garden={canvasGarden}
-          activeTier={activeTier}
-          sheetOpen={Boolean(drawerTab)}
-          isVisiting={Boolean(ctrl.visitingNeighbor)}
-          busy={ctrl.busy}
-          onSelectTier={(tierIdx) => {
-            playSkyGardenSfx('ui_click');
-            setRadialAnchor(null);
-            setActiveTier(tierIdx);
-            setSelectedPlotIndex(tierIdx * PLOTS_PER_TIER);
-          }}
-          onUnlockNextTier={(tierIdx) => {
-            void ctrl.handleAction({ type: 'unlock_tier', tierIndex: tierIdx });
-          }}
-        />
-
-        {radialAnchor && !ctrl.visitingNeighbor ? (
-          <SkyGardenRadialWheel
-            anchor={radialAnchor}
+        {trayPlot !== null && !ctrl.visitingNeighbor && !drawerTab ? (
+          <SkyGardenPlotTray
+            key={trayPlot}
+            plotIndex={trayPlot}
             garden={ctrl.myGarden}
             selectedSeedId={selectedSeedId}
             busy={ctrl.busy}
             onSelectSeed={setSelectedSeedId}
-            onAction={(payload) => void ctrl.handleAction(payload)}
+            onAction={(payload) => ctrl.handleAction(payload)}
             onOpenShopSubTab={(sub) => {
               setGardenSubTab(sub);
               setDrawerTab('garden');
             }}
-            onClose={() => setRadialAnchor(null)}
+            onClose={() => setTrayPlot(null)}
           />
         ) : null}
 
         <SkyGardenDrawers
+          actionBar={
+            <SkyGardenActionBar
+              garden={canvasGarden}
+              activeTier={activeTier}
+              isVisiting={Boolean(ctrl.visitingNeighbor)}
+              selectedSeedId={selectedSeedId}
+              onSelectTier={selectTier}
+              onUnlockTier={(tierIndex) => {
+                if (ctrl.handleAction({ type: 'unlock_tier', tierIndex })) selectTier(tierIndex);
+              }}
+              onAction={ctrl.handleAction}
+              onPickSeed={() => {
+                setGardenSubTab('seeds');
+                setDrawerTab('garden');
+              }}
+            />
+          }
           activeTab={drawerTab}
           onTabChange={(next) => {
-            setRadialAnchor(null);
+            setTrayPlot(null);
             setDrawerTab(next);
           }}
           gardenSubTab={gardenSubTab}
@@ -386,13 +450,13 @@ export function SkyGardenGameShell({
           canPlayCampaign={ctrl.isZenMode && !ctrl.campaignRun}
           canSubmitZenScore={ctrl.isZenMode && !ctrl.campaignRun}
           submittingZenScore={ctrl.submittingZen}
-          onAction={(payload) => void ctrl.handleAction(payload)}
+          onAction={(payload) => ctrl.handleAction(payload)}
           onStartCampaignStage={handleStartCampaignStage}
           onVisitNeighbor={(id) => {
             void ctrl.handleVisitNeighbor(id).then((ok) => {
               if (ok) {
                 setActiveTier(0);
-                setRadialAnchor(null);
+                setTrayPlot(null);
                 setDrawerTab('community');
               }
             });
@@ -414,7 +478,7 @@ export function SkyGardenGameShell({
           const indices = ctrl.offlineSummary?.ripePlotIndices ?? [];
           ctrl.setOfflineSummary(null);
           if (indices.length > 0) {
-            void ctrl.handleAction({ type: 'batch_harvest', plotIndices: indices });
+            ctrl.handleAction({ type: 'batch_harvest', plotIndices: indices });
           }
         }}
       />
@@ -422,27 +486,22 @@ export function SkyGardenGameShell({
       <SkyGardenCampaignVictoryModal
         open={Boolean(ctrl.campaignRun && ctrl.campaignRun.phase === 'finished')}
         run={ctrl.campaignRun}
+        previousStars={ctrl.campaignPrevStars}
         busy={ctrl.busy}
         onClaimAndExit={() => {
           if (ctrl.campaignRun) {
-            void ctrl.commitCampaignResult(ctrl.campaignRun).finally(() => {
-              ctrl.setCampaignRun(null);
-              setActiveTier(0);
-            });
+            ctrl.setCampaignRun(null);
+            setActiveTier(0);
           }
         }}
         onReplay={() => {
           if (!ctrl.campaignRun) return;
           const sid = ctrl.campaignRun.stageId;
-          void ctrl.commitCampaignResult(ctrl.campaignRun).finally(() => {
-            handleStartCampaignStage(sid);
-          });
+          handleStartCampaignStage(sid);
         }}
         onNextStage={(nextId) => {
           if (!ctrl.campaignRun) return;
-          void ctrl.commitCampaignResult(ctrl.campaignRun).finally(() => {
-            handleStartCampaignStage(nextId);
-          });
+          handleStartCampaignStage(nextId);
         }}
       />
 

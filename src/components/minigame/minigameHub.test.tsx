@@ -1317,7 +1317,6 @@ describe('Gunny II, UNO Studio-HD & Monopoly Hub SSR Rendering Verification', ()
         canPlayNope: false,
         canPassNope: false,
         hasPassedNope: false,
-        nopeRemainingMs: 0,
         handSorted: true,
         turnRemainingSec: 20,
         turnLimitSec: 20,

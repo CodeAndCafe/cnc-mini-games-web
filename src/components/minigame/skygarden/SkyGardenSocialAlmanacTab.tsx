@@ -290,8 +290,12 @@ export function SkyGardenCommunitySheet({
 
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {visitingNeighbor.plots
-                .filter((pl) => pl.plantId)
-                .slice(0, 8)
+                .filter(
+                  (pl) =>
+                    pl.plantId &&
+                    (pl.pest !== 'none' ||
+                      (pl.progress >= PROGRESS_MAX ? !pl.stealLocked : !pl.watered)),
+                )
                 .map((pl) => {
                   const pSpec = pl.plantId ? PLANT_BY_ID[pl.plantId] : undefined;
                   const canSteal = pl.progress >= PROGRESS_MAX && !pl.stealLocked;

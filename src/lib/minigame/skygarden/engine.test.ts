@@ -606,13 +606,13 @@ describe('Sky Garden (Vuon May) 2.0 Deterministic Engine - Bit-Exact Go Parity &
     }
   });
 
-  it('maps all 21 assets on disk, 13 sprite sheets, 10 tier backdrops, and 151 unique valid sprite cells', () => {
-    assert.equal(Object.keys(SKYGARDEN_ASSETS).length, 21);
+  it('maps all 23 assets on disk, 13 sprite sheets, 10 tier backdrops, and 151 unique valid sprite cells', () => {
+    assert.equal(Object.keys(SKYGARDEN_ASSETS).length, 23);
     assert.equal(Object.keys(SKYGARDEN_SHEET_URLS).length, 13);
     assert.equal(TIER_SIGNATURE_PLANT_IDS.length, 10);
     assert.equal(GUIDE_STEPS_VI.length, 4);
 
-    // Verify all 21 WebP files exist on disk in public/minigames/skygarden/
+    // Verify all 23 WebP files exist on disk in public/minigames/skygarden/
     const root = process.cwd();
     for (const [key, relUrl] of Object.entries(SKYGARDEN_ASSETS)) {
       const diskPath = path.join(root, 'public', relUrl.replace(/^\//, ''));
@@ -680,17 +680,18 @@ describe('Sky Garden (Vuon May) 2.0 Deterministic Engine - Bit-Exact Go Parity &
     const startSec = 1_760_600_000;
     const g = createGardenState('ui-tester', 'Người Chơi', 'zen_garden', 99, startSec);
 
-    const hEmpty = computeSkyGardenNextHint(g, 2);
-    assert.equal(hEmpty.targetTab, 'shop');
-    assert.equal(hEmpty.targetPlotIndex, 2);
+    // A new garden has bare ground: the hint puts a pot there itself.
+    const first = computeSkyGardenNextHint(g, 0);
+    assert.equal(first.action?.type, 'place_pot');
+    assert.equal(applyGardenAction(cloneGardenState(g), first.action!, startSec).ok, true);
 
-    g.plots[0].pest = 'bug';
-    const hPest = computeSkyGardenNextHint(g, 2);
-    assert.equal(hPest.tone, 'rose');
-
-    g.plots[0].progress = PROGRESS_MAX;
-    const hHarvest = computeSkyGardenNextHint(g, 2);
-    assert.ok(hHarvest.titleVi.includes('thu hoạch'));
+    // Trouble on another tier comes first and leads the player there.
+    g.unlockedTiers = 2;
+    const far = g.plots[PLOTS_PER_TIER];
+    far.potId = 'terracotta';
+    far.plantId = 'sunflower';
+    far.pest = 'bug';
+    assert.equal(computeSkyGardenNextHint(g, 0).targetTier, 1);
 
     const tabs: SkyGardenDrawerTab[] = [
       'shop',
@@ -733,7 +734,7 @@ describe('Sky Garden (Vuon May) 2.0 Deterministic Engine - Bit-Exact Go Parity &
         canFinishSoloEarly: false,
         muted: false,
         showGuide: true,
-        nextHint: hHarvest,
+        nextHint: first,
         onToggleGuide: () => undefined,
         onToggleMute: () => undefined,
         onFinishSoloEarly: () => undefined,
@@ -743,7 +744,7 @@ describe('Sky Garden (Vuon May) 2.0 Deterministic Engine - Bit-Exact Go Parity &
       }),
     );
     assert.ok(hudHtml.includes('gems-tools-weather-sheet.webp'));
-    assert.ok(hudHtml.includes('Gợi ý bước tiếp theo'));
+    assert.ok(hudHtml.includes(first.titleVi));
 
     const guideHtml = renderToStaticMarkup(
       React.createElement(SkyGardenFourStepGuide),

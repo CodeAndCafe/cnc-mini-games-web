@@ -25,18 +25,21 @@ import {
   applySkyGardenRoomAction,
   buildNpcGarden,
   cloneGardenState,
-  commitCampaignStageCompletion,
   computeOfflineSummary,
   createCampaignStageRun,
+  createGardenState,
   createSkyGardenRoomGame,
   finishSkyGardenRoomGame,
   interactNeighbor,
-  loadOfflineGardenState,
+  loadGardenQueue,
+  readSavedGarden,
+  saveGardenQueue,
   saveOfflineGardenState,
   summarizeNeighbor,
   tickCampaignStageRun,
   tickSkyGardenRoomGame,
 } from '@/lib/minigame/skygarden/engine';
+import { GardenSync } from '@/lib/minigame/skygarden/gardenSync';
 import {
   playSkyGardenHarvestCombo,
   playSkyGardenSfx,
@@ -45,6 +48,7 @@ import {
 import type {
   CampaignRunState,
   GardenActionPayload,
+  GardenActionResult,
   NeighborSummary,
   OfflineCatchupSummary,
   SkyGardenLocalLaunchConfig,
@@ -70,6 +74,11 @@ function localizeToastMessage(text: string): string {
     (_m, tier: string) =>
       `đột biến ${mutationLabelVi(tier.toLowerCase() as 'golden' | 'crystal' | 'nebula' | 'prism')}`,
   );
+}
+
+/** Problems that go away by themselves: no network, a restart, or too many requests. */
+function isTemporary(offline: boolean, status: number): boolean {
+  return offline || status === 0 || status === 401 || status === 408 || status === 429 || status >= 500;
 }
 
 export interface UseSkyGardenArenaParams {
@@ -103,18 +112,22 @@ export function useSkyGardenArenaController({
   const resolvedActorId = myPlayerId || localConfig?.playerId || 'local-human';
   const resolvedName = localConfig?.playerName || 'Nông Dân Mây';
 
-  const initZenBundle = useMemo(() => {
+  const [initZenBundle] = useState(() => {
     const now = Math.floor(Date.now() / 1000);
-    const loaded = loadOfflineGardenState(resolvedActorId, resolvedName);
-    const before = cloneGardenState(loaded);
-    const elapsed = Math.max(0, now - loaded.lastTickSec);
-    if (elapsed > 0) advanceGarden(loaded, loaded.lastTickSec, now);
-    const summary = computeOfflineSummary(before, loaded, elapsed);
-    return { garden: loaded, summary };
-  }, [resolvedActorId, resolvedName]);
+    const before = readSavedGarden(resolvedActorId, resolvedName);
+    if (!before) {
+      return {
+        garden: createGardenState(resolvedActorId, resolvedName, 'zen_garden', 0, now),
+        summary: null,
+      };
+    }
+    const elapsed = Math.max(0, now - before.lastTickSec);
+    const garden = cloneGardenState(before);
+    advanceGarden(garden, garden.lastTickSec, now);
+    return { garden, summary: computeOfflineSummary(before, garden, elapsed) };
+  });
 
   const [zenGarden, setZenGarden] = useState<SkyGardenState>(() => initZenBundle.garden);
-  const [zenBackendOnline, setZenBackendOnline] = useState(false);
   const [offlineSummary, setOfflineSummary] = useState<OfflineCatchupSummary | null>(
     () => (isZenMode ? initZenBundle.summary : null),
   );
@@ -199,35 +212,138 @@ export function useSkyGardenArenaController({
     };
   }, []);
 
+  const zenGardenRef = useRef(zenGarden);
+  zenGardenRef.current = zenGarden;
+  const authRef = useRef(authToken);
+  authRef.current = authToken;
+
+  const explainRejection = useCallback(
+    (_action: GardenActionPayload, error: string) => showToast(error, 'error'),
+    [showToast],
+  );
+  const explainCorrection = useCallback(
+    (_action: GardenActionPayload, result: GardenActionResult) =>
+      showToast(result.messageVi, result.success ? 'ok' : 'error'),
+    [showToast],
+  );
+
+  const zenSyncRef = useRef<GardenSync<
+    SkyGardenState,
+    GardenActionPayload,
+    GardenActionResult
+  > | null>(null);
+  if (isZenMode && !zenSyncRef.current) {
+    zenSyncRef.current = new GardenSync(initZenBundle.garden, {
+      clone: cloneGardenState,
+      apply: applyGardenAction,
+      advance: (g, now) => advanceGarden(g, g.lastTickSec, Math.max(now, g.lastTickSec)),
+      seq: (g) => g.actionSeq,
+      send: async (action) => {
+        const res = await postPersistentGardenAction(action, { authToken: authRef.current });
+        if (res.garden) return { status: 'ok', garden: res.garden, result: res.result };
+        if (isTemporary(res.offline, res.status)) return { status: 'offline' };
+        return { status: 'rejected', error: res.error || 'Máy chủ không nhận thao tác này' };
+      },
+      fetch: async () => {
+        const res = await fetchPersistentGarden({ authToken: authRef.current });
+        return res.garden ? { status: 'ok', garden: res.garden } : { status: 'offline' };
+      },
+      onChange: setZenGarden,
+      onRejected: explainRejection,
+      onCorrected: explainCorrection,
+      loadQueue: () => loadGardenQueue(resolvedActorId),
+      saveQueue: (queue) => saveGardenQueue(resolvedActorId, queue),
+    });
+  }
+
+  useEffect(() => {
+    const sync = zenSyncRef.current;
+    if (!isZenMode || !sync) return;
+    sync.start();
+    const wake = () => sync.wake();
+    const save = () => {
+      if (document.hidden) saveOfflineGardenState(zenGardenRef.current, resolvedActorId);
+      else sync.wake();
+    };
+    const leave = () => saveOfflineGardenState(zenGardenRef.current, resolvedActorId);
+    window.addEventListener('online', wake);
+    window.addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', save);
+    return () => {
+      sync.stop();
+      leave();
+      window.removeEventListener('online', wake);
+      window.removeEventListener('pagehide', leave);
+      document.removeEventListener('visibilitychange', save);
+    };
+  }, [authToken, isZenMode, resolvedActorId]);
+
   useEffect(() => {
     if (!isZenMode) return;
     let alive = true;
-    void (async () => {
-      const [gRes, nbRes] = await Promise.all([
-        fetchPersistentGarden({ authToken }),
-        fetchSkyGardenNeighbors({ authToken }),
-      ]);
-      if (!alive) return;
-      if (gRes.garden && !gRes.offline) {
-        setZenGarden(gRes.garden);
-        setZenBackendOnline(true);
-        saveOfflineGardenState(gRes.garden);
-      }
-      if (nbRes.neighbors.length > 0 && !nbRes.offline) {
-        setNeighbors(nbRes.neighbors);
-      }
-    })();
+    void fetchSkyGardenNeighbors({ authToken }).then((res) => {
+      if (alive && !res.offline && res.neighbors.length > 0) setNeighbors(res.neighbors);
+    });
     return () => {
       alive = false;
     };
   }, [authToken, isZenMode]);
 
+  // Online rooms use the same queue. Only the player's own garden is predicted; scores of the
+  // others and the end of the match always come from the server.
+  const roomSyncRef = useRef<GardenSync<
+    SkyGardenRoomGameState,
+    GardenActionPayload,
+    GardenActionResult
+  > | null>(null);
+  if (isOnlineRoom && roomId && initialState && !roomSyncRef.current) {
+    const mine = (rg: SkyGardenRoomGameState) => rg.players.find((p) => p.id === resolvedActorId);
+    let latest = initialState;
+    roomSyncRef.current = new GardenSync(initialState, {
+      clone: (rg) => ({
+        ...rg,
+        players: rg.players.map((p) =>
+          p.id === resolvedActorId ? { ...p, garden: cloneGardenState(p.garden) } : p,
+        ),
+      }),
+      apply: (rg, action, now) => {
+        const seat = mine(rg);
+        if (rg.phase === 'finished' || !seat) return { ok: false, error: 'Ván đấu Vườn Mây đã kết thúc' };
+        return applyGardenAction(seat.garden, action, now);
+      },
+      advance: (rg, now) => {
+        const g = mine(rg)?.garden;
+        const until = Math.min(now, rg.endsAtSec);
+        if (g && rg.phase !== 'finished' && until > g.lastTickSec) advanceGarden(g, g.lastTickSec, until);
+      },
+      seq: (rg) => (rg.phase === 'finished' ? Number.MAX_SAFE_INTEGER : (mine(rg)?.garden.actionSeq ?? 0)),
+      send: async (action) => {
+        const res = await submitSkyGardenRoomAction(roomId, action, { authToken: authRef.current });
+        if (res.room?.verifiedResult) setServerVerified(res.room.verifiedResult);
+        if (res.room?.gameState) {
+          latest = res.room.gameState;
+          return { status: 'ok', garden: latest, result: res.result };
+        }
+        if (isTemporary(res.offline, res.status)) return { status: 'offline' };
+        return { status: 'rejected', error: res.error || 'Máy chủ không nhận thao tác này' };
+      },
+      fetch: async () => ({ status: 'ok', garden: latest }),
+      onChange: setRoomGame,
+      onRejected: explainRejection,
+      onCorrected: explainCorrection,
+      loadQueue: () => [],
+      saveQueue: () => undefined,
+    });
+  }
+
   useEffect(() => {
     if (!isOnlineRoom || !roomId) return;
-    return subscribeSkyGardenRoomStream(roomId, {
+    const sync = roomSyncRef.current;
+    sync?.start();
+    const unsubscribe = subscribeSkyGardenRoomStream(roomId, {
       authToken,
       onRoomUpdate: (snapshot) => {
-        if (snapshot.gameState) setRoomGame(snapshot.gameState);
+        if (snapshot.gameState) sync?.adopt(snapshot.gameState);
         if (snapshot.verifiedResult) setServerVerified(snapshot.verifiedResult);
       },
       onRematch: (rematchRoomId, snapshot) => {
@@ -235,13 +351,18 @@ export function useSkyGardenArenaController({
       },
       onRoomClosed: (reason) => onRoomClosed?.(reason),
     });
+    return () => {
+      unsubscribe();
+      sync?.stop();
+    };
   }, [authToken, isOnlineRoom, onFollowRematch, onRoomClosed, roomId]);
 
+  const campaignActive = Boolean(campaignRun);
   useEffect(() => {
     const id = window.setInterval(() => {
       const sec = Math.floor(Date.now() / 1000);
       setNowSec(sec);
-      if (campaignRun) {
+      if (campaignActive) {
         setCampaignRun((prev) => {
           if (!prev || prev.phase === 'finished') return prev;
           const next: CampaignRunState = {
@@ -256,12 +377,10 @@ export function useSkyGardenArenaController({
         return;
       }
       if (isZenMode) {
-        setZenGarden((prev) => {
-          const next = cloneGardenState(prev);
-          advanceGarden(next, next.lastTickSec, sec);
-          return next;
-        });
-      } else if (!isOnlineRoom) {
+        zenSyncRef.current?.tick();
+      } else if (isOnlineRoom) {
+        roomSyncRef.current?.tick();
+      } else {
         setRoomGame((prev) => {
           if (!prev || prev.phase === 'finished') return prev;
           const next: SkyGardenRoomGameState = {
@@ -275,7 +394,7 @@ export function useSkyGardenArenaController({
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [campaignRun, isOnlineRoom, isZenMode]);
+  }, [campaignActive, isOnlineRoom, isZenMode]);
 
   useEffect(() => {
     if (
@@ -402,132 +521,96 @@ export function useSkyGardenArenaController({
   );
 
   const handleAction = useCallback(
-    async (rawPayload: GardenActionPayload) => {
-      if (busy) return;
+    (rawPayload: GardenActionPayload) => {
       const payload: GardenActionPayload = {
         ...rawPayload,
         actionId: rawPayload.actionId || makeActionId(rawPayload.type),
       };
+      const firstPlot = payload.plotIndex ?? payload.plotIndices?.[0];
       const plantIdHint =
-        typeof payload.plotIndex === 'number'
-          ? myGarden.plots[payload.plotIndex]?.plantId
-          : payload.plantId;
-      setBusy(true);
-      try {
-        if (campaignRun) {
-          const nextRun: CampaignRunState = {
-            ...campaignRun,
-            garden: cloneGardenState(campaignRun.garden),
-            metrics: { ...campaignRun.metrics },
-          };
-          const res = applyCampaignStageAction(nextRun, payload, Math.floor(Date.now() / 1000));
-          if (!res.ok) {
-            showToast(res.error, 'error');
-            return;
-          }
-          setCampaignRun(nextRun);
-          playSfxAndVfx(payload, res.result.messageVi, res.result.success, res.result.affectedPlots, plantIdHint);
-          showToast(res.result.messageVi, res.result.success ? 'ok' : 'error');
-          return;
+        payload.plantId ??
+        (typeof firstPlot === 'number' ? myGarden.plots[firstPlot]?.plantId : undefined);
+      const now = Math.floor(Date.now() / 1000);
+
+      let res: { ok: true; result: GardenActionResult } | { ok: false; error: string } | null = null;
+      if (campaignRun) {
+        const nextRun: CampaignRunState = {
+          ...campaignRun,
+          garden: cloneGardenState(campaignRun.garden),
+          metrics: { ...campaignRun.metrics },
+        };
+        res = applyCampaignStageAction(nextRun, payload, now);
+        if (res.ok) setCampaignRun(nextRun);
+      } else if (isOnlineRoom) {
+        res = roomSyncRef.current?.act(payload) ?? null;
+      } else if (isZenMode) {
+        res = zenSyncRef.current?.act(payload) ?? null;
+        if (res?.ok && zenSyncRef.current) {
+          saveOfflineGardenState(zenSyncRef.current.garden, resolvedActorId);
         }
-        if (isOnlineRoom && roomId) {
-          const res = await submitSkyGardenRoomAction(roomId, payload, { authToken });
-          if (res.room?.gameState) {
-            setRoomGame(res.room.gameState);
-            if (res.room.verifiedResult) setServerVerified(res.room.verifiedResult);
-            playSfxAndVfx(payload, '', true, payload.plotIndices, plantIdHint);
-          } else if (res.error) {
-            showToast(res.error, 'error');
-          }
-          return;
-        }
-        if (isZenMode) {
-          if (zenBackendOnline) {
-            const res = await postPersistentGardenAction(payload, { authToken });
-            if (res.garden && !res.offline) {
-              setZenGarden(res.garden);
-              saveOfflineGardenState(res.garden);
-              const msg = res.result?.messageVi || 'Đã cập nhật Vườn Mây';
-              playSfxAndVfx(payload, msg, res.result?.success !== false, res.result?.affectedPlots, plantIdHint);
-              showToast(msg, res.result?.success === false ? 'error' : 'ok');
-              return;
-            }
-            if (res.error && !res.offline) {
-              showToast(res.error, 'error');
-              return;
-            }
-            setZenBackendOnline(false);
-          }
-          const copy = cloneGardenState(zenGarden);
-          const localRes = applyGardenAction(copy, payload, Math.floor(Date.now() / 1000));
-          if (!localRes.ok) {
-            showToast(localRes.error, 'error');
-            return;
-          }
-          setZenGarden(copy);
-          saveOfflineGardenState(copy);
-          playSfxAndVfx(payload, localRes.result.messageVi, localRes.result.success, localRes.result.affectedPlots, plantIdHint);
-          showToast(localRes.result.messageVi, localRes.result.success ? 'ok' : 'error');
-          return;
-        }
-        if (roomGame) {
-          const next: SkyGardenRoomGameState = {
-            ...roomGame,
-            players: roomGame.players.map((p) => ({ ...p, garden: cloneGardenState(p.garden) })),
-          };
-          const res = applySkyGardenRoomAction(next, resolvedActorId, payload, Math.floor(Date.now() / 1000));
-          if (!res.ok) {
-            showToast(res.error, 'error');
-            return;
-          }
-          setRoomGame(next);
-          playSfxAndVfx(payload, res.result.messageVi, res.result.success, res.result.affectedPlots, plantIdHint);
-          showToast(res.result.messageVi, res.result.success ? 'ok' : 'error');
-        }
-      } finally {
-        setBusy(false);
+      } else if (roomGame) {
+        const next: SkyGardenRoomGameState = {
+          ...roomGame,
+          players: roomGame.players.map((p) => ({ ...p, garden: cloneGardenState(p.garden) })),
+        };
+        res = applySkyGardenRoomAction(next, resolvedActorId, payload, now);
+        if (res.ok) setRoomGame(next);
       }
+      if (!res) return false;
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return false;
+      }
+      playSfxAndVfx(
+        payload,
+        res.result.messageVi,
+        res.result.success,
+        res.result.affectedPlots ?? payload.plotIndices,
+        plantIdHint,
+      );
+      showToast(res.result.messageVi, res.result.success ? 'ok' : 'error');
+      return true;
     },
-    [authToken, busy, campaignRun, isOnlineRoom, isZenMode, myGarden.plots, playSfxAndVfx, resolvedActorId, roomGame, roomId, showToast, zenBackendOnline, zenGarden],
+    [campaignRun, isOnlineRoom, isZenMode, myGarden.plots, playSfxAndVfx, resolvedActorId, roomGame, showToast],
   );
 
   const commitCampaignResult = useCallback(
-    async (run: CampaignRunState) => {
-      if (run.committed || run.earnedStars < 1) return;
-      const payload: GardenActionPayload = {
+    (run: CampaignRunState) => {
+      const sync = zenSyncRef.current;
+      if (!sync || run.committed || run.earnedStars < 1) return;
+      const res = sync.act({
         actionId: makeActionId(`camp-${run.stageId}`),
         type: 'complete_campaign_stage',
         stageId: run.stageId,
         stars: run.earnedStars,
         score: run.metrics.prosperityScore,
-      };
-      if (zenBackendOnline) {
-        const res = await postPersistentGardenAction(payload, { authToken });
-        if (res.garden && !res.offline) {
-          setZenGarden(res.garden);
-          saveOfflineGardenState(res.garden);
-          playSkyGardenSfx('chest_open');
-          showToast(res.result?.messageVi || `Hoàn thành Ải ${run.stageId}!`, 'ok');
-          return;
-        }
+      });
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return;
       }
-      const copy = cloneGardenState(zenGarden);
-      const localRes = commitCampaignStageCompletion(copy, run);
-      if (localRes.ok) {
-        setZenGarden(copy);
-        saveOfflineGardenState(copy);
-        playSkyGardenSfx('chest_open');
-        showToast(localRes.result.messageVi, 'ok');
-      }
+      run.committed = true;
+      saveOfflineGardenState(sync.garden, resolvedActorId);
+      playSkyGardenSfx('chest_open');
+      showToast(res.result.messageVi, 'ok');
     },
-    [authToken, showToast, zenBackendOnline, zenGarden],
+    [resolvedActorId, showToast],
   );
+
+  // The result is saved the moment the stage ends, so closing the page cannot lose it.
+  const [campaignPrevStars, setCampaignPrevStars] = useState(0);
+  useEffect(() => {
+    if (!campaignRun || campaignRun.phase !== 'finished' || campaignRun.committed) return;
+    const saved = zenSyncRef.current?.garden.campaign?.starsByStage[campaignRun.stageId] ?? 0;
+    setCampaignPrevStars(saved);
+    commitCampaignResult(campaignRun);
+  }, [campaignRun, commitCampaignResult]);
 
   const handleVisitNeighbor = useCallback(
     async (targetId: string) => {
       setBusy(true);
       try {
-        if (zenBackendOnline) {
+        if (zenSyncRef.current?.online) {
           const res = await fetchNeighborGarden(targetId, { authToken });
           if (res.garden && !res.offline) {
             setVisitingNeighbor(res.garden);
@@ -544,7 +627,7 @@ export function useSkyGardenArenaController({
         setBusy(false);
       }
     },
-    [authToken, zenBackendOnline],
+    [authToken],
   );
 
   const handleInteractNeighbor = useCallback(
@@ -553,12 +636,11 @@ export function useSkyGardenArenaController({
       const actionId = makeActionId(`nb-${action}`);
       setBusy(true);
       try {
-        if (zenBackendOnline) {
+        if (zenSyncRef.current?.online) {
           const res = await postNeighborInteract(targetId, { actionId, action, plotIndex }, { authToken });
           if (!res.offline && res.result) {
             if (res.visitorGarden) {
-              setZenGarden(res.visitorGarden);
-              saveOfflineGardenState(res.visitorGarden);
+              zenSyncRef.current?.adopt(res.visitorGarden);
             }
             if (res.targetGarden) setVisitingNeighbor(res.targetGarden);
             playSkyGardenSfx(res.result.success ? 'coin_chime' : 'enhance_fail');
@@ -573,8 +655,8 @@ export function useSkyGardenArenaController({
           showToast(localRes.error, 'error');
           return;
         }
-        setZenGarden(visitorCopy);
-        saveOfflineGardenState(visitorCopy);
+        zenSyncRef.current?.replaceLocal(visitorCopy);
+        saveOfflineGardenState(visitorCopy, resolvedActorId);
         setVisitingNeighbor(targetCopy);
         playSkyGardenSfx(localRes.result.success ? 'coin_chime' : 'enhance_fail');
         showToast(localRes.result.messageVi, localRes.result.success ? 'ok' : 'error');
@@ -582,7 +664,7 @@ export function useSkyGardenArenaController({
         setBusy(false);
       }
     },
-    [authToken, busy, showToast, visitingNeighbor, zenBackendOnline, zenGarden],
+    [authToken, busy, resolvedActorId, showToast, visitingNeighbor, zenGarden],
   );
 
   const handleSubmitZenScore = useCallback(async () => {
@@ -673,7 +755,7 @@ export function useSkyGardenArenaController({
     verifiedEnvelope,
     showToast,
     handleAction,
-    commitCampaignResult,
+    campaignPrevStars,
     handleVisitNeighbor,
     handleInteractNeighbor,
     handleSubmitZenScore,

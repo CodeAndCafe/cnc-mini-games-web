@@ -400,6 +400,8 @@ export interface SkyGardenState {
 
 export interface GardenActionPayload {
   actionId?: string;
+  /** When the player acted; the server replays offline actions at this time. */
+  atSec?: number;
   type: string;
   plotIndex?: number;
   plotIndices?: number[];

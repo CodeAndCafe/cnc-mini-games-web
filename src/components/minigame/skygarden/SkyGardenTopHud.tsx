@@ -31,8 +31,8 @@ import {
   WEATHER_CYCLE_SEC,
 } from '@/lib/minigame/skygarden/types';
 
+import type { HudTargetKey } from '@/components/minigame/skygarden/skyEffects';
 import { SkyGardenSprite } from '@/components/minigame/skygarden/SkyGardenSprite';
-import type { HudTargetKey } from '@/components/minigame/skygarden/SkyGardenVfxPool';
 import {
   type SkyGardenGuidedHint,
   SkyGardenFourStepGuide,
@@ -62,6 +62,8 @@ export interface SkyGardenTopHudProps {
   onFinishCampaignEarly?: () => void;
   onExit: () => void;
   onFollowHint?: (hint: SkyGardenGuidedHint) => void;
+  visitingName?: string | null;
+  onLeaveVisit?: () => void;
   onOpenPetTab: () => void;
   onAction?: (payload: GardenActionPayload) => void;
   fullscreenButton?: React.ReactNode;
@@ -104,6 +106,8 @@ export function SkyGardenTopHud({
   onFinishCampaignEarly,
   onExit,
   onFollowHint,
+  visitingName = null,
+  onLeaveVisit,
   onOpenPetTab,
   onAction,
   fullscreenButton,
@@ -260,7 +264,7 @@ export function SkyGardenTopHud({
             aria-label={showGuide ? 'Ẩn hướng dẫn nhanh' : 'Xem hướng dẫn nhanh 4 bước'}
             aria-expanded={showGuide}
             onClick={onToggleGuide}
-            className="sg-hud-icon-btn sg-hide-sm"
+            className="sg-hud-icon-btn"
           >
             <HelpCircle className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -284,7 +288,7 @@ export function SkyGardenTopHud({
 
       {/* Live Campaign Stage Star Progress Strip */}
       {campaignRun ? (
-        <div className="sg-objective-ribbon">
+        <div className="sg-objective-ribbon sg-top-strip">
           <span className="inline-flex items-center gap-1 rounded-full bg-yellow-400/20 px-2 py-0.5 text-yellow-200">
             <Sparkles className="h-3 w-3" aria-hidden="true" />
             Ải {campaignRun.stage.id}: {campaignRun.stage.titleVi}
@@ -323,7 +327,7 @@ export function SkyGardenTopHud({
 
       {/* Co-op / Festival Live Standings Ribbon */}
       {!campaignRun && roomGame ? (
-        <div className="sg-objective-ribbon">
+        <div className="sg-objective-ribbon sg-top-strip">
           {roomGame.mode === 'coop_beanstalk' ? (
             <span>
               Cây Đậu Co-op:{' '}
@@ -346,6 +350,17 @@ export function SkyGardenTopHud({
               ))
           )}
         </div>
+      ) : null}
+
+      {visitingName ? (
+        <div className="sg-objective-ribbon sg-top-strip">
+          <span>Đang thăm vườn {visitingName}</span>
+          <button type="button" onClick={onLeaveVisit} className="sg-btn-3d sg-btn-3d--sky min-h-[32px] px-3 py-1">
+            Về vườn mình
+          </button>
+        </div>
+      ) : nextHint && onFollowHint ? (
+        <SkyGardenGuidedHintBar hint={nextHint} onFollowHint={onFollowHint} />
       ) : null}
 
       {/* Ephemeral Top Sky Toast cleanly stacked BELOW objective ribbon */}
@@ -452,12 +467,6 @@ export function SkyGardenTopHud({
         </div>
       ) : null}
 
-      {/* Optional guided hint bar strictly when caller explicitly provides nextHint */}
-      {nextHint && onFollowHint ? (
-        <div className="pointer-events-auto">
-          <SkyGardenGuidedHintBar hint={nextHint} onFollowHint={onFollowHint} />
-        </div>
-      ) : null}
     </div>
   );
 }
