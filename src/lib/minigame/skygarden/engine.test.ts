@@ -95,8 +95,15 @@ import {
   SkyGardenFourStepGuide,
 } from '@/components/minigame/skygarden/SkyGardenVisualGuide';
 
-const GOLDEN_VECTORS_PATH =
-  'D:\\NFCNCProjects\\cnc-mini-games\\cnc-mini-games-api\\internal\\minigame\\skygarden\\testdata\\skygarden_golden_vectors.json';
+// Copy of the file the Go engine tests export, so CI can read it without the API repo.
+const GOLDEN_VECTORS_PATH = path.join(
+  process.cwd(),
+  'src/lib/minigame/skygarden/testdata/skygarden_golden_vectors.json',
+);
+const API_GOLDEN_VECTORS_PATH = path.resolve(
+  process.cwd(),
+  '../cnc-mini-games-api/internal/minigame/skygarden/testdata/skygarden_golden_vectors.json',
+);
 
 interface GoldenPlot {
   plotIndex: number;
@@ -190,6 +197,19 @@ describe('Sky Garden (Vuon May) 2.0 Deterministic Engine - Bit-Exact Go Parity &
     assert.equal(MARKET_ITEM_ORDER[59], 'galaxy_crown_mantle');
     assert.equal(mutationValueMultiplierBps('prism'), 60000);
   });
+
+  it(
+    'keeps the golden vectors identical to the Go export',
+    { skip: !fs.existsSync(API_GOLDEN_VECTORS_PATH) },
+    () => {
+      const read = (file: string): unknown =>
+        JSON.parse(fs.readFileSync(file, 'utf8'));
+      assert.deepEqual(
+        read(GOLDEN_VECTORS_PATH),
+        read(API_GOLDEN_VECTORS_PATH),
+      );
+    },
+  );
 
   it('produces bit-exact 0-drift parity against Go v2 golden vectors (5 seeds x 72h + 48->80 hydration)', () => {
     assert.equal(
