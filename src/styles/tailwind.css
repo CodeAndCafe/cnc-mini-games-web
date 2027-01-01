@@ -1,4 +1,6 @@
-@import 'tailwindcss';
+/* Scan src only. Without .gitignore (the Docker build has none) the default scan also
+   reads .output, so the server build named a stylesheet the client build never wrote. */
+@import 'tailwindcss' source('../');
 @import 'tw-animate-css';
 
 @custom-variant dark (&:where(.dark, .dark *));

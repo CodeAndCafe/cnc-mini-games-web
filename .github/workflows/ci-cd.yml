@@ -126,6 +126,13 @@ jobs:
           printf '%s' "${runtime_js}" | grep -Fq '"apiUrl":"https://games-api-smoke.example.com"'
           printf '%s' "${runtime_js}" | grep -Fq '"appUrl":"https://games-web-smoke.example.com"'
 
+          # 3. Every stylesheet the server-rendered page links to must exist in the image
+          stylesheets="$(curl -fsS http://127.0.0.1:13000/ | grep -oE '/assets/[A-Za-z0-9_.-]+\.css' | sort -u)"
+          [ -n "${stylesheets}" ] || { echo "ERROR: The home page links no stylesheet." >&2; exit 1; }
+          for href in ${stylesheets}; do
+            curl -fsS -o /dev/null "http://127.0.0.1:13000${href}" || { echo "ERROR: Missing stylesheet ${href}" >&2; exit 1; }
+          done
+
       - name: Export verified Web image archive for GHCR publish (main only)
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: |
