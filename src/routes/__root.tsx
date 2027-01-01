@@ -19,6 +19,7 @@ import {
 
 import { ArcadeShellLayout } from '@/components/ArcadeShellLayout';
 import { NewYearCelebrationOverlay } from '@/components/new-year/NewYearCelebrationOverlay';
+import { ReleaseNoticeGate } from '@/components/site-notice/ReleaseNoticeGate';
 import { Button } from '@/components/ui/button';
 
 import { AppProviders } from '@/providers/providers';
@@ -186,6 +187,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
       <body className="font-sans antialiased">
         <AppProviders initialAuth={loaderData?.initialAuth}>
           <ArcadeShellLayout>{children}</ArcadeShellLayout>
+          <ReleaseNoticeGate />
           <NewYearCelebrationOverlay />
         </AppProviders>
         <Scripts />
