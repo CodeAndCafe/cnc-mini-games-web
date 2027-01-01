@@ -1,8 +1,8 @@
 import {
-  type BomberFxEvent,
-  type BomberMapId,
   BOMBER_COLS,
   BOMBER_ROWS,
+  type BomberFxEvent,
+  type BomberMapId,
 } from '@/lib/minigame/bomber/types';
 
 export interface BomberParticle {

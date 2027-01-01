@@ -1,10 +1,10 @@
 'use client';
 
 import {
-  type LucideIcon,
   BookOpen,
   Gamepad2,
   KeyRound,
+  type LucideIcon,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -17,9 +17,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/lib/i18n/engine';
 import { getVisibleMiniGameCatalog } from '@/lib/minigame/registry';
 import {
-  type IMobileAppRelease,
   FALLBACK_MOBILE_RELEASE,
   formatApkSize,
+  type IMobileAppRelease,
 } from '@/lib/mobile-app/release';
 import { useAuthViewer } from '@/hooks/useAuthViewer';
 

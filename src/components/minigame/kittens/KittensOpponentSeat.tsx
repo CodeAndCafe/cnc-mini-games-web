@@ -4,12 +4,12 @@ import { EyeOff, Flame, Skull } from 'lucide-react';
 import React from 'react';
 
 import {
-  type KittensEmoteEvent,
-  type KittensMatchState,
-  type KittensPlayerState,
   getKittensCardBackUrl,
   KITTENS_AVATARS,
   KITTENS_EMOTES,
+  type KittensEmoteEvent,
+  type KittensMatchState,
+  type KittensPlayerState,
 } from '@/lib/minigame/kittens';
 import { cn } from '@/lib/utils';
 

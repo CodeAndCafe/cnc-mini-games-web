@@ -9,7 +9,6 @@ import {
   TOKEN_SPECS,
 } from '@/lib/minigame/monopoly/boardData';
 import {
-  type MonopolyRng,
   advanceToNextTurn,
   checkSingleSurvivorGameOver,
   checkVietnamQuickWin,
@@ -17,6 +16,7 @@ import {
   createDefaultRng,
   createPendingDebt,
   emitEvent,
+  type MonopolyRng,
   resumeAfterPostAction,
   returnGoojfCardToOriginDeck,
   roll2d6,

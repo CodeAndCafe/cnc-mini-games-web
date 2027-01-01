@@ -14,9 +14,9 @@ import type {
 
 import {
   type BoardCardSpotlight,
-  type TileEdge,
   getTokenBoardCoord,
   TILE_GRID_SLOTS,
+  type TileEdge,
 } from '../board/boardGeometry';
 
 /* ============================================================================

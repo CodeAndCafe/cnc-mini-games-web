@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  clampKittensPlayerCount,
+  createKittensRoom,
   type CreateKittensRoomRequest,
+  deleteKittensRoom,
+  getDefaultKittensThemeForMode,
+  getKittensRoom,
+  getKittensRoomLeavePath,
+  joinKittensRoom,
   type KittensAvatarId,
   type KittensDifficulty,
   type KittensLocalLaunchConfig,
@@ -11,14 +18,6 @@ import {
   type KittensPlayerCount,
   type KittensRoomSnapshot,
   type KittensTableTheme,
-  type UpdateKittensRoomConfigRequest,
-  clampKittensPlayerCount,
-  createKittensRoom,
-  deleteKittensRoom,
-  getDefaultKittensThemeForMode,
-  getKittensRoom,
-  getKittensRoomLeavePath,
-  joinKittensRoom,
   leaveKittensRoom,
   listKittensRooms,
   normalizeKittensRoomSnapshot,
@@ -26,6 +25,7 @@ import {
   startKittensRoom,
   subscribeKittensRoomStream,
   updateKittensRoomConfig,
+  type UpdateKittensRoomConfigRequest,
 } from '@/lib/minigame/kittens';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {

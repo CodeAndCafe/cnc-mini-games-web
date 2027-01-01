@@ -2,14 +2,14 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
 
 import {
+  fetchLatestMobileReleaseServer,
   type IMobileAppRelease,
   type IMobileAppSeoMeta,
-  fetchLatestMobileReleaseServer,
   MOBILE_APP_SEO_META,
 } from '@/lib/mobile-app/release';
 import {
-  type IRuntimeConfig,
   getServerRuntimeConfig,
+  type IRuntimeConfig,
 } from '@/lib/runtime-config';
 import { DEFAULT_SITE_URL, getSiteUrl } from '@/lib/seo/site';
 

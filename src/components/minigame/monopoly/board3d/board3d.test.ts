@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-  type Vec3,
   createMat4,
   mat4ComposeTRS,
   transformDirMat4,
+  type Vec3,
 } from '@/lib/about/math3d';
 import { createMonopolyGame } from '@/lib/minigame/monopoly';
 import type { GameEvent } from '@/lib/minigame/monopoly/types';
@@ -16,8 +16,8 @@ import {
   faceTargetAngles,
 } from './board3dSimulation';
 import {
-  type Board3DSyncSnapshot,
   BOARD_HALF_WORLD,
+  type Board3DSyncSnapshot,
   buildHopTilePath3D,
   getTileBuildingSlots,
   pickBoardXZ,

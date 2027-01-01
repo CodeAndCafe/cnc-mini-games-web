@@ -1,9 +1,9 @@
 import type { BomberMapPalette } from '@/lib/minigame/bomber/maps';
 import {
-  type BomberGameState,
-  type BomberTileKind,
   BOMBER_COLS,
   BOMBER_ROWS,
+  type BomberGameState,
+  type BomberTileKind,
   tileIndex,
 } from '@/lib/minigame/bomber/types';
 

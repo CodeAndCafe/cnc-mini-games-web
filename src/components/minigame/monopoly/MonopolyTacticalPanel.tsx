@@ -41,10 +41,10 @@ import {
 } from '@/components/minigame/monopoly/monopolyUiHelpers';
 
 export {
-  type MonopolyArenaHeaderProps,
-  type MonopolyWaitingViewProps,
   MonopolyArenaHeader,
+  type MonopolyArenaHeaderProps,
   MonopolyWaitingView,
+  type MonopolyWaitingViewProps,
   playMonopolyEventSfx,
 } from '@/components/minigame/monopoly/MonopolyArenaChrome';
 

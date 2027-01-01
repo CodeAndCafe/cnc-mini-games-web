@@ -7,11 +7,11 @@ import {
   LUDO_TRACK_GRID_COORDS,
 } from '@/lib/minigame/ludo/themes';
 import {
+  LUDO_ENTRY_TRACK,
+  LUDO_TRACK_LENGTH,
   type LudoColor,
   type LudoGameEvent,
   type LudoMovePathStep,
-  LUDO_ENTRY_TRACK,
-  LUDO_TRACK_LENGTH,
 } from '@/lib/minigame/ludo/types';
 
 import type { LudoParticleSystem } from '@/components/minigame/ludo/LudoParticles';

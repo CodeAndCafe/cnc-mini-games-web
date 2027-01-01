@@ -1,12 +1,12 @@
 import type { Vec3 } from '@/lib/about/math3d';
 import { LUDO_COLOR_PALETTES } from '@/lib/minigame/ludo/themes';
 import {
-  type LudoGameState,
-  type LudoHorseState,
-  type LudoLegalMove,
   LUDO_COLOR_ORDER,
   LUDO_ENTRY_TRACK,
   LUDO_TRACK_LENGTH,
+  type LudoGameState,
+  type LudoHorseState,
+  type LudoLegalMove,
 } from '@/lib/minigame/ludo/types';
 
 import {
@@ -14,7 +14,6 @@ import {
   createLudoStairNumberCanvas,
 } from '@/components/minigame/ludo/board3d/ludo3dAtlas';
 import {
-  type LudoMeshGpu,
   buildLudoBrassFrameMesh,
   buildLudoCrownMesh,
   buildLudoDieMesh,
@@ -25,6 +24,7 @@ import {
   buildLudoStairStepMesh,
   buildLudoSurfaceQuad,
   deleteLudoMesh,
+  type LudoMeshGpu,
   uploadLudoMesh,
 } from '@/components/minigame/ludo/board3d/ludo3dMeshes';
 import type { Ludo3DShaderPrograms } from '@/components/minigame/ludo/board3d/ludo3dShaders';

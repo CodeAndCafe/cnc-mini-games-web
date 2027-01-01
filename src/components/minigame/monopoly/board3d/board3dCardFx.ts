@@ -1,6 +1,7 @@
 import type { Vec3 } from '@/lib/about/math3d';
 import type { CardSentiment } from '@/lib/minigame/monopoly/types';
 
+import type { BoardCardSpotlight } from '../board/boardGeometry';
 import {
   CHANCE_DECK_POS,
   CHEST_DECK_POS,
@@ -13,7 +14,6 @@ import type {
   ParticleSlot,
   ShockwaveRing,
 } from './webglBoardParticles';
-import type { BoardCardSpotlight } from '../board/boardGeometry';
 
 export function createParticlePool(size: number): ParticleSlot[] {
   const pool: ParticleSlot[] = [];

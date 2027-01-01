@@ -1,20 +1,25 @@
 import {
-  type Mat4,
-  type Vec3,
   buildScreenRay,
   createMat4,
+  type Mat4,
   mat4Invert,
   mat4LookAt,
   mat4Multiply,
   mat4Perspective,
   projectWorldToScreen,
+  type Vec3,
 } from '@/lib/about/math3d';
 import { playMonopolySfx } from '@/lib/minigame/monopoly/soundFx';
 import type { GameSpeed, PlayerState } from '@/lib/minigame/monopoly/types';
 
 import {
+  getGameSpeedMultiplier,
+  getTokenBoardCoord,
+  getTokenFinalLandingPauseMs,
+  getTokenHopStepMs,
+} from '../board/boardGeometry';
+import {
   type Board3DSyncSnapshot,
-  type PickResult,
   boardPctToWorldXZ,
   buildHopTilePath3D,
   CHANCE_DECK_POS,
@@ -22,14 +27,9 @@ import {
   computePlayerWorldCoords,
   getTileWorldRect,
   pickBoardXZ,
+  type PickResult,
 } from './board3dTypes';
 import type { Board3DVfxController } from './webglBoardParticles';
-import {
-  getGameSpeedMultiplier,
-  getTokenBoardCoord,
-  getTokenFinalLandingPauseMs,
-  getTokenHopStepMs,
-} from '../board/boardGeometry';
 
 /* ============================================================================
  * Camera Constants & Orbit / Smart Auto Follow-Cam Controller

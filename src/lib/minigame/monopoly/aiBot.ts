@@ -11,8 +11,8 @@ import {
   getExpectedActorId,
 } from '@/lib/minigame/monopoly/engine';
 import {
-  type MonopolyRng,
   createDefaultRng,
+  type MonopolyRng,
 } from '@/lib/minigame/monopoly/engineHelpers';
 import {
   canBuildOnTile,

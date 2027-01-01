@@ -12,6 +12,10 @@ import type {
 } from '@/lib/minigame/monopoly/types';
 
 import {
+  type BoardCardSpotlight,
+  getGameSpeedMultiplier,
+} from '../board/boardGeometry';
+import {
   createInitialFlyingCard,
   createInitialJailBars,
   createParticlePool,
@@ -30,10 +34,6 @@ import {
   computeMonopolyMap,
   getTileWorldRect,
 } from './board3dTypes';
-import {
-  type BoardCardSpotlight,
-  getGameSpeedMultiplier,
-} from '../board/boardGeometry';
 
 /* ============================================================================
  * GPU-Instanced Particle Pool & Dramatic 3D VFX Types

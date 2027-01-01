@@ -9,9 +9,9 @@ import {
   computeWinRate,
 } from '@/lib/minigame/shared/rankTier';
 import {
-  type SkyGardenLeaderboardSort,
   fetchSkyGardenHistory,
   fetchSkyGardenLeaderboard,
+  type SkyGardenLeaderboardSort,
 } from '@/lib/minigame/skygarden/api';
 import {
   SKYGARDEN_ASSETS,
@@ -25,15 +25,15 @@ import type {
 
 import {
   type HistoryRowDisplay,
-  type LeaderboardRankedRowItem,
-  type LeaderboardTableColumn,
-  type PodiumItem,
   LeaderboardEmptyOrSkeleton,
   LeaderboardHistorySection,
   LeaderboardMyRankCard,
   LeaderboardPodium,
   LeaderboardRankedList,
+  type LeaderboardRankedRowItem,
+  type LeaderboardTableColumn,
   LeaderboardToolbar,
+  type PodiumItem,
 } from '@/components/minigame/shared/LeaderboardPrimitives';
 
 export interface SkyGardenLeaderboardPanelProps {

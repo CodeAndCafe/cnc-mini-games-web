@@ -12,11 +12,11 @@ import { GUNNY_AVATARS, GUNNY_WEAPONS } from '@/lib/minigame/gunny/weapons';
 
 import { renderBossAuraAndShield } from '@/components/minigame/gunny/GunnyBossVfx';
 import {
-  type GunnyTextStyle,
   artSprite,
   drawCentered,
   drawDisc,
   glowSprite,
+  type GunnyTextStyle,
   textSprite,
 } from '@/components/minigame/gunny/GunnySprites';
 

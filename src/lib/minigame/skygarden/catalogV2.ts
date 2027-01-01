@@ -5,6 +5,7 @@ import {
   type ChapterChestSpec,
   type DailyChestSpec,
   type DecorSpec,
+  GARDEN_PASS_MAX_TIER,
   type GardenPassTierSpec,
   type MachineSpec,
   type MasteryRankSpec,
@@ -17,7 +18,6 @@ import {
   type StreakRewardSpec,
   type TierSpec,
   type VisitorSpec,
-  GARDEN_PASS_MAX_TIER,
 } from '@/lib/minigame/skygarden/types';
 
 export const TIER_CATALOG_V2: readonly TierSpec[] = [

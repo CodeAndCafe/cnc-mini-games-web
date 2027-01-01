@@ -1,6 +1,8 @@
 import { isValidBomberCharacterId } from '@/lib/minigame/bomber/characters';
 import { isValidBomberMapId } from '@/lib/minigame/bomber/maps';
 import {
+  BOMBER_COLS,
+  BOMBER_ROWS,
   type BomberDifficulty,
   type BomberGameState,
   type BomberLeaderboardEntry,
@@ -8,8 +10,6 @@ import {
   type BomberMode,
   type BomberRoomPlayer,
   type BomberRoomSnapshot,
-  BOMBER_COLS,
-  BOMBER_ROWS,
 } from '@/lib/minigame/bomber/types';
 import {
   computeWinRate,

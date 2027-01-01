@@ -11,6 +11,8 @@ import {
   resolveKittensAssetUrl,
 } from '@/lib/minigame/kittens/cardCatalog';
 import {
+  KITTENS_MAX_PLAYERS,
+  KITTENS_MIN_PLAYERS,
   type KittensAvatarId,
   type KittensAvatarSpec,
   type KittensCard,
@@ -25,8 +27,6 @@ import {
   type KittensRulesConfig,
   type KittensTableTheme,
   type KittensTableThemeSpec,
-  KITTENS_MAX_PLAYERS,
-  KITTENS_MIN_PLAYERS,
 } from '@/lib/minigame/kittens/types';
 
 export {

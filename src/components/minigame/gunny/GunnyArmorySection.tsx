@@ -280,7 +280,7 @@ export function GunnyArmorySection({
 }
 
 export interface GunnyBossRaidSectionProps {
-  sectionRef: React.RefObject<HTMLElement>;
+  sectionRef: React.RefObject<HTMLElement | null>;
   selectedBoss: BossId;
   pveMode: GunnyPveMode;
   bossRushCount: 3 | 5;

@@ -23,8 +23,8 @@ import {
 } from './boardFxEngine';
 import {
   type BoardCardSpotlight,
-  type CameraMode,
   buildPerimeterPathTiles,
+  type CameraMode,
   getGameSpeedMultiplier,
   getTokenBoardCoord,
   getTokenFinalLandingPauseMs,

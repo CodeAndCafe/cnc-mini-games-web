@@ -49,9 +49,9 @@ import {
 import { BOMBER_MAP_LIST } from '@/lib/minigame/bomber/maps';
 import { BOMBER_STAGES } from '@/lib/minigame/bomber/stages';
 import {
-  type BomberGameState,
   BOMBER_COLS,
   BOMBER_ROWS,
+  type BomberGameState,
 } from '@/lib/minigame/bomber/types';
 
 function makeTestCampaign(stageNumber = 1, seed = 42): BomberGameState {

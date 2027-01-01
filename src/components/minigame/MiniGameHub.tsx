@@ -46,8 +46,8 @@ import {
 } from '@/components/minigame/monopoly/monopolyUiHelpers';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 import {
-  type OnlineLobbyRoomItem,
   OnlineLobbyPanel,
+  type OnlineLobbyRoomItem,
 } from '@/components/minigame/shared/OnlineLobbyPanel';
 
 export type HubTab = 'lobby' | 'leaderboard' | 'rules';

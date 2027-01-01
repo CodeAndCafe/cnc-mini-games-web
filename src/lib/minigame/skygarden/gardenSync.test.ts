@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { type SyncReply,GardenSync } from '@/lib/minigame/skygarden/gardenSync';
+import { GardenSync,type SyncReply } from '@/lib/minigame/skygarden/gardenSync';
 
 import { computeSceneLayout } from '@/components/minigame/skygarden/skyLayout';
 
@@ -59,7 +59,7 @@ function setup(server: { garden: G; online: boolean; reject?: string }, queue: A
   return { sync, saved, at: (v: number) => (now = v) };
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 60));
+const settle = () => new Promise((r) => setTimeout(r, 150));
 
 describe('Sky Garden saving', () => {
   it('shows every action at once and ends equal to the server', async () => {

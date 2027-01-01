@@ -23,8 +23,8 @@ import {
   createGunnyMatch,
 } from '@/lib/minigame/gunny/engine';
 import {
-  type GunnyTransport,
   GunnyMatchController,
+  type GunnyTransport,
 } from '@/lib/minigame/gunny/matchController';
 import {
   isGunnySfxMuted,

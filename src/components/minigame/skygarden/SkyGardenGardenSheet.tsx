@@ -21,11 +21,11 @@ import {
   TOOL_SPRITES,
 } from '@/lib/minigame/skygarden/catalog';
 import {
-  type GardenActionPayload,
-  type SkyGardenState,
   DECORS_PER_TIER,
+  type GardenActionPayload,
   MAX_POT_LEVEL,
   PROGRESS_MAX,
+  type SkyGardenState,
 } from '@/lib/minigame/skygarden/types';
 
 import {

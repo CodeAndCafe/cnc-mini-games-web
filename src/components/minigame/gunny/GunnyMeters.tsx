@@ -2,8 +2,8 @@
 
 import { Crosshair } from 'lucide-react';
 import React, {
-  type RefObject,
   memo,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -32,7 +32,7 @@ function useLiveNode(
   }, [paint, subscribe]);
 }
 
-function setText(ref: RefObject<HTMLElement>, text: string): void {
+function setText(ref: RefObject<HTMLElement | null>, text: string): void {
   const node = ref.current;
   if (node && node.textContent !== text) node.textContent = text;
 }

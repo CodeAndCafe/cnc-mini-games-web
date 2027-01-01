@@ -13,8 +13,8 @@ import { isViewerRoomHost } from '@/lib/minigame/shared/roomLifecycle';
 import { cn } from '@/lib/utils';
 
 import {
-  type OnlineLobbyRoomItem,
   OnlineLobbyPanel,
+  type OnlineLobbyRoomItem,
 } from '@/components/minigame/shared/OnlineLobbyPanel';
 
 export interface BomberHubOnlineSectionProps {

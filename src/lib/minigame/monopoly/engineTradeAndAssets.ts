@@ -4,12 +4,12 @@ import {
   MONOPOLY_CONSTANTS,
 } from '@/lib/minigame/monopoly/boardData';
 import {
-  type MonopolyRng,
   checkVietnamQuickWin,
   createPendingDebt,
   emitEvent,
   enqueueMortgageTransfer,
   executeBankruptcy,
+  type MonopolyRng,
   resumeAfterPostAction,
 } from '@/lib/minigame/monopoly/engineHelpers';
 import { executeForwardMove } from '@/lib/minigame/monopoly/engineMovement';

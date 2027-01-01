@@ -3,9 +3,9 @@ import { computeCanonicalResultDigest } from '@/lib/minigame/verifier/digest';
 import {
   type GameResultEnvelope,
   type MatchOutcome,
+  resolveViewerOutcomeFromEnvelope,
   type VerificationCheck,
   type VerifiedStanding,
-  resolveViewerOutcomeFromEnvelope,
 } from '@/lib/minigame/verifier/types';
 
 export interface VerifyBomberOptions {

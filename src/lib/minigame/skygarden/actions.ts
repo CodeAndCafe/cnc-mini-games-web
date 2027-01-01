@@ -37,14 +37,14 @@ import {
 import {
   type GardenActionPayload,
   type GardenActionResult,
-  type MutationTier,
-  type SkyGardenState,
   HYBRID_CRAFT_SEC,
   MAX_PET_STAGE,
   MAX_POT_LEVEL,
+  type MutationTier,
   NUM_TIERS,
   PLOTS_PER_TIER,
   PROGRESS_MAX,
+  type SkyGardenState,
 } from '@/lib/minigame/skygarden/types';
 
 export function applyGardenAction(

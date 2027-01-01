@@ -5,11 +5,11 @@ export {
 export {
   type GameResultEnvelope,
   type MatchOutcome,
+  normalizeVerifiedResult,
+  resolveViewerOutcomeFromEnvelope,
   type VerificationCheck,
   type VerificationSource,
   type VerifiedStanding,
-  normalizeVerifiedResult,
-  resolveViewerOutcomeFromEnvelope,
 } from '@/lib/minigame/verifier/types';
 export {
   type VerifyBauCuaOptions,

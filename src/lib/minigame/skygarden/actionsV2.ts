@@ -33,18 +33,18 @@ import {
   totalCampaignStars,
 } from '@/lib/minigame/skygarden/core';
 import {
+  DECORS_PER_TIER,
   type GardenActionPayload,
   type GardenActiveBuffs,
   type GardenCampaignProgress,
   type GardenPassState,
   type GardenStreakState,
-  type PlotState,
-  type SkyGardenState,
-  DECORS_PER_TIER,
   MAX_POT_LEVEL,
   NUM_TIERS,
   PLOTS_PER_TIER,
+  type PlotState,
   PROGRESS_MAX,
+  type SkyGardenState,
   WEATHER_CYCLE_SEC,
 } from '@/lib/minigame/skygarden/types';
 

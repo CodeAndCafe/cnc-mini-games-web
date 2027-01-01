@@ -6,7 +6,6 @@ import {
   type BomberCharacterId,
   type BomberLocalLaunchConfig,
   type BomberRoomSnapshot,
-  type UpdateBomberRoomConfigRequest,
   createBomberRoom,
   deleteBomberRoom,
   getBomberRoom,
@@ -19,6 +18,7 @@ import {
   startBomberRoom,
   subscribeBomberRoomStream,
   updateBomberRoomConfig,
+  type UpdateBomberRoomConfigRequest,
 } from '@/lib/minigame/bomber';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {

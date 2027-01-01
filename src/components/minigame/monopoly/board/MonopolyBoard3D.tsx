@@ -26,9 +26,9 @@ import type {
 
 import { BoardFxCanvas } from './BoardFxCanvas';
 import {
+  BOARD_MEDIA,
   type BoardCardSpotlight,
   type CameraMode,
-  BOARD_MEDIA,
   getGameSpeedMultiplier,
   getPlayerAccentColor,
   TILE_GRID_SLOTS,

@@ -52,15 +52,15 @@ import {
 } from '@/lib/minigame/verifier';
 
 import {
-  type BauCuaBowlVisualStage,
   BauCua3DDiceStage,
+  type BauCuaBowlVisualStage,
 } from '@/components/minigame/baucua/BauCua3DDiceStage';
 import { BauCuaBettingMat } from '@/components/minigame/baucua/BauCuaBettingMat';
 import { BauCuaRulesSection } from '@/components/minigame/baucua/BauCuaRulesSection';
 import { BauCuaSideWidgets } from '@/components/minigame/baucua/BauCuaSideWidgets';
 import {
-  type BauCuaVfxHandle,
   BauCuaVfxCanvas,
+  type BauCuaVfxHandle,
 } from '@/components/minigame/baucua/BauCuaVfxCanvas';
 import { BauCuaVictoryModal } from '@/components/minigame/baucua/BauCuaVictoryModal';
 import { ArenaFullscreenButton } from '@/components/minigame/shared/ArenaFullscreenButton';

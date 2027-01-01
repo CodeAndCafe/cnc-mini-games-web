@@ -72,7 +72,6 @@ import {
   playSkyGardenSfx,
 } from '@/lib/minigame/skygarden/soundFx';
 import {
-  type SpriteCell,
   CONTRACT_VERSION,
   DECORS_PER_TIER,
   MARKET_EPOCH_SEC,
@@ -81,13 +80,14 @@ import {
   NUM_TIERS,
   PLOTS_PER_TIER,
   PROGRESS_MAX,
+  type SpriteCell,
   TOTAL_PLOTS,
 } from '@/lib/minigame/skygarden/types';
 import { verifySkyGardenResult } from '@/lib/minigame/verifier/verifySkyGarden';
 
 import {
-  type SkyGardenDrawerTab,
   SkyGardenDrawers,
+  type SkyGardenDrawerTab,
 } from '@/components/minigame/skygarden/SkyGardenDrawers';
 import { SkyGardenTopHud } from '@/components/minigame/skygarden/SkyGardenTopHud';
 import {

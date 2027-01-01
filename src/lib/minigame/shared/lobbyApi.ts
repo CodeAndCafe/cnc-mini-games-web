@@ -19,16 +19,16 @@ import type {
   TokenId,
 } from '@/lib/minigame/monopoly/types';
 import {
-  type MiniGameSlug,
   isValidMiniGameSlug,
   MINIGAME_CATALOG,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import {
   type ArcadeApiCallOptions,
-  type ParsedSseFrame,
   arcadeFetch,
   buildArcadeHeaders,
   createSseParser,
+  type ParsedSseFrame,
   resolveApiBaseUrl,
 } from '@/lib/minigame/shared/transport';
 

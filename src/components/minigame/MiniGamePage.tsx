@@ -14,8 +14,8 @@ import { initOrFetchGuestSession } from '@/lib/minigame/monopoly/api';
 import { getStoredGuestToken } from '@/lib/minigame/monopoly/guestSession';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
-  type MiniGameSlug,
   isAuthRequiredMiniGame,
+  type MiniGameSlug,
   resolveArcadeHomeSearch,
 } from '@/lib/minigame/registry';
 import { useArcadeLobbySummary } from '@/lib/minigame/shared/useArcadeLobbySummary';

@@ -1,14 +1,14 @@
 import {
-  type MiniGameSlug,
   isValidMiniGameSlug,
   MINIGAME_CATALOG,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import {
-  type RankTierInfo,
   computeRankTier,
   computeWinRate,
   normalizeRankNumber,
   normalizeRankTier,
+  type RankTierInfo,
 } from '@/lib/minigame/shared/rankTier';
 import {
   type ArcadeApiCallOptions,

@@ -5,20 +5,21 @@ import {
   TOKEN_BY_ID,
 } from '@/lib/minigame/monopoly/boardData';
 
+import { BOARD_MEDIA, getPlayerAccentColor } from '../board/boardGeometry';
 import { getSpotlightColors, getSpotlightDeckPos } from './board3dCardFx';
 import { Board3DSimulation, DIE_HALF_SIZE } from './board3dSimulation';
 import {
+  BOARD_HALF_WORLD,
   type Board3DEngineCallbacks,
   type Board3DEngineHandle,
   type Board3DSyncSnapshot,
-  type PickResult,
-  BOARD_HALF_WORLD,
   CHANCE_DECK_POS,
   CHEST_DECK_POS,
   DICE_TRAY_RADIUS_WORLD,
   getTileBuildingSlots,
   getTileWorldRect,
   INNER_HALF_WORLD,
+  type PickResult,
   PLINTH_DEPTH_WORLD,
   PLINTH_HALF_WORLD,
   TILE_WORLD_RECTS,
@@ -28,7 +29,6 @@ import {
   Board3DVfxController,
   PARTICLE_INSTANCE_STRIDE,
 } from './webglBoardParticles';
-import { BOARD_MEDIA, getPlayerAccentColor } from '../board/boardGeometry';
 
 interface DrawableItem {
   depth: number;

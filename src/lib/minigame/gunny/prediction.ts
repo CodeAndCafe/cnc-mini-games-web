@@ -3,8 +3,8 @@ import {
   simulateProjectile,
 } from '@/lib/minigame/gunny/physics';
 import {
-  type GunnyTerrain,
   buildMapTerrain,
+  type GunnyTerrain,
 } from '@/lib/minigame/gunny/terrain';
 import type {
   CraterRecord,

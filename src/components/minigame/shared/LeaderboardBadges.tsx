@@ -12,8 +12,8 @@ import {
 import React, { useState } from 'react';
 
 import {
-  type RankTierInfo,
   getRankTierVisual,
+  type RankTierInfo,
 } from '@/lib/minigame/shared/rankTier';
 import { cn } from '@/lib/utils';
 

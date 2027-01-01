@@ -13,9 +13,9 @@ import {
 } from '@/lib/minigame/gunny/engine';
 import { GUNNY_MAP_LIST } from '@/lib/minigame/gunny/maps';
 import {
+  GunnyMatchController,
   type GunnyTransport,
   type GunnyTransportReply,
-  GunnyMatchController,
 } from '@/lib/minigame/gunny/matchController';
 import { buildMapTerrain } from '@/lib/minigame/gunny/terrain';
 import type {

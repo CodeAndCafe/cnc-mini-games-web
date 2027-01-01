@@ -10,6 +10,11 @@ import type {
 } from '@/lib/minigame/monopoly/types';
 
 import {
+  BOARD_MEDIA,
+  getPlayerAccentColor,
+  getTileArtworkSrc,
+} from '../board/boardGeometry';
+import {
   BOARD_HALF_WORLD,
   BOARD_SIZE_WORLD,
   computeMonopolyMap,
@@ -17,11 +22,6 @@ import {
   DICE_TRAY_RADIUS_WORLD,
   TILE_WORLD_RECTS,
 } from './board3dTypes';
-import {
-  BOARD_MEDIA,
-  getPlayerAccentColor,
-  getTileArtworkSrc,
-} from '../board/boardGeometry';
 
 /* ============================================================================
  * Shared Image Asset Preloader Cache

@@ -1,6 +1,6 @@
 import {
-  type IMobileAppRelease,
   formatApkSize,
+  type IMobileAppRelease,
   MOBILE_APP_SEO_META,
 } from '@/lib/mobile-app/release';
 import { DEFAULT_SITE_URL, SITE_NAME } from '@/lib/seo/site';

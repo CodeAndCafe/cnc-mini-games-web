@@ -2,10 +2,10 @@ import { createFileRoute } from '@tanstack/react-router';
 import React, { lazy, Suspense } from 'react';
 
 import {
-  type MiniGameHubTab,
-  type MiniGameSlug,
   isValidMiniGameHubTab,
   isValidMiniGameSlug,
+  type MiniGameHubTab,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import { preloadRouteStylesheets } from '@/lib/preload-css';
 import { buildSeoHead } from '@/lib/seo/head';

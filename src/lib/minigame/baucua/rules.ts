@@ -1,4 +1,5 @@
 import {
+  BAU_CUA_FACES,
   type BauCuaBets,
   type BauCuaBotStyle,
   type BauCuaCharmId,
@@ -9,7 +10,6 @@ import {
   type BauCuaRoundEvent,
   type BauCuaRoundRecord,
   type BauCuaRoundSeatPayout,
-  BAU_CUA_FACES,
 } from '@/lib/minigame/baucua/types';
 
 export const BAU_CUA_MIN_PLAYERS = 2;

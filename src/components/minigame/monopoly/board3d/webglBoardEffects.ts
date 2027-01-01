@@ -4,9 +4,9 @@ import { getSpotlightColors, getSpotlightDeckPos } from './board3dCardFx';
 import { type Board3DSimulation, DIE_HALF_SIZE } from './board3dSimulation';
 import {
   type Board3DSyncSnapshot,
-  type PickResult,
   getTileBuildingSlots,
   getTileWorldRect,
+  type PickResult,
 } from './board3dTypes';
 import {
   BUILDING_INSTANCE_STRIDE,

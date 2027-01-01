@@ -16,12 +16,12 @@ import React, { useMemo, useState } from 'react';
 
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
-  type MiniGameCatalogEntry,
-  type MiniGameCategory,
-  type MiniGameSlug,
   getVisibleMiniGameCatalog,
   isAuthRequiredMiniGame,
   MINIGAME_BY_SLUG,
+  type MiniGameCatalogEntry,
+  type MiniGameCategory,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import type {
   ArcadeLobbySummary,

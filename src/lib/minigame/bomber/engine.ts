@@ -36,6 +36,8 @@ import {
 } from '@/lib/minigame/bomber/maps';
 import { getBomberStage } from '@/lib/minigame/bomber/stages';
 import {
+  BOMBER_COLS,
+  BOMBER_ROWS,
   type BomberCharacterId,
   type BomberDirection,
   type BomberEnemyKind,
@@ -45,8 +47,6 @@ import {
   type BomberLocalLaunchConfig,
   type BomberPlayerState,
   type BomberPowerUpKind,
-  BOMBER_COLS,
-  BOMBER_ROWS,
   tileIndex,
 } from '@/lib/minigame/bomber/types';
 

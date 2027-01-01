@@ -21,8 +21,8 @@ import {
 import React, { useEffect, useState } from 'react';
 
 import {
-  type MiniGameSlug,
   buildMiniGameShareUrl,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import {
   formatPlayerRoleLabel,

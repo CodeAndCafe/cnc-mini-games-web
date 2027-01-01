@@ -17,13 +17,13 @@ import {
   sumBets,
 } from '@/lib/minigame/baucua/rules';
 import {
+  BAU_CUA_FACES,
   type BauCuaActionPayload,
   type BauCuaFace,
   type BauCuaGameState,
   type BauCuaLocalLaunchConfig,
   type BauCuaPlayerState,
   type BauCuaStanding,
-  BAU_CUA_FACES,
   isValidBauCuaCharm,
   isValidBauCuaFace,
 } from '@/lib/minigame/baucua/types';

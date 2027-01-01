@@ -17,12 +17,6 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
-  type KittensAvatarId,
-  type KittensDifficulty,
-  type KittensMode,
-  type KittensPlayerCount,
-  type KittensRoomSummary,
-  type KittensTableTheme,
   deleteKittensRoom,
   getDefaultKittensThemeForMode,
   getExpectedKittensDeckSize,
@@ -34,6 +28,12 @@ import {
   KITTENS_POSTER_URL,
   KITTENS_TABLE_THEME_LIST,
   KITTENS_TABLE_THEMES,
+  type KittensAvatarId,
+  type KittensDifficulty,
+  type KittensMode,
+  type KittensPlayerCount,
+  type KittensRoomSummary,
+  type KittensTableTheme,
   listKittensRooms,
 } from '@/lib/minigame/kittens';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
@@ -54,8 +54,8 @@ import type {
 import type { HubTab } from '@/components/minigame/MiniGameHub';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 import {
-  type OnlineLobbyRoomItem,
   OnlineLobbyPanel,
+  type OnlineLobbyRoomItem,
 } from '@/components/minigame/shared/OnlineLobbyPanel';
 
 export interface KittensHubViewProps {

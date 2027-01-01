@@ -4,8 +4,8 @@ import {
   stepGunnyBotOrBoss,
 } from '@/lib/minigame/gunny/engine';
 import {
-  type GunnyWalkPose,
   GunnyTerrainTracker,
+  type GunnyWalkPose,
   poseOf,
   predictServerShot,
   walkSteps,

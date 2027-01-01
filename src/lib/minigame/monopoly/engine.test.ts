@@ -4,8 +4,6 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
-  type MonopolyGameState,
-  type MonopolyRng,
   applyMonopolyAction,
   BOARD_ARTWORK,
   BOARD_TILES,
@@ -33,6 +31,8 @@ import {
   initOrFetchGuestSession,
   mergeMonotonicRoomSnapshot,
   MONOPOLY_CONSTANTS,
+  type MonopolyGameState,
+  type MonopolyRng,
   normalizeBackendGameState,
   normalizeRoomSnapshot,
   resolveCardSentiment,

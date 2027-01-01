@@ -1,4 +1,9 @@
 import {
+  isValidLudoColor,
+  isValidLudoDifficulty,
+  isValidLudoMode,
+  isValidLudoTheme,
+  LUDO_COLOR_ORDER,
   type LudoBoardThemeId,
   type LudoCaptureTarget,
   type LudoColor,
@@ -18,11 +23,6 @@ import {
   type LudoRoomPlayer,
   type LudoRoomSnapshot,
   type LudoStanding,
-  isValidLudoColor,
-  isValidLudoDifficulty,
-  isValidLudoMode,
-  isValidLudoTheme,
-  LUDO_COLOR_ORDER,
 } from '@/lib/minigame/ludo/types';
 import {
   computeWinRate,

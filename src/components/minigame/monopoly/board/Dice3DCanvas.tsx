@@ -5,15 +5,15 @@ import type { GameSpeed } from '@/lib/minigame/monopoly/types';
 import { getGameSpeedMultiplier } from './boardGeometry';
 import {
   type CachedDiceGradients,
-  type DiePhysics,
-  type LandingRing,
-  type LightningSpark,
   clampFaceValue,
   createCachedDiceGradients,
   DICE_CUBE_SCALE_W_RATIO,
   DICE_MAX_ELEVATION,
   DICE_REST_Y_RATIO,
   DICE_SIZE_DIMENSIONS,
+  type DiePhysics,
+  type LandingRing,
+  type LightningSpark,
   makeInitialDie,
   nearestAngleTarget,
   renderDiceScene,

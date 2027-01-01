@@ -8,17 +8,17 @@ import type {
   BoardRoomSnapshotDTO,
 } from '@/lib/minigame/board/boardTypes';
 import {
-  type QuickJoinResult,
   kickRoomPlayer,
+  type QuickJoinResult,
   quickJoinRoom,
   toggleRoomReady,
 } from '@/lib/minigame/shared/lobbyApi';
 import {
   type ArcadeApiCallOptions,
-  type ParsedSseFrame,
   arcadeFetch,
   buildArcadeHeaders,
   createSseParser,
+  type ParsedSseFrame,
   resolveApiBaseUrl,
 } from '@/lib/minigame/shared/transport';
 

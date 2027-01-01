@@ -18,6 +18,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
+  getKittensCardSpec,
+  KITTENS_EMOTE_LIST,
+  KITTENS_EMOTES,
+  KITTENS_TABLE_THEMES,
   type KittensCalloutEvent,
   type KittensCard,
   type KittensComboKind,
@@ -25,10 +29,6 @@ import {
   type KittensEmoteId,
   type KittensMatchState,
   type KittensPlayerState,
-  getKittensCardSpec,
-  KITTENS_EMOTE_LIST,
-  KITTENS_EMOTES,
-  KITTENS_TABLE_THEMES,
   sortKittensHand,
 } from '@/lib/minigame/kittens';
 import { cn } from '@/lib/utils';
@@ -40,8 +40,8 @@ import {
 } from '@/components/minigame/kittens/KittensArenaOverlays';
 import { KittensCardFace } from '@/components/minigame/kittens/KittensCardFace';
 import {
-  type KittensSeatSlot,
   KittensOpponentSeat,
+  type KittensSeatSlot,
 } from '@/components/minigame/kittens/KittensOpponentSeat';
 
 export interface KittensTableStageProps {

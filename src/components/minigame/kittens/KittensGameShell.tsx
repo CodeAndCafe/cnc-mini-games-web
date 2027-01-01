@@ -24,13 +24,6 @@ import '@/styles/minigame-kittens.css';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
-  type KittensActionPayload,
-  type KittensCard,
-  type KittensCardCode,
-  type KittensComboKind,
-  type KittensEmoteId,
-  type KittensLocalLaunchConfig,
-  type KittensMatchState,
   applyKittensAction,
   canActorPassNope,
   canActorPlayNope,
@@ -43,6 +36,13 @@ import {
   getValidTargetPlayers,
   isKittensSfxMuted,
   KITTENS_MODES,
+  type KittensActionPayload,
+  type KittensCard,
+  type KittensCardCode,
+  type KittensComboKind,
+  type KittensEmoteId,
+  type KittensLocalLaunchConfig,
+  type KittensMatchState,
   leaveKittensRoom,
   playKittensSfx,
   sendKittensAction,

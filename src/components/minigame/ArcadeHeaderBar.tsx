@@ -32,10 +32,10 @@ import type {
 import { TOKEN_SPECS } from '@/lib/minigame/monopoly/boardData';
 import type { GuestProfile, TokenId } from '@/lib/minigame/monopoly/types';
 import {
-  type MiniGameHubTab,
-  type MiniGameSlug,
   getVisibleMiniGameCatalog,
   MINIGAME_CATALOG,
+  type MiniGameHubTab,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import { getRuntimeSsoAccountUrl } from '@/lib/runtime-config';
 import { cn } from '@/lib/utils';

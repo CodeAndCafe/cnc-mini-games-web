@@ -8,16 +8,16 @@ import {
   playSkyGardenSfx,
 } from '@/lib/minigame/skygarden/soundFx';
 import {
-  type SkyGardenState,
-  type SpriteCell,
   PLOTS_PER_TIER,
   PROGRESS_MAX,
+  type SkyGardenState,
+  type SpriteCell,
 } from '@/lib/minigame/skygarden/types';
 
 import type { BurstKind, HudTargetKey, HudTargetRectMap } from './skyEffects';
 import type { SceneInsets } from './skyLayout';
 import { buildSceneModel, SKY_STAGE_ASSETS } from './skyModel';
-import { type SwipeMode, SkyStage } from './skyStage';
+import { SkyStage,type SwipeMode } from './skyStage';
 
 export type SkyGardenBurstKind = BurstKind;
 

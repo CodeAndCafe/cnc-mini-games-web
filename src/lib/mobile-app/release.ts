@@ -33,21 +33,21 @@ export const ANDROID_RELEASE_MANIFEST_URL = `${ANDROID_RELEASE_BASE_URL}/latest.
 
 export const ANDROID_RELEASE_LATEST_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-latest.apk`;
 
-export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.17-release.apk`;
+export const ANDROID_RELEASE_DEFAULT_APK_URL = `${ANDROID_RELEASE_BASE_URL}/cnc-mini-games-v1.0.18-release.apk`;
 
 export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   appName: 'Code & Cafe Mini-Games',
   packageId: 'com.codeandcafe.minigames',
-  versionName: '1.0.17',
-  versionCode: 18,
-  releaseDate: '2026-12-31',
-  publishedAt: '2026-12-31T18:41:53Z',
-  fileName: 'cnc-mini-games-v1.0.17-release.apk',
+  versionName: '1.0.18',
+  versionCode: 19,
+  releaseDate: '2027-01-01',
+  publishedAt: '2027-01-01T11:02:00Z',
+  fileName: 'cnc-mini-games-v1.0.18-release.apk',
   downloadUrl: ANDROID_RELEASE_DEFAULT_APK_URL,
   latestUrl: ANDROID_RELEASE_LATEST_APK_URL,
   manifestUrl: ANDROID_RELEASE_MANIFEST_URL,
-  sizeBytes: 10_408_081,
-  sha256: '6b4b2dcb3b7adbd37fd48d3c8fcc47c20ecd3c61919cc11d3c2a5ff2e84d677b',
+  sizeBytes: 10_426_078,
+  sha256: 'db9a72d5540928a28e79fc82b72f8a41323c797585128277534b8200c46e2aae',
   signerSha256:
     '6b48a12740a263cbd4002ba74d7b5562f179caa9fb4a87d0078b590d2252317f',
   minSdk: 26,
@@ -56,8 +56,8 @@ export const FALLBACK_MOBILE_RELEASE: IMobileAppRelease = {
   signingSchemes: ['v1', 'v2', 'v3'],
   changelog: {
     vi: [
-      'Làm mới màn chào năm mới: số 0 là nhật thực, có bản sáng và tối riêng, đồng bộ với web.',
-      'Dòng tạm biệt và lời chào hiện lần lượt. Vẫn bỏ qua được bất cứ lúc nào.',
+      'Nâng cấp toàn bộ framework và thư viện lõi lên bản mới nhất: ReactLynx 0.130, Rsbuild 2.4, TypeScript 6.0, AGP 8.9.3, Kotlin 2.1.21 và AndroidX mới nhất.',
+      'Đồng bộ ổn định với web arcade React 19 + Tailwind CSS 4 và Go 1.27 API.',
     ],
   },
 };
@@ -87,7 +87,7 @@ export const MOBILE_APP_SEO_META: IMobileAppSeoMeta = {
 
 export function formatApkSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '9.93 MB';
+    return '9.94 MB';
   }
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(2)} MB`;

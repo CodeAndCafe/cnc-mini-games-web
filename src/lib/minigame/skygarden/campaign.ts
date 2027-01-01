@@ -19,9 +19,9 @@ import {
   type CampaignStageSpec,
   type GardenActionPayload,
   type GardenActionResult,
-  type SkyGardenState,
   PLOTS_PER_TIER,
   PROGRESS_MAX,
+  type SkyGardenState,
 } from '@/lib/minigame/skygarden/types';
 
 export function meetsCampaignGoal(

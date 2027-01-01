@@ -5,8 +5,8 @@ import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
-  type BomberEggProgress,
   BOMBER_EASTER_EGGS,
+  type BomberEggProgress,
   isStage11Unlocked,
 } from '@/lib/minigame/bomber/easterEggs';
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog';

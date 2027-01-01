@@ -16,13 +16,13 @@ import {
 } from '@/lib/minigame/ludo/api';
 import { normalizeLudoRoomSnapshot } from '@/lib/minigame/ludo/backendAdapter';
 import {
+  isValidLudoCameraMode,
+  LUDO_CAMERA_STORAGE_KEY,
   type LudoBoardThemeId,
   type LudoCameraMode,
   type LudoLocalLaunchConfig,
   type LudoRoomSnapshot,
   type UpdateLudoRoomConfigRequest,
-  isValidLudoCameraMode,
-  LUDO_CAMERA_STORAGE_KEY,
 } from '@/lib/minigame/ludo/types';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {

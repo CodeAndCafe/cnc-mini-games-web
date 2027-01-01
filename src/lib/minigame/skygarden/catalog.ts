@@ -39,6 +39,7 @@ import {
   type PlantSpec,
   type PotSpec,
   type ProductSpec,
+  PROGRESS_MAX,
   type SkyGardenMode,
   type SkyGardenSpriteSheetKey,
   type SkyThemeId,
@@ -46,7 +47,6 @@ import {
   type TierSpec,
   type WeatherID,
   type WeatherSpec,
-  PROGRESS_MAX,
 } from '@/lib/minigame/skygarden/types';
 
 export {

@@ -1,5 +1,7 @@
 import { BOMBER_EASTER_EGG_BY_ID } from '@/lib/minigame/bomber/easterEggs';
 import {
+  BOMBER_COLS,
+  BOMBER_ROWS,
   type BomberBombState,
   type BomberDirection,
   type BomberEasterEggId,
@@ -7,8 +9,6 @@ import {
   type BomberGameState,
   type BomberPlayerState,
   type BomberTileKind,
-  BOMBER_COLS,
-  BOMBER_ROWS,
   directionDelta,
   inBounds,
   tileIndex,

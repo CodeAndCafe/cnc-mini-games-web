@@ -39,8 +39,8 @@ import { cn } from '@/lib/utils';
 import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 
 import {
-  type GunnyBossPartyPreset,
   GunnyArmorySection,
+  type GunnyBossPartyPreset,
   GunnyBossRaidSection,
 } from '@/components/minigame/gunny/GunnyArmorySection';
 import { GunnyLeaderboardPanel } from '@/components/minigame/gunny/GunnyLeaderboardPanel';
@@ -205,7 +205,7 @@ export function GunnyHubView({
     });
   };
 
-  const jumpToSection = (ref: React.RefObject<HTMLElement>) => {
+  const jumpToSection = (ref: React.RefObject<HTMLElement | null>) => {
     if (activeTab !== 'lobby') {
       onTabChange('lobby');
       scheduleTimeout(

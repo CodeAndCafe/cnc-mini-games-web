@@ -9,9 +9,9 @@ import {
 } from '@/lib/minigame/baucua/rules';
 import { playBauCuaSfx } from '@/lib/minigame/baucua/soundFx';
 import {
+  BAU_CUA_FACES,
   type BauCuaFace,
   type BauCuaRoundEvent,
-  BAU_CUA_FACES,
 } from '@/lib/minigame/baucua/types';
 
 export type BauCuaBowlVisualStage =

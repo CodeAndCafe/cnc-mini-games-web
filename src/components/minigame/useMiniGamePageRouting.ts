@@ -8,8 +8,8 @@ import {
 } from '@/lib/minigame/monopoly/api';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
-  type MiniGameSlug,
   isAuthRequiredMiniGame,
+  type MiniGameSlug,
   resolveArcadeHomeSearch,
 } from '@/lib/minigame/registry';
 import type { ArcadeMyRoomItem } from '@/lib/minigame/shared/lobbyApi';

@@ -9,8 +9,8 @@ import {
   stepGunnyBotOrBoss,
 } from '@/lib/minigame/gunny/engine';
 import {
-  type GunnyTransport,
   GunnyMatchController,
+  type GunnyTransport,
 } from '@/lib/minigame/gunny/matchController';
 import { createGunnyRng } from '@/lib/minigame/gunny/physics';
 import { buildMapTerrain } from '@/lib/minigame/gunny/terrain';

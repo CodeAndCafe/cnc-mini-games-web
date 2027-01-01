@@ -1,24 +1,25 @@
 import {
-  type Mat4,
-  type Vec3,
   createMat4,
+  type Mat4,
   mat4ComposeTRS,
+  type Vec3,
 } from '@/lib/about/math3d';
 import { readThemeBgRgb } from '@/lib/about/webgl2/shaders-gpu';
 import type { TokenId } from '@/lib/minigame/monopoly/types';
 
+import { BOARD_MEDIA, getPlayerAccentColor } from '../board/boardGeometry';
 import { Board3DSimulation } from './board3dSimulation';
 import {
   type Board3DEngineCallbacks,
   type Board3DEngineHandle,
   type Board3DSyncSnapshot,
-  type PickResult,
   CHANCE_DECK_POS,
   CHANCE_DECK_ROT_Y,
   CHEST_DECK_POS,
   CHEST_DECK_ROT_Y,
   getTileWorldRect,
   hexToRgb01,
+  type PickResult,
 } from './board3dTypes';
 import {
   bakeBoardAtlasCanvas,
@@ -51,7 +52,6 @@ import {
   createBoardShaderPrograms,
   deleteBoardShaderPrograms,
 } from './webglBoardShaders';
-import { BOARD_MEDIA, getPlayerAccentColor } from '../board/boardGeometry';
 
 export function createWebGL2BoardEngine(
   canvas: HTMLCanvasElement,

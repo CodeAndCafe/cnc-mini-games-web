@@ -14,11 +14,11 @@ import { createPortal } from 'react-dom';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
-  type KittensMatchState,
-  type KittensStanding,
   KITTENS_ART_URLS,
   KITTENS_AVATARS,
   KITTENS_MODES,
+  type KittensMatchState,
+  type KittensStanding,
 } from '@/lib/minigame/kittens';
 import {
   type GameResultEnvelope,

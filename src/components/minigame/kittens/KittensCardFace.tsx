@@ -25,11 +25,11 @@ import {
 import React from 'react';
 
 import {
+  getKittensCardBackUrl,
+  getKittensCardSpec,
   type KittensCard,
   type KittensDisplayCardCode,
   type KittensMode,
-  getKittensCardBackUrl,
-  getKittensCardSpec,
 } from '@/lib/minigame/kittens';
 import { cn } from '@/lib/utils';
 

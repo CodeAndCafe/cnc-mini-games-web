@@ -19,11 +19,11 @@ import type {
   TokenId,
 } from '@/lib/minigame/monopoly/types';
 import {
-  type UpdateMonopolyRoomConfigRequest,
   kickRoomPlayer,
   quickJoinRoom,
   toggleRoomReady,
   updateMonopolyRoomConfig,
+  type UpdateMonopolyRoomConfigRequest,
 } from '@/lib/minigame/shared/lobbyApi';
 import { formatKickedNotice } from '@/lib/minigame/shared/roomFormatting';
 import type { ArcadeRoomKickedPayload } from '@/lib/minigame/shared/transport';

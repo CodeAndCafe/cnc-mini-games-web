@@ -48,8 +48,8 @@ import { useManagedTimeouts } from '@/hooks/useManagedTimeouts';
 import type { HubTab } from '@/components/minigame/MiniGameHub';
 import { RulesEncyclopedia } from '@/components/minigame/RulesEncyclopedia';
 import {
-  type OnlineLobbyRoomItem,
   OnlineLobbyPanel,
+  type OnlineLobbyRoomItem,
 } from '@/components/minigame/shared/OnlineLobbyPanel';
 import { UnoHubCustomizeSection } from '@/components/minigame/uno/UnoHubCustomizeSection';
 import { UnoLeaderboardPanel } from '@/components/minigame/uno/UnoLeaderboardPanel';

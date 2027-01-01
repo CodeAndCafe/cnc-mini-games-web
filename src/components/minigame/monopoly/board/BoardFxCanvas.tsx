@@ -13,12 +13,12 @@ import {
   emitCardSpotlightFx,
 } from './boardCardFx';
 import {
-  type FxEngineState,
   computeMonopolyKeys,
   createFxEngineState,
   emitFxForEvent,
   emitMonopolyBurst,
   emitVictoryFireworks,
+  type FxEngineState,
   hasFxWork,
   stepAndDrawFxFrame,
 } from './boardFxEngine';

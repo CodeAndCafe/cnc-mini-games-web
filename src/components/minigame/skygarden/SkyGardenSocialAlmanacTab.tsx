@@ -21,11 +21,11 @@ import { achievementProgress } from '@/lib/minigame/skygarden/engine';
 import {
   type AchievementCategory,
   type GardenActionPayload,
+  MAX_PET_STAGE,
   type MutationTier,
   type NeighborSummary,
-  type SkyGardenState,
-  MAX_PET_STAGE,
   PROGRESS_MAX,
+  type SkyGardenState,
 } from '@/lib/minigame/skygarden/types';
 
 import { SkyGardenSprite } from '@/components/minigame/skygarden/SkyGardenSprite';

@@ -35,8 +35,8 @@ import {
 } from '@/lib/minigame/gunny/items';
 import { GUNNY_MAPS } from '@/lib/minigame/gunny/maps';
 import {
-  type CreateGunnyMatchOptions,
   createGunnyMatch,
+  type CreateGunnyMatchOptions,
 } from '@/lib/minigame/gunny/matchSetup';
 import type { DeterministicRng } from '@/lib/minigame/gunny/physics';
 import {

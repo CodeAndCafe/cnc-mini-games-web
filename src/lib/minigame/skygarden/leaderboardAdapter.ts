@@ -11,6 +11,9 @@ import {
   hydrateGardenState,
 } from '@/lib/minigame/skygarden/core';
 import {
+  DEFAULT_ELO,
+  DEFAULT_MATCH_SEC,
+  isValidSkyGardenMode,
   type NeighborSummary,
   type SkyGardenAIDifficulty,
   type SkyGardenLeaderboardEntry,
@@ -23,9 +26,6 @@ import {
   type SkyGardenRoomSnapshot,
   type SkyGardenStanding,
   type SkyGardenState,
-  DEFAULT_ELO,
-  DEFAULT_MATCH_SEC,
-  isValidSkyGardenMode,
   TOTAL_PLOTS,
 } from '@/lib/minigame/skygarden/types';
 import { normalizeVerifiedResult } from '@/lib/minigame/verifier/types';

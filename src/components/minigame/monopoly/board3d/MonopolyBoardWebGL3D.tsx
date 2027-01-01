@@ -16,8 +16,8 @@ import {
   type Board3DSyncSnapshot,
   type CalloutBannerState,
   type HoverTooltipState,
-  type MonopolyBoardWebGL3DProps,
   isDocumentDarkTheme,
+  type MonopolyBoardWebGL3DProps,
 } from './board3dTypes';
 import { createCanvas3DFallbackEngine } from './canvas3dFallback';
 import { createWebGL2BoardEngine } from './webglBoardScene';

@@ -1,11 +1,11 @@
 import {
   type ArcadeApiCallOptions,
-  type ArcadeRoomStreamHandlers,
-  type DeleteArcadeRoomResult,
-  type RematchApiResult,
   arcadeFetch,
+  type ArcadeRoomStreamHandlers,
   deleteArcadeRoom,
+  type DeleteArcadeRoomResult,
   extractRematchResponse,
+  type RematchApiResult,
   subscribeArcadeSse,
 } from '@/lib/minigame/shared/transport';
 import {

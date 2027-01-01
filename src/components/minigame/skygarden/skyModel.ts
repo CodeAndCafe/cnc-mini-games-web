@@ -13,7 +13,7 @@ import {
   TOOL_SPRITES,
 } from '@/lib/minigame/skygarden/catalog';
 import { DECOR_BY_ID } from '@/lib/minigame/skygarden/catalogV2';
-import { type SkyGardenState, PLOTS_PER_TIER, PROGRESS_MAX } from '@/lib/minigame/skygarden/types';
+import { PLOTS_PER_TIER, PROGRESS_MAX,type SkyGardenState } from '@/lib/minigame/skygarden/types';
 
 import type { SceneModel, SceneTheme } from './skyLayout';
 import type { StageAssets } from './skyStage';

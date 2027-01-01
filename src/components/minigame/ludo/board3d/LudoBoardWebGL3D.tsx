@@ -6,9 +6,9 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import type { LudoMatchController } from '@/lib/minigame/ludo/matchController';
 
 import {
+  createLudoWebGL3DEngine,
   type Ludo3DEngineHandle,
   type Ludo3DRibbonOverlay,
-  createLudoWebGL3DEngine,
 } from '@/components/minigame/ludo/board3d/ludo3dScene';
 
 const DRAG_CLICK_THRESHOLD_PX = 6;

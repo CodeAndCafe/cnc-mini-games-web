@@ -1,15 +1,15 @@
 import {
-  type LudoGameState,
   LUDO_HORSES_PER_PLAYER,
   LUDO_TRACK_LENGTH,
+  type LudoGameState,
 } from '@/lib/minigame/ludo/types';
 import { computeCanonicalResultDigest } from '@/lib/minigame/verifier/digest';
 import {
   type GameResultEnvelope,
   type MatchOutcome,
+  resolveViewerOutcomeFromEnvelope,
   type VerificationCheck,
   type VerifiedStanding,
-  resolveViewerOutcomeFromEnvelope,
 } from '@/lib/minigame/verifier/types';
 
 export interface VerifyLudoOptions {

@@ -4,9 +4,6 @@ import React from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
-  type KittensAvatarId,
-  type KittensMode,
-  type KittensTableTheme,
   KITTENS_ART_URLS,
   KITTENS_AVATAR_LIST,
   KITTENS_AVATARS,
@@ -14,6 +11,9 @@ import {
   KITTENS_MODES,
   KITTENS_TABLE_THEME_LIST,
   KITTENS_TABLE_THEMES,
+  type KittensAvatarId,
+  type KittensMode,
+  type KittensTableTheme,
 } from '@/lib/minigame/kittens';
 import { cn } from '@/lib/utils';
 

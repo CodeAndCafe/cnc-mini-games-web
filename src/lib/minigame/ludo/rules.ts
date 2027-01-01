@@ -1,4 +1,8 @@
 import {
+  LUDO_HOME_STEPS,
+  LUDO_SAFE_TILES,
+  LUDO_START_TRACK,
+  LUDO_TRACK_LENGTH,
   type LudoCaptureTarget,
   type LudoColor,
   type LudoGameState,
@@ -6,10 +10,6 @@ import {
   type LudoLegalMove,
   type LudoMovePathStep,
   type LudoPlayerState,
-  LUDO_HOME_STEPS,
-  LUDO_SAFE_TILES,
-  LUDO_START_TRACK,
-  LUDO_TRACK_LENGTH,
 } from '@/lib/minigame/ludo/types';
 
 export function isSafeTrackTile(trackPos: number): boolean {

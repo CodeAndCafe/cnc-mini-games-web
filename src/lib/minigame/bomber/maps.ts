@@ -3,10 +3,10 @@ import {
   resolveBomberAssetUrl,
 } from '@/lib/minigame/bomber/characters';
 import {
-  type BomberMapId,
-  type BomberTileKind,
   BOMBER_COLS,
   BOMBER_ROWS,
+  type BomberMapId,
+  type BomberTileKind,
   tileIndex,
 } from '@/lib/minigame/bomber/types';
 

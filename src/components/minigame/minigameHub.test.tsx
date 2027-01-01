@@ -22,12 +22,12 @@ import {
   GUNNY_WEAPON_LIST,
 } from '@/lib/minigame/gunny/weapons';
 import {
-  type KittensRoomSnapshot,
   createKittensMatch,
   KITTENS_AVATAR_LIST,
   KITTENS_MODE_LIST,
   KITTENS_POSTER_URL,
   KITTENS_TABLE_THEME_LIST,
+  type KittensRoomSnapshot,
 } from '@/lib/minigame/kittens';
 import {
   LUDO_MODE_LIST,

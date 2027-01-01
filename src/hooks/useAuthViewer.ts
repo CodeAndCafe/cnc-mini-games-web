@@ -19,8 +19,8 @@ import { store } from '@/store/auth.store';
 
 import type { IInitialAuthState } from '@/server/loaders';
 import {
-  type IDecodedJwtUser,
   decodeJwtUser,
+  type IDecodedJwtUser,
   isValidUuid,
 } from '@/utils/auth';
 

@@ -2,13 +2,13 @@ import { BOMBER_CHARACTERS } from '@/lib/minigame/bomber/characters';
 import { getLaserBeamCells } from '@/lib/minigame/bomber/engineHazards';
 import { BOMBER_MAPS } from '@/lib/minigame/bomber/maps';
 import {
+  BOMBER_COLS,
+  BOMBER_ROWS,
   type BomberBombState,
   type BomberEnemyState,
   type BomberGameState,
   type BomberPlayerState,
   type BomberPowerUpItem,
-  BOMBER_COLS,
-  BOMBER_ROWS,
   tileIndex,
 } from '@/lib/minigame/bomber/types';
 

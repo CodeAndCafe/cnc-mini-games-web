@@ -16,11 +16,11 @@ import React, { useMemo, useState } from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
-  type KittensCardCategory,
-  type KittensMode,
   KITTENS_ALL_CARD_CODES,
   KITTENS_ART_URLS,
   KITTENS_CARD_CATALOG,
+  type KittensCardCategory,
+  type KittensMode,
 } from '@/lib/minigame/kittens';
 import { cn } from '@/lib/utils';
 

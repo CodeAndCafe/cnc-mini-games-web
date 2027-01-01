@@ -16,11 +16,11 @@ import {
 } from '@/lib/minigame/skygarden/soundFx';
 import {
   type CampaignRunState,
+  PLOTS_PER_TIER,
+  PROGRESS_MAX,
   type SkyGardenLocalLaunchConfig,
   type SkyGardenRoomGameState,
   type SkyGardenRoomSnapshot,
-  PLOTS_PER_TIER,
-  PROGRESS_MAX,
 } from '@/lib/minigame/skygarden/types';
 import type { GameResultEnvelope } from '@/lib/minigame/verifier/types';
 
@@ -34,8 +34,8 @@ import {
 } from '@/components/minigame/skygarden/SkyGardenCanvas';
 import {
   type GardenShopSubTab,
-  type SkyGardenDrawerTab,
   SkyGardenDrawers,
+  type SkyGardenDrawerTab,
 } from '@/components/minigame/skygarden/SkyGardenDrawers';
 import {
   SkyGardenCampaignVictoryModal,
@@ -45,8 +45,8 @@ import { SkyGardenPlotTray } from '@/components/minigame/skygarden/SkyGardenPlot
 import { SkyGardenTopHud } from '@/components/minigame/skygarden/SkyGardenTopHud';
 import { SkyGardenVictoryModal } from '@/components/minigame/skygarden/SkyGardenVictoryModal';
 import {
-  type SkyGardenGuidedHint,
   computeSkyGardenNextHint,
+  type SkyGardenGuidedHint,
 } from '@/components/minigame/skygarden/SkyGardenVisualGuide';
 import { resolveActiveSkyTheme } from '@/components/minigame/skygarden/skyModel';
 import { useSkyGardenArenaController } from '@/components/minigame/skygarden/useSkyGardenArenaController';

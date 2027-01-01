@@ -4,20 +4,20 @@ import { GUNNY_WORLD } from '@/lib/minigame/gunny/types';
 
 import {
   type ContourPoint,
-  type GunnyTerrainTheme,
-  type TerrainContours,
   GUNNY_TERRAIN_THEMES,
+  type GunnyTerrainTheme,
   hash2d,
   makeOffscreen,
+  type TerrainContours,
   traceSmoothLine,
 } from '@/components/minigame/gunny/gunnyTerrainThemes';
 
 export {
   type ContourPoint,
-  type GunnyTerrainTheme,
-  type TerrainContours,
   extractTerrainContours,
   GUNNY_TERRAIN_THEMES,
+  type GunnyTerrainTheme,
+  type TerrainContours,
 } from '@/components/minigame/gunny/gunnyTerrainThemes';
 
 /**

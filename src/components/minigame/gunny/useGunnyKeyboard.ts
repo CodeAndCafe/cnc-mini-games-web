@@ -65,7 +65,7 @@ function belongsElsewhere(
  */
 export function useGunnyKeyboard(
   controller: GunnyMatchController,
-  shellRef: RefObject<HTMLElement>,
+  shellRef: RefObject<HTMLElement | null>,
   options: { paused: boolean; onToggleMute: () => void },
 ): void {
   const { paused, onToggleMute } = options;

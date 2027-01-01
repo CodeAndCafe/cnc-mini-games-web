@@ -14,11 +14,11 @@ import {
 import { totalCampaignStars } from '@/lib/minigame/skygarden/engine';
 import {
   type GardenActionPayload,
-  type SkyGardenState,
-  type SpriteCell,
   NUM_TIERS,
   PLOTS_PER_TIER,
   PROGRESS_MAX,
+  type SkyGardenState,
+  type SpriteCell,
 } from '@/lib/minigame/skygarden/types';
 
 import { SkyGardenSprite } from '@/components/minigame/skygarden/SkyGardenSprite';

@@ -25,15 +25,15 @@ import { cn } from '@/lib/utils';
 
 import {
   type HistoryRowDisplay,
-  type LeaderboardRankedRowItem,
-  type LeaderboardTableColumn,
-  type PodiumItem,
   LeaderboardEmptyOrSkeleton,
   LeaderboardHistorySection,
   LeaderboardMyRankCard,
   LeaderboardPodium,
   LeaderboardRankedList,
+  type LeaderboardRankedRowItem,
+  type LeaderboardTableColumn,
   LeaderboardToolbar,
+  type PodiumItem,
 } from '@/components/minigame/shared/LeaderboardPrimitives';
 
 export interface LeaderboardPanelProps {

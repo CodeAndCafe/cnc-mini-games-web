@@ -4,8 +4,8 @@ import {
   LUDO_TRACK_GRID_COORDS,
 } from '@/lib/minigame/ludo/themes';
 import {
-  type LudoHorseState,
   LUDO_TRACK_LENGTH,
+  type LudoHorseState,
 } from '@/lib/minigame/ludo/types';
 
 export type Ludo2DStageMode = '2d' | '2.5d';

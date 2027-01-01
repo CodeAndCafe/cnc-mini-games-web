@@ -22,11 +22,11 @@ import type {
 } from '@/lib/minigame/gunny/types';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
-  type UpdateGunnyRoomConfigRequest,
   kickRoomPlayer,
   quickJoinRoom,
   toggleRoomReady,
   updateGunnyRoomConfig,
+  type UpdateGunnyRoomConfigRequest,
 } from '@/lib/minigame/shared/lobbyApi';
 import {
   formatKickedNotice,

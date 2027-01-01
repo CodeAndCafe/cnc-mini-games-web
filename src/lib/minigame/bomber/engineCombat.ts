@@ -10,6 +10,8 @@ import {
   triggerEasterEggInMatch,
 } from '@/lib/minigame/bomber/engineHazards';
 import {
+  BOMBER_COLS,
+  BOMBER_ROWS,
   type BomberBlastKind,
   type BomberBombKind,
   type BomberBombState,
@@ -17,8 +19,6 @@ import {
   type BomberGameState,
   type BomberPlayerState,
   type BomberPowerUpKind,
-  BOMBER_COLS,
-  BOMBER_ROWS,
   directionDelta,
   inBounds,
 } from '@/lib/minigame/bomber/types';

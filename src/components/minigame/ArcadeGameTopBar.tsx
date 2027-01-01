@@ -10,9 +10,9 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 
 import {
-  type MiniGameSlug,
   getVisibleMiniGameCatalog,
   MINIGAME_BY_SLUG,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import { cn } from '@/lib/utils';
 

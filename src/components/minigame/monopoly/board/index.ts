@@ -1,15 +1,13 @@
 export {
-  type BoardBuildingSpritesProps,
   BoardBuildingSprites,
+  type BoardBuildingSpritesProps,
 } from './BoardBuildingSprites';
-export { type BoardFxCanvasProps, BoardFxCanvas } from './BoardFxCanvas';
+export { BoardFxCanvas,type BoardFxCanvasProps } from './BoardFxCanvas';
 export {
-  type BoardCardSpotlight,
-  type CameraMode,
-  type TileEdge,
-  type TileGridSlot,
   BOARD_MEDIA,
+  type BoardCardSpotlight,
   buildPerimeterPathTiles,
+  type CameraMode,
   DECK_BOARD_PCT,
   GAME_SPEED_MULTIPLIER,
   getGameSpeedMultiplier,
@@ -22,15 +20,17 @@ export {
   getTokenHopStepMs,
   PLAYER_SEAT_PALETTE,
   TILE_GRID_SLOTS,
+  type TileEdge,
+  type TileGridSlot,
 } from './boardGeometry';
-export { type BoardTileCellProps, BoardTileCell } from './BoardTileCell';
-export { type BoardTokenLayerProps, BoardTokenLayer } from './BoardTokenLayer';
-export { type CardFlipOverlayProps, CardFlipOverlay } from './CardFlipOverlay';
-export { type Dice3DCanvasProps, Dice3DCanvas } from './Dice3DCanvas';
-export { type FloatingFxLayerProps, FloatingFxLayer } from './FloatingFxLayer';
-export { type MonopolyBoard3DProps, MonopolyBoard3D } from './MonopolyBoard3D';
+export { BoardTileCell,type BoardTileCellProps } from './BoardTileCell';
+export { BoardTokenLayer,type BoardTokenLayerProps } from './BoardTokenLayer';
+export { CardFlipOverlay,type CardFlipOverlayProps } from './CardFlipOverlay';
+export { Dice3DCanvas,type Dice3DCanvasProps } from './Dice3DCanvas';
+export { FloatingFxLayer,type FloatingFxLayerProps } from './FloatingFxLayer';
+export { MonopolyBoard3D,type MonopolyBoard3DProps } from './MonopolyBoard3D';
 export {
-  type TokenAvatarProps,
   TokenAvatar,
+  type TokenAvatarProps,
   TokenVectorFallback,
 } from './TokenAvatar';

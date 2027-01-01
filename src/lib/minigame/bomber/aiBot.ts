@@ -12,13 +12,13 @@ import {
   nextBomberRng,
 } from '@/lib/minigame/bomber/engineHazards';
 import {
+  BOMBER_COLS,
+  BOMBER_ROWS,
   type BomberDirection,
   type BomberEnemyState,
   type BomberGameState,
   type BomberInputState,
   type BomberPlayerState,
-  BOMBER_COLS,
-  BOMBER_ROWS,
   directionDelta,
   inBounds,
   tileIndex,

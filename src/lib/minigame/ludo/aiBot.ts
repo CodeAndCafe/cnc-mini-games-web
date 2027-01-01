@@ -4,12 +4,12 @@ import {
   isSafeTrackTile,
 } from '@/lib/minigame/ludo/rules';
 import {
-  type LudoDifficulty,
-  type LudoGameState,
-  type LudoLegalMove,
   LUDO_BOOST_TILES,
   LUDO_LUCKY_TILES,
   LUDO_TRACK_LENGTH,
+  type LudoDifficulty,
+  type LudoGameState,
+  type LudoLegalMove,
 } from '@/lib/minigame/ludo/types';
 
 export function chooseLudoBotMove(

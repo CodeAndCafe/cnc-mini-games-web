@@ -34,8 +34,8 @@ import { cn } from '@/lib/utils';
 
 import { UnoCardFace } from '@/components/minigame/uno/UnoCardFace';
 import {
-  type UnoSeatSlot,
   UnoOpponentSeat,
+  type UnoSeatSlot,
 } from '@/components/minigame/uno/UnoOpponentSeat';
 
 export interface UnoTableStageProps {

@@ -7,8 +7,8 @@ import type { RankTierInfo } from '@/lib/minigame/shared/rankTier';
 import { cn } from '@/lib/utils';
 
 import {
-  type LeaderboardAccent,
   getLeaderboardAccent,
+  type LeaderboardAccent,
   LeaderboardAvatar,
   LeaderboardPagination,
   LeaderboardTypePill,

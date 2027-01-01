@@ -29,11 +29,11 @@ import type {
   XiangqiSnapshot,
 } from '@/lib/minigame/board/boardTypes';
 import {
-  type LocalChessGame,
   applyLocalChessAction,
   chooseLocalChessAIMove,
   createLocalChessGame,
   getChessSnapshot,
+  type LocalChessGame,
 } from '@/lib/minigame/board/chessLocal';
 import {
   applyDominoAction,
@@ -58,11 +58,11 @@ import type {
   GoSnapshot,
 } from '@/lib/minigame/board/goTypes';
 import {
-  type LocalXiangqiGame,
   applyLocalXiangqiAction,
   chooseLocalXiangqiAIMove,
   createLocalXiangqiGame,
   getXiangqiSnapshot,
+  type LocalXiangqiGame,
 } from '@/lib/minigame/board/xiangqiLocal';
 
 import { BoardGameSalonBar } from '@/components/minigame/board/BoardGameSalonBar';

@@ -6,6 +6,7 @@ import {
   createInitialCharms,
 } from '@/lib/minigame/baucua/rules';
 import {
+  BAU_CUA_FACES,
   type BauCuaBets,
   type BauCuaCharmInventory,
   type BauCuaFace,
@@ -21,7 +22,6 @@ import {
   type BauCuaRoundRecord,
   type BauCuaRoundSeatPayout,
   type BauCuaStanding,
-  BAU_CUA_FACES,
   isValidBauCuaCharm,
   isValidBauCuaFace,
   isValidBauCuaMode,

@@ -1,8 +1,8 @@
 import interLatinWoff2 from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import interVietnameseWoff2 from '@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2?url';
 import {
-  type ErrorComponentProps,
   createRootRoute,
+  type ErrorComponentProps,
   HeadContent,
   Link,
   Outlet,
@@ -23,8 +23,8 @@ import { Button } from '@/components/ui/button';
 
 import { AppProviders } from '@/providers/providers';
 import {
-  type IRootShellLoaderData,
   getRootShellDataFn,
+  type IRootShellLoaderData,
 } from '@/server/loaders';
 import appCssUrl from '@/styles/app.css?url';
 

@@ -34,8 +34,8 @@ import {
 import type { HudTargetKey } from '@/components/minigame/skygarden/skyEffects';
 import { SkyGardenSprite } from '@/components/minigame/skygarden/SkyGardenSprite';
 import {
-  type SkyGardenGuidedHint,
   SkyGardenFourStepGuide,
+  type SkyGardenGuidedHint,
   SkyGardenGuidedHintBar,
 } from '@/components/minigame/skygarden/SkyGardenVisualGuide';
 

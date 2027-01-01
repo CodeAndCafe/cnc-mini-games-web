@@ -16,7 +16,7 @@ import type {
 } from '@/lib/minigame/monopoly/types';
 
 import { BOARD_MEDIA } from './boardGeometry';
-import { type CardRoulettePlan, buildCardRoulettePlan } from './cardRoulette';
+import { buildCardRoulettePlan,type CardRoulettePlan } from './cardRoulette';
 
 export interface CardFlipOverlayProps {
   card: DrawnCardDisplay | null;

@@ -3,12 +3,12 @@ import {
   LUDO_COLOR_PALETTES,
 } from '@/lib/minigame/ludo/themes';
 import {
+  LUDO_ENTRY_TRACK,
+  LUDO_TRACK_LENGTH,
   type LudoColor,
   type LudoGameState,
   type LudoHorseState,
   type LudoLegalMove,
-  LUDO_ENTRY_TRACK,
-  LUDO_TRACK_LENGTH,
 } from '@/lib/minigame/ludo/types';
 
 import {
@@ -16,9 +16,9 @@ import {
   stepToGridCenter,
 } from '@/components/minigame/ludo/LudoAnimations';
 import {
-  type Ludo2DStageMode,
   computeHorseFacingX,
   getHorseBaseGridCenter,
+  type Ludo2DStageMode,
   projectLudoGrid,
   unprojectLudoPoint,
 } from '@/components/minigame/ludo/ludoBoardGeometry25d';

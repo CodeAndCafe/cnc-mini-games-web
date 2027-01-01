@@ -5,10 +5,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
-  type MiniGameSlug,
   getVisibleMiniGameCatalog,
   isAuthRequiredMiniGame,
   MINIGAME_BY_SLUG,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import {
   type ArcadeLeaderboardFilter,
@@ -26,14 +26,14 @@ import {
 } from '@/lib/minigame/shared/rankTier';
 
 import {
-  type LeaderboardRankedRowItem,
-  type LeaderboardTableColumn,
-  type PodiumItem,
   LeaderboardEmptyOrSkeleton,
   LeaderboardMyRankCard,
   LeaderboardPodium,
   LeaderboardRankedList,
+  type LeaderboardRankedRowItem,
+  type LeaderboardTableColumn,
   LeaderboardToolbar,
+  type PodiumItem,
   RankTierBadge,
 } from '@/components/minigame/shared/LeaderboardPrimitives';
 

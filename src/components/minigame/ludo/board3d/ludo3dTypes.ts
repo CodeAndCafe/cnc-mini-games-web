@@ -5,11 +5,11 @@ import {
   LUDO_TRACK_GRID_COORDS,
 } from '@/lib/minigame/ludo/themes';
 import {
+  LUDO_TRACK_LENGTH,
   type LudoBoardThemeId,
   type LudoColor,
   type LudoGameState,
   type LudoHorseState,
-  LUDO_TRACK_LENGTH,
 } from '@/lib/minigame/ludo/types';
 
 import { stepToGridCenter } from '@/components/minigame/ludo/LudoAnimations';

@@ -11,7 +11,7 @@ import type {
 } from '@/lib/minigame/monopoly/types';
 
 import { BoardBuildingSprites } from './BoardBuildingSprites';
-import { type TileGridSlot, getTileArtworkSrc } from './boardGeometry';
+import { getTileArtworkSrc,type TileGridSlot } from './boardGeometry';
 
 export interface BoardTileCellProps {
   tile: BoardTileSpec;

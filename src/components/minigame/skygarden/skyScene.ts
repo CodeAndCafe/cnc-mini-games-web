@@ -7,8 +7,19 @@
  */
 
 import {
+  clamp,
+  computeSceneLayout,
+  DECORS,
   type Drifter,
+  makeCanvas,
+  makeClouds,
+  makeCritters,
+  makePetals,
+  MUTATION_COLOR,
+  PLOTS,
   type PlotSpot,
+  PROP,
+  ready,
   type SceneCell,
   type SceneFrame,
   type SceneHit,
@@ -19,17 +30,6 @@ import {
   type SceneModel,
   type ScenePlot,
   type SceneTheme,
-  clamp,
-  computeSceneLayout,
-  DECORS,
-  makeCanvas,
-  makeClouds,
-  makeCritters,
-  makePetals,
-  MUTATION_COLOR,
-  PLOTS,
-  PROP,
-  ready,
   SKY_FALLBACK,
 } from './skyLayout';
 

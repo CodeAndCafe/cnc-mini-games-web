@@ -3,13 +3,6 @@
 import React, { useMemo } from 'react';
 
 import {
-  type KittensAvatarId,
-  type KittensDifficulty,
-  type KittensMode,
-  type KittensPlayerCount,
-  type KittensRoomSnapshot,
-  type KittensTableTheme,
-  type UpdateKittensRoomConfigRequest,
   getExpectedKittensDeckSize,
   isKittensPartyPack,
   KITTENS_AVATAR_LIST,
@@ -19,6 +12,13 @@ import {
   KITTENS_PLAYER_COUNT_OPTIONS,
   KITTENS_TABLE_THEME_LIST,
   KITTENS_TABLE_THEMES,
+  type KittensAvatarId,
+  type KittensDifficulty,
+  type KittensMode,
+  type KittensPlayerCount,
+  type KittensRoomSnapshot,
+  type KittensTableTheme,
+  type UpdateKittensRoomConfigRequest,
 } from '@/lib/minigame/kittens';
 import { formatBotDifficultyVi } from '@/lib/minigame/shared/roomFormatting';
 import { cn } from '@/lib/utils';

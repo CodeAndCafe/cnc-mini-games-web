@@ -9,6 +9,12 @@ import {
   isStrictDouble,
 } from '@/lib/minigame/ludo/rules';
 import {
+  getSeatColorsForCount,
+  LUDO_BOOST_TILES,
+  LUDO_HORSES_PER_PLAYER,
+  LUDO_LUCKY_TILES,
+  LUDO_START_TRACK,
+  LUDO_TRACK_LENGTH,
   type LudoColor,
   type LudoGameEvent,
   type LudoGameState,
@@ -18,12 +24,6 @@ import {
   type LudoMovePathStep,
   type LudoPlayerState,
   type LudoStanding,
-  getSeatColorsForCount,
-  LUDO_BOOST_TILES,
-  LUDO_HORSES_PER_PLAYER,
-  LUDO_LUCKY_TILES,
-  LUDO_START_TRACK,
-  LUDO_TRACK_LENGTH,
 } from '@/lib/minigame/ludo/types';
 
 const BOT_NAMES: readonly string[] = [

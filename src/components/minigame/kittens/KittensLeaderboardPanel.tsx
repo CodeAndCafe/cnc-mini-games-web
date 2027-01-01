@@ -5,15 +5,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
+  fetchKittensHistory,
+  fetchKittensLeaderboard,
+  KITTENS_ART_URLS,
+  KITTENS_MODES,
   type KittensHistoryItem,
   type KittensLeaderboardFilter,
   type KittensLeaderboardModeFilter,
   type KittensLeaderboardResponse,
   type KittensLeaderboardSort,
-  fetchKittensHistory,
-  fetchKittensLeaderboard,
-  KITTENS_ART_URLS,
-  KITTENS_MODES,
 } from '@/lib/minigame/kittens';
 import type { GuestProfile } from '@/lib/minigame/monopoly/types';
 import {
@@ -23,15 +23,15 @@ import {
 
 import {
   type HistoryRowDisplay,
-  type LeaderboardRankedRowItem,
-  type LeaderboardTableColumn,
-  type PodiumItem,
   LeaderboardEmptyOrSkeleton,
   LeaderboardHistorySection,
   LeaderboardMyRankCard,
   LeaderboardPodium,
   LeaderboardRankedList,
+  type LeaderboardRankedRowItem,
+  type LeaderboardTableColumn,
   LeaderboardToolbar,
+  type PodiumItem,
 } from '@/components/minigame/shared/LeaderboardPrimitives';
 
 export interface KittensLeaderboardPanelProps {

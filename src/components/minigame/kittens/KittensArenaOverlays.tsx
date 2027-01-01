@@ -5,10 +5,10 @@ import React, { useEffect, useState } from 'react';
 
 import { useTranslation } from '@/lib/i18n/engine';
 import {
-  type KittensCalloutEvent,
-  type KittensMatchState,
   getKittensCardSpec,
   KITTENS_ART_URLS,
+  type KittensCalloutEvent,
+  type KittensMatchState,
 } from '@/lib/minigame/kittens';
 import { cn } from '@/lib/utils';
 

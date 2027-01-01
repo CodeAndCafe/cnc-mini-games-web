@@ -1,18 +1,18 @@
 import {
-  type SkyGardenRoomGameState,
-  type SkyGardenState,
   MAX_POT_LEVEL,
   NUM_TIERS,
   PROGRESS_MAX,
+  type SkyGardenRoomGameState,
+  type SkyGardenState,
   TOTAL_PLOTS,
 } from '@/lib/minigame/skygarden/types';
 import { computeCanonicalResultDigest } from '@/lib/minigame/verifier/digest';
 import {
   type GameResultEnvelope,
   type MatchOutcome,
+  resolveViewerOutcomeFromEnvelope,
   type VerificationCheck,
   type VerifiedStanding,
-  resolveViewerOutcomeFromEnvelope,
 } from '@/lib/minigame/verifier/types';
 
 export interface VerifySkyGardenOptions {

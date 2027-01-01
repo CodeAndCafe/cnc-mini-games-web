@@ -4,23 +4,23 @@ import { Award, Crown, RefreshCw, Search, Trophy, Users, X } from 'lucide-react'
 import React from 'react';
 
 import {
-  type RankTierInfo,
   formatRankDisplay,
+  type RankTierInfo,
 } from '@/lib/minigame/shared/rankTier';
 import { cn } from '@/lib/utils';
 
 import {
-  type LeaderboardAccent,
   getLeaderboardAccent,
+  type LeaderboardAccent,
   LeaderboardAvatar,
   LeaderboardTypePill,
   RankTierBadge,
 } from '@/components/minigame/shared/LeaderboardBadges';
 
 export {
+  getLeaderboardAccent,
   type HistoryRowDisplay,
   type LeaderboardAccent,
-  getLeaderboardAccent,
   LeaderboardAvatar,
   LeaderboardEmptyOrSkeleton,
   LeaderboardHistorySection,
@@ -31,10 +31,10 @@ export {
 } from '@/components/minigame/shared/LeaderboardBadges';
 export {
   type LeaderboardMobileMetric,
+  LeaderboardRankedList,
   type LeaderboardRankedListProps,
   type LeaderboardRankedRowItem,
   type LeaderboardTableColumn,
-  LeaderboardRankedList,
 } from '@/components/minigame/shared/LeaderboardRankedList';
 
 export interface LeaderboardFilterOption {

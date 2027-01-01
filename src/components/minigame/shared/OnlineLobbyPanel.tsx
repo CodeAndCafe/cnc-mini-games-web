@@ -19,8 +19,8 @@ import {
 import React, { useMemo, useRef, useState } from 'react';
 
 import {
-  type MiniGameSlug,
   buildMiniGameShareUrl,
+  type MiniGameSlug,
 } from '@/lib/minigame/registry';
 import {
   formatRoomDisplayName,
@@ -112,7 +112,7 @@ export interface OnlineLobbyRoomItem {
 export interface OnlineLobbyPanelProps {
   game: MiniGameSlug;
   accent: LobbyAccent;
-  sectionRef?: React.RefObject<HTMLElement>;
+  sectionRef?: React.RefObject<HTMLElement | null>;
   title: string;
   subtitle?: string;
   codePlaceholder?: string;

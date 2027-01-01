@@ -8,14 +8,14 @@ import {
   LUDO_TRACK_GRID_COORDS,
 } from '@/lib/minigame/ludo/themes';
 import {
-  type LudoColor,
-  type LudoGameState,
   LUDO_BOOST_TILES,
   LUDO_COLOR_ORDER,
   LUDO_ENTRY_TRACK,
   LUDO_LUCKY_TILES,
   LUDO_SAFE_TILES,
   LUDO_START_TRACK,
+  type LudoColor,
+  type LudoGameState,
 } from '@/lib/minigame/ludo/types';
 
 function drawStar(

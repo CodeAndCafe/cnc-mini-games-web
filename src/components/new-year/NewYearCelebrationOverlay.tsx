@@ -3,15 +3,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  type NewYearCelebrationController,
-  type NewYearCelebrationStage,
-  type NewYearVisualStage,
-  type YearDigitTransition,
-  type YearTransition,
   computeYearTransition,
   createNewYearCelebrationController,
   getNewYearCopyVi,
+  type NewYearCelebrationController,
+  type NewYearCelebrationStage,
+  type NewYearVisualStage,
   resolveNewYearCelebrationTrigger,
+  type YearDigitTransition,
+  type YearTransition,
 } from '@/lib/new-year-celebration';
 
 import BrandLogo from '@/components/brand/BrandLogo';

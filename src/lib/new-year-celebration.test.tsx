@@ -6,9 +6,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
-  type NewYearCelebrationStage,
-  type NewYearTimerHost,
-  type NewYearVisualStage,
   computeYearTransition,
   createNewYearCelebrationController,
   getNewYearCopyVi,
@@ -17,6 +14,9 @@ import {
   isNewYearsDay,
   MANUAL_DISMISS_EXIT_MS,
   markNewYearCelebrationSeen,
+  type NewYearCelebrationStage,
+  type NewYearTimerHost,
+  type NewYearVisualStage,
   NORMAL_NEW_YEAR_SCHEDULE,
   parsePreviewNewYearParam,
   REDUCED_MOTION_NEW_YEAR_SCHEDULE,

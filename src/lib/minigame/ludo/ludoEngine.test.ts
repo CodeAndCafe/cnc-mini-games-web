@@ -23,12 +23,12 @@ import {
   LUDO_TRACK_GRID_COORDS,
 } from '@/lib/minigame/ludo/themes';
 import {
-  type LudoGameState,
   LUDO_BOOST_TILES,
   LUDO_ENTRY_TRACK,
   LUDO_LUCKY_TILES,
   LUDO_SAFE_TILES,
   LUDO_TRACK_LENGTH,
+  type LudoGameState,
 } from '@/lib/minigame/ludo/types';
 
 import {
